@@ -838,6 +838,7 @@ def vectorgpcomponent(g, ys, Nsolves, Fs, prior, coeffs, means, ext_coeffs, ext_
     data_term = -0.5 * ytNmy + cNmFty - 0.5 * quad_c - 0.5 * ldN
 
     logp = data_term + logpr + ldL
+    folded = []                        # (ccw, NmFcws) of the ExtSignals added so far
     for ccw, Fcw_list in zip(ext_coeffs, ext_Fs):
         NmFcws = [Nsolve(Fcw_i) for Nsolve, Fcw_i in zip(Nsolves, Fcw_list)]
         FcwNmy    = g.array([g.dot(NmFcw[0], y) for NmFcw, y in zip(NmFcws, ys)])
@@ -851,6 +852,14 @@ def vectorgpcomponent(g, ys, Nsolves, Fs, prior, coeffs, means, ext_coeffs, ext_
         cwself = g.node(lambda x_, A_: jnp.einsum('ij,ijk,ik->', x_, A_, x_),
                         [ccw, FcwtNmFcw], description='ccw.T @ FcwtNmFcw @ ccw')
         logp = logp + cwdata - cross - 0.5 * cwself
+
+        for ccw_other, NmFcws_other in folded:
+            FcwtNmFother = g.array([g.dot(Fcw_i, NmFother[0])
+                                    for Fcw_i, NmFother in zip(Fcw_list, NmFcws_other)])
+            logp = logp - g.node(lambda x_, A_, o_: jnp.einsum('ij,ijk,ik->', x_, A_, o_),
+                                 [ccw, FcwtNmFother, ccw_other],
+                                 description='ccw.T @ FcwtNmFother @ ccw_other')
+        folded.append((ccw, NmFcws))
 
     g.named(logp, 'logp')
     g.named(g.pair(logp, c), 'staged')

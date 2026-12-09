@@ -82,6 +82,15 @@ def get_mode():
     return _mode
 
 
+def likelihood():
+    """The likelihood module for the active mode, looked up at call time."""
+    if _mode == "metamath":
+        from . import likelihood_metamath
+        return likelihood_metamath
+    from . import likelihood
+    return likelihood
+
+
 # ---------------------------------------------------------------------------
 # Collapsed constructors
 # ---------------------------------------------------------------------------
