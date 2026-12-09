@@ -1,12 +1,90 @@
-name: Python Publish Workflow
+# Build the sdist and wheel on every pull request and push to main. When a
+# GitHub release is published, upload them to PyPI with trusted publishing
+# (OIDC, no API tokens).
+#
+# The PyPI trusted publisher must name this file (publish.yml) and the "pypi"
+# environment. Trusted publishing does not work from a reusable workflow, so
+# the upload job must stay in this top-level workflow.
+name: Build and publish
+
 on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
   release:
-    types: [created]
-  workflow_call:
+    types: [published]
+
+permissions:
+  contents: read
 
 jobs:
-  publish:
-    uses: microsoft/action-python/.github/workflows/publish.yml@0.2.0
-    secrets:
-      PYPI_PASSWORD: ${{ secrets.PYPI_PASSWORD }}
-      TEST_PYPI_PASSWORD: ${{ secrets.TEST_PYPI_PASSWORD  }}
+  build:
+    name: Build and check distributions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: '3.12' # oldest supported; used by every uv command below
+          enable-cache: false # never build release artifacts from a cache
+
+      - name: Check that the release tag matches the package version
+        if: github.event_name == 'release'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version="$(uv version --short)"
+          if [ "${TAG#v}" != "$version" ]; then
+            echo "::error::Release tag '$TAG' does not match version '$version' in pyproject.toml"
+            exit 1
+          fi
+
+      - name: Build sdist and wheel
+        run: uv build
+
+      - name: Check package metadata
+        run: uvx twine check --strict dist/*
+
+      - name: Check that no data files are packaged
+        run: |
+          if tar -tzf dist/*.tar.gz | grep -E '/data/|\.feather$'; then
+            echo "::error::The sdist contains data files"
+            exit 1
+          fi
+          if unzip -Z1 dist/*.whl | grep -E '(^|/)data/|\.feather$'; then
+            echo "::error::The wheel contains data files"
+            exit 1
+          fi
+
+      - name: Install the wheel and check its version
+        run: |
+          uv run --isolated --no-project --with dist/*.whl python -c \
+            'import sys, discovery; v = discovery.__version__; print(v); sys.exit(v != sys.argv[1])' \
+            "$(uv version --short)"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  pypi:
+    name: Upload to PyPI
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/discovery-pulsar
+    permissions:
+      id-token: write # trusted publishing
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
