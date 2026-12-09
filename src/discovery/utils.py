@@ -347,12 +347,12 @@ def make_uind(U):
     if U.shape[1] == 0:
         return np.zeros((0, 1), 'i')
 
-    maxcount = int(np.max(np.sum(U, axis=0)))
-    Uind = np.zeros((U.shape[1], maxcount + 1), 'i')
+    max_per_epoch = int(np.max(np.sum(U, axis=0)))
+    Uind = np.zeros((U.shape[1], max_per_epoch + 1), 'i')
 
-    for i in range(U.shape[1]):
-        ind = np.where(U[:, i])[0]
-        Uind[i, 0:len(ind)] = ind + 1
+    for epoch_index in range(U.shape[1]):
+        toa_indices = np.where(U[:, epoch_index])[0]
+        Uind[epoch_index, 0:len(toa_indices)] = toa_indices + 1
 
     return Uind
 

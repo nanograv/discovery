@@ -45,7 +45,9 @@ def makenoise_measurement_simple(psr, noisedict={}, add_equad=True, tnequad=Fals
     else:
         params = [efac]
 
-    if all(par in noisedict for par in params):
+    is_const = all(par in noisedict for par in params)
+
+    if is_const:
         if tnequad and add_equad:
             noise = noisedict[efac]**2 * psr.toaerrs**2 + (10.0**(2.0 * noisedict[log10_tnequad]))
         elif add_equad:
@@ -55,15 +57,13 @@ def makenoise_measurement_simple(psr, noisedict={}, add_equad=True, tnequad=Fals
         N = noise
     else:
         toaerrs = utils.jnparray(psr.toaerrs)
-
-        def getnoise(params, tnequad=tnequad, add_equad=add_equad):
+        def getnoise(params):
             if tnequad and add_equad:
                 return params[efac]**2 * toaerrs**2 + 10.0**(2.0 * params[log10_tnequad])
             elif add_equad:
                 return params[efac]**2 * (toaerrs**2 + 10.0**(2.0 * params[log10_t2equad]))
             else:
                 return params[efac]**2 * toaerrs**2
-
         getnoise.params = params
         N = getnoise
 
@@ -72,14 +72,32 @@ def makenoise_measurement_simple(psr, noisedict={}, add_equad=True, tnequad=Fals
     # which white-noise parameters this kernel carries, and whether they were
     # fixed from the noise dictionary rather than left free.
     kern.measurement = {'name': 'measurement', 'params': params, 'psrname': psr.name,
-                        'fixed': all(par in noisedict for par in params),
-                        'ecorr': False}
+                        'fixed': is_const, 'ecorr': False}
     return kern
 
 
-def makenoise_measurement(psr, noisedict={}, scale=1.0, tnequad=False, ecorr=False,
+def makenoise_measurement(psr, noisedict={}, scale=1.0, tnequad=False, ecorr=False, chromequad=False,
+                          chromequad_idx_per_backend=False,
                           selection=None, vectorize=True,
-                          outliers=False, enterprise=False):
+                          outliers=False, enterprise=False, fref=1400):
+    """Build a measurement noise matrix for a pulsar.
+
+    The noise variance per TOA is (tnequad=True):
+        efac^2 * (scale * toaerr)^2 + (scale * EQUAD)^2 [+ (scale * CHROMEQUAD)^2 * (fref/freq)^chrom_idx]
+
+    or (tnequad=False, t2equad convention):
+        efac^2 * ((scale * toaerr)^2 + (scale * EQUAD)^2) [+ (scale * CHROMEQUAD)^2 * (fref/freq)^chrom_idx]
+
+    Parameters
+    ----------
+    chromequad : bool
+        If True, add a per-backend frequency-dependent noise floor term.
+    chromequad_idx_per_backend : bool
+        If True, float a separate chrom_idx for each backend.
+        Default False uses a single per-pulsar chrom_idx (better constrained).
+    fref : float
+        Reference frequency in MHz for the chromatic scaling.
+    """
     # default resolved lazily to avoid a def-time reference into `signals`
     # (which imports this module): signals re-exports these functions.
     if selection is None:
@@ -89,11 +107,20 @@ def makenoise_measurement(psr, noisedict={}, scale=1.0, tnequad=False, ecorr=Fal
 
     efacs = [f'{psr.name}_{backend}_efac' for backend in backends]
     if tnequad:
-        log10_tnequads = [f'{psr.name}_{backend}_log10_tnequad' for backend in backends]
-        params = efacs + log10_tnequads
+        log10_equads = [f'{psr.name}_{backend}_log10_tnequad' for backend in backends]
     else:
-        log10_t2equads = [f'{psr.name}_{backend}_log10_t2equad' for backend in backends]
-        params = efacs + log10_t2equads
+        log10_equads = [f'{psr.name}_{backend}_log10_t2equad' for backend in backends]
+
+    params = efacs + log10_equads
+
+    if chromequad:
+        log10_chromequads = [f'{psr.name}_{backend}_log10_chromequad' for backend in backends]
+        params = params + log10_chromequads
+        if chromequad_idx_per_backend:
+            chromequad_idxs = [f'{psr.name}_{backend}_chromequad_idx' for backend in backends]
+        else:
+            chromequad_idxs = [f'{psr.name}_chromequad_idx']
+        params = params + chromequad_idxs
 
     masks = [(backend_flags == backend) for backend in backends]
     logscale = np.log10(scale)
@@ -103,62 +130,83 @@ def makenoise_measurement(psr, noisedict={}, scale=1.0, tnequad=False, ecorr=Fal
         toaerr_scaling = f'{psr.name}_alpha_scaling({psr.toas.size})'
         params.append(toaerr_scaling)
 
+    def chromequad_name(backend_index):
+        return chromequad_idxs[backend_index] if chromequad_idx_per_backend else chromequad_idxs[0]
+
+    def chrom_scaling_fixed(backend_index):
+        """Per-TOA chromatic EQUAD variance for one backend, from noisedict values."""
+        chromequad2 = 10.0**(2 * (logscale + noisedict[log10_chromequads[backend_index]]))
+        return chromequad2 * (fref / psr.freqs)**noisedict[chromequad_name(backend_index)]
+
     is_const = all(par in noisedict for par in params)
 
     if is_const:
         if outliers:
             raise ValueError("No outlier scaling if white noise is fixed.")
         if tnequad:
-            noise = sum(mask * (noisedict[efac]**2 * (scale * psr.toaerrs)**2 + 10.0**(2 * (logscale + noisedict[log10_tnequad])))
-                        for mask, efac, log10_tnequad in zip(masks, efacs, log10_tnequads))
+            noise = sum(mask * (noisedict[efac]**2 * (scale * psr.toaerrs)**2
+                                + 10.0**(2 * (logscale + noisedict[log10_equad])))
+                        for mask, efac, log10_equad in zip(masks, efacs, log10_equads))
         else:
-            noise = sum(mask * noisedict[efac]**2 * ((scale * psr.toaerrs)**2 + 10.0**(2 * (logscale + noisedict[log10_t2equad])))
-                        for mask, efac, log10_t2equad in zip(masks, efacs, log10_t2equads))
+            noise = sum(mask * noisedict[efac]**2 * ((scale * psr.toaerrs)**2
+                                                      + 10.0**(2 * (logscale + noisedict[log10_equad])))
+                        for mask, efac, log10_equad in zip(masks, efacs, log10_equads))
+        if chromequad:
+            noise = noise + sum(mask * chrom_scaling_fixed(backend_index)
+                                for backend_index, mask in enumerate(masks))
         N = noise
     else:
+        if chromequad:
+            freqs_jnp = utils.jnparray(psr.freqs)
+
         if vectorize:
-            toaerrs2, masks = utils.jnparray(scale**2 * psr.toaerrs**2), utils.jnparray([mask for mask in masks])
+            toaerrs2, masks_jnp = utils.jnparray(scale**2 * psr.toaerrs**2), utils.jnparray([mask for mask in masks])
+
+            def chrom_term(params):
+                # chromatic EQUAD variance summed over backends, shape (n_toa,)
+                if chromequad_idx_per_backend:
+                    idxs = jnp.array([params[name] for name in chromequad_idxs])
+                else:
+                    idxs = jnp.full(len(backends), params[chromequad_idxs[0]])
+                chromequad2 = jnp.array([10.0**(2 * (logscale + params[name])) for name in log10_chromequads])
+                freq_scale = (fref / freqs_jnp[jnp.newaxis, :])**idxs[:, jnp.newaxis]
+                return (masks_jnp * chromequad2[:, jnp.newaxis] * freq_scale).sum(axis=0)
 
             if tnequad:
                 def getnoise(params):
-                    if outliers:
-                        alpha_scaling = params[toaerr_scaling]
-                    else:
-                        alpha_scaling = 1.0
+                    alpha_scaling = params[toaerr_scaling] if outliers else 1.0
                     efac2  = utils.jnparray([params[efac]**2 for efac in efacs])
-                    equad2 = utils.jnparray([10.0**(2 * (logscale + params[log10_tnequad])) for log10_tnequad in log10_tnequads])
+                    equad2 = utils.jnparray([10.0**(2 * (logscale + params[log10_equad])) for log10_equad in log10_equads])
 
-                    return (masks * (efac2[:,jnp.newaxis] * (alpha_scaling*toaerrs2)[jnp.newaxis,:] + equad2[:,jnp.newaxis])).sum(axis=0)
+                    base = (masks_jnp * (efac2[:,jnp.newaxis] * (alpha_scaling*toaerrs2)[jnp.newaxis,:] + equad2[:,jnp.newaxis])).sum(axis=0)
+                    return base + chrom_term(params) if chromequad else base
             else:
-
                 def getnoise(params):
-                    if outliers:
-                        alpha_scaling = params[toaerr_scaling]
-                    else:
-                        alpha_scaling = 1.0
+                    alpha_scaling = params[toaerr_scaling] if outliers else 1.0
                     efac2  = utils.jnparray([params[efac]**2 for efac in efacs])
-                    equad2 = utils.jnparray([10.0**(2 * (logscale + params[log10_t2equad])) for log10_t2equad in log10_t2equads])
+                    equad2 = utils.jnparray([10.0**(2 * (logscale + params[log10_equad])) for log10_equad in log10_equads])
 
-                    return (masks * efac2[:,jnp.newaxis] * ((alpha_scaling*toaerrs2)[jnp.newaxis,:] + equad2[:,jnp.newaxis])).sum(axis=0)
+                    base = (masks_jnp * efac2[:,jnp.newaxis] * ((alpha_scaling*toaerrs2)[jnp.newaxis,:] + equad2[:,jnp.newaxis])).sum(axis=0)
+                    return base + chrom_term(params) if chromequad else base
         else:
-            toaerrs, masks = utils.jnparray(scale * psr.toaerrs), [utils.jnparray(mask) for mask in masks]
+            toaerrs, masks_list = utils.jnparray(scale * psr.toaerrs), [utils.jnparray(mask) for mask in masks]
+
+            def chrom_term(params):
+                return sum(mask * 10.0**(2 * (logscale + params[log10_chromequad])) * (fref / freqs_jnp)**params[chromequad_name(backend_index)]
+                           for backend_index, (mask, log10_chromequad) in enumerate(zip(masks_list, log10_chromequads)))
+
             if tnequad:
                 def getnoise(params):
-                    if outliers:
-                        alpha_scaling = params[toaerr_scaling]
-                    else:
-                        alpha_scaling = 1.0
-
-                    return sum(mask * (params[efac]**2 * (alpha_scaling * toaerrs**2) + 10.0**(2 * (logscale + params[log10_tnequad])))
-                               for mask, efac, log10_tnequad in zip(masks, efacs, log10_tnequads))
+                    alpha_scaling = params[toaerr_scaling] if outliers else 1.0
+                    base = sum(mask * (params[efac]**2 * (alpha_scaling * toaerrs**2) + 10.0**(2 * (logscale + params[log10_equad])))
+                               for mask, efac, log10_equad in zip(masks_list, efacs, log10_equads))
+                    return base + chrom_term(params) if chromequad else base
             else:
                 def getnoise(params):
-                    if outliers:
-                        alpha_scaling = params[toaerr_scaling]
-                    else:
-                        alpha_scaling = 1.0
-                    return sum(mask * params[efac]**2 * (alpha_scaling * toaerrs**2 + 10.0**(2 * (logscale + params[log10_t2equad])))
-                               for mask, efac, log10_t2equad in zip(masks, efacs, log10_t2equads))
+                    alpha_scaling = params[toaerr_scaling] if outliers else 1.0
+                    base = sum(mask * params[efac]**2 * (alpha_scaling * toaerrs**2 + 10.0**(2 * (logscale + params[log10_equad])))
+                               for mask, efac, log10_equad in zip(masks_list, efacs, log10_equads))
+                    return base + chrom_term(params) if chromequad else base
 
         getnoise.params = params
         N = getnoise

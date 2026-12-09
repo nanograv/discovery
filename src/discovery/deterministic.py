@@ -6,6 +6,7 @@ import jax.numpy as jnp
 
 from . import matrix
 from . import const
+from . import utils
 
 
 def fpc_fast(pos, gwtheta, gwphi):
@@ -331,7 +332,7 @@ def chromatic_exponential(psr, fref=1400.0):
 
         where :math:`H(t - t_0)` is the Heaviside step function.
     """
-    toas, fnorm = matrix.jnparray(psr.toas / const.day), matrix.jnparray(fref / psr.freqs)
+    toas, fnorm = utils.jnparray(psr.toas / const.day), utils.jnparray(fref / psr.freqs)
 
     def delay(t0, log10_Amp, log10_tau, sign_param, alpha):
         r"""
@@ -394,7 +395,7 @@ def chromatic_annual(psr, fref=1400.0):
 
         where :math:`f_{\text{yr}}` is the annual frequency (1/year).
     """
-    toas, fnorm = matrix.jnparray(psr.toas), matrix.jnparray(fref / psr.freqs)
+    toas, fnorm = utils.jnparray(psr.toas), utils.jnparray(fref / psr.freqs)
 
     def delay(log10_Amp, phase, alpha):
         r"""
@@ -448,7 +449,7 @@ def chromatic_gaussian(psr, fref=1400.0):
 
             \Delta(t) = \pm A_0 \exp\left(-\frac{(t - t_0)^2}{2\sigma^2}\right) \left(\frac{f_{\text{ref}}}{f}\right)^\alpha
     """
-    toas, fnorm = matrix.jnparray(psr.toas / const.day), matrix.jnparray(fref / psr.freqs)
+    toas, fnorm = utils.jnparray(psr.toas / const.day), utils.jnparray(fref / psr.freqs)
 
     def delay(t0, log10_Amp, log10_sigma, sign_param, alpha):
         r"""
@@ -517,7 +518,7 @@ def orthometric_shapiro(psr, binphase):
     Shapiro delay and an improved test of general relativity with binary pulsars.
     MNRAS, 409(1), 199-212.
     """
-    toas, binphase = matrix.jnparray(psr.toas / const.day), matrix.jnparray(binphase)
+    toas, binphase = utils.jnparray(psr.toas / const.day), utils.jnparray(binphase)
     if not np.shape(binphase) == np.shape(toas):
         raise ValueError("Input binphase must have the same shape as toas")
 
