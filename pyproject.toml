@@ -40,6 +40,7 @@ test = [
     "flake8-formatter_junit_xml",
     "flake8",
     "flake8-pyproject",
+    "numpyro",
     "pre-commit==3.8.0",
     "pylint==3.3.0",
     "pylint_junit",
@@ -65,6 +66,15 @@ flow = [
     "flowjax",
     "paramax",
     "equinox"
+]
+
+docs = [
+    "sphinx>=7.0",
+    "matplotlib>=3.7",
+    "pydata-sphinx-theme>=0.15",
+    "sphinx-autodoc-typehints>=1.25",
+    "numpydoc>=1.6",
+    "myst-nb>=1.0",
 ]
 
 [project.urls]
