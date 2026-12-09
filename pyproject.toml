@@ -4,7 +4,7 @@ build-backend = "uv_build"
 
 [project]
 name = "discovery-pulsar"
-version = "0.5.1"
+version = "0.6.0"
 authors = [
     {name = "Michele Vallisneri", email = "vallis@vallis.org"},
 ]

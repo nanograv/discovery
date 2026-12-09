@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.abspath('../src'))
 project = 'Discovery'
 copyright = '2026, Michele Vallisneri'
 author = 'Michele Vallisneri'
-release = '0.5'
+release = '0.6.0'
 
 # -- General configuration ---------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#general-configuration
