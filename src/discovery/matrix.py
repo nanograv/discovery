@@ -2235,7 +2235,7 @@ class VectorWoodburyKernel_varP(VariableKernel):
         # extsignal cross-terms: precompute the trace-time constants for each
         # ExtSignal carried on its own basis F_cw. N is fixed for this whole
         # route (ytNmy / ldN are baked above), so these are constants too.
-        extterms = []
+        extterms, extcross, folded = [], [], []
         for es in (extsignals or []):
             NmFcws = [N.solve_2d(Fcw)[0] for N, Fcw in zip(self.Ns, es.Fs)]
             FcwNmy = jnparray([NmFcw.T @ y for NmFcw, y in zip(NmFcws, ys)])
@@ -2243,13 +2243,21 @@ class VectorWoodburyKernel_varP(VariableKernel):
             FcwtNmFcw = jnparray([Fcw.T @ NmFcw for Fcw, NmFcw in zip(es.Fs, NmFcws)])
             extterms.append((es.coeffs, FcwNmy, FtNmFcw, FcwtNmFcw))
 
+            # cross-terms with the ExtSignals added so far
+            for other, NmFothers in enumerate(folded):
+                extcross.append((len(folded), other, jnparray(
+                    [Fcw.T @ NmFother for Fcw, NmFother in zip(es.Fs, NmFothers)])))
+            folded.append(NmFcws)
+
         def extcontrib(params, c):
+            ccws = [coeffs(params) for coeffs, *_ in extterms]
             tot = 0.0
-            for coeffs, FcwNmy, FtNmFcw, FcwtNmFcw in extterms:
-                ccw = coeffs(params)
+            for ccw, (_, FcwNmy, FtNmFcw, FcwtNmFcw) in zip(ccws, extterms):
                 tot = tot + (jnp.sum(ccw * FcwNmy)
                              - jnp.einsum('ij,ijk,ik', c, FtNmFcw, ccw)
                              - 0.5 * jnp.einsum('ij,ijk,ik', ccw, FcwtNmFcw, ccw))
+            for this, other, FcwtNmFother in extcross:
+                tot = tot - jnp.einsum('ij,ijk,ik', ccws[this], FcwtNmFother, ccws[other])
             return tot
 
         extparams = sum([list(es.params) for es in (extsignals or [])], [])
