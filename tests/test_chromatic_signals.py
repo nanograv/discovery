@@ -37,7 +37,6 @@ def psr(data_dir):
 # Fourier basis correctness
 # ---------------------------------------------------------------------------
 
-@pytest.mark.unit
 def test_fourierbasis_dm_scaling(psr):
     """fourierbasis_dm scales the achromatic basis by (fref/freqs)**2."""
     fref = 1400.0
@@ -49,7 +48,6 @@ def test_fourierbasis_dm_scaling(psr):
     assert np.allclose(np.asarray(Fdm), expected)
 
 
-@pytest.mark.unit
 @pytest.mark.parametrize("alpha", [1.5, 2.0, 4.0])
 def test_fourierbasis_chrom_scaling(psr, alpha):
     """fourierbasis_chrom returns a closure scaling by (fref/freqs)**alpha."""
@@ -62,7 +60,6 @@ def test_fourierbasis_chrom_scaling(psr, alpha):
     assert np.allclose(np.asarray(fmatfunc(alpha)), expected)
 
 
-@pytest.mark.unit
 def test_make_fourierbasis_dm_matches_direct(psr):
     """make_fourierbasis_dm(alpha=2) reproduces fourierbasis_dm."""
     basis = signals.make_fourierbasis_dm(alpha=2.0, tndm=False)
@@ -71,7 +68,6 @@ def test_make_fourierbasis_dm_matches_direct(psr):
     assert np.allclose(np.asarray(Fmade), np.asarray(Fdirect))
 
 
-@pytest.mark.unit
 def test_make_fourierbasis_chrom_is_dm_with_alpha(psr):
     """make_fourierbasis_chrom is make_fourierbasis_dm with a chromatic index."""
     fmade = signals.make_fourierbasis_chrom(alpha=4.0, tndm=False)(psr, 5)[2]
@@ -85,7 +81,6 @@ def test_make_fourierbasis_chrom_is_dm_with_alpha(psr):
 # Deprecated aliases: must still work AND warn via print
 # ---------------------------------------------------------------------------
 
-@pytest.mark.unit
 def test_dmfourierbasis_deprecated_alias(psr):
     """dmfourierbasis raises a DeprecationWarning and matches fourierbasis_dm."""
     with pytest.warns(DeprecationWarning, match="fourierbasis_dm"):
@@ -95,7 +90,6 @@ def test_dmfourierbasis_deprecated_alias(psr):
     assert np.allclose(np.asarray(F_old), np.asarray(F_new))
 
 
-@pytest.mark.unit
 def test_dmfourierbasis_alpha_deprecated_alias(psr):
     """dmfourierbasis_alpha raises a DeprecationWarning and matches fourierbasis_chrom."""
     with pytest.warns(DeprecationWarning, match="fourierbasis_chrom"):
@@ -105,7 +99,6 @@ def test_dmfourierbasis_alpha_deprecated_alias(psr):
     assert np.allclose(np.asarray(func_old(3.0)), np.asarray(func_new(3.0)))
 
 
-@pytest.mark.unit
 def test_make_dmfourierbasis_deprecated_alias(psr):
     """make_dmfourierbasis raises a DeprecationWarning and matches make_fourierbasis_dm."""
     with pytest.warns(DeprecationWarning, match="make_fourierbasis_dm"):
@@ -120,7 +113,6 @@ def test_make_dmfourierbasis_deprecated_alias(psr):
 # Time-interpolation bases used by the FFT-covariance GPs
 # ---------------------------------------------------------------------------
 
-@pytest.mark.unit
 def test_make_timeinterpbasis_dm_scaling(psr):
     """make_timeinterpbasis_dm scales the achromatic basis by (fref/freqs)**2."""
     fref = 1400.0
@@ -131,7 +123,6 @@ def test_make_timeinterpbasis_dm_scaling(psr):
     assert np.allclose(np.asarray(Bdm), expected)
 
 
-@pytest.mark.unit
 def test_make_timeinterpbasis_chromatic_scaling(psr):
     """make_timeinterpbasis_chromatic returns a closure scaling by (fref/freqs)**alpha."""
     fref, alpha = 1400.0, 3.0
@@ -143,7 +134,6 @@ def test_make_timeinterpbasis_chromatic_scaling(psr):
     assert np.allclose(np.asarray(Bfunc(alpha)), expected)
 
 
-@pytest.mark.unit
 def test_make_dmtimeinterpbasis_deprecated(psr):
     """make_dmtimeinterpbasis raises a DeprecationWarning but still works."""
     with pytest.warns(DeprecationWarning, match="make_timeinterpbasis_dm"):
@@ -158,7 +148,6 @@ def test_make_dmtimeinterpbasis_deprecated(psr):
 # FFT-covariance GPs
 # ---------------------------------------------------------------------------
 
-@pytest.mark.unit
 def test_makegp_fftcov_dm(psr):
     """makegp_fftcov_dm builds a DM GP with the expected name and parameters."""
     gp = signals.makegp_fftcov_dm(psr, signals.powerlaw, components=5)
@@ -174,7 +163,6 @@ def test_makegp_fftcov_dm(psr):
         assert prior.getprior_uniform(par) is not None
 
 
-@pytest.mark.unit
 def test_makegp_fftcov_chrom(psr):
     """makegp_fftcov_chrom builds a chromatic GP with a free alpha parameter."""
     gp = signals.makegp_fftcov_chrom(psr, signals.powerlaw, components=5)
@@ -190,7 +178,6 @@ def test_makegp_fftcov_chrom(psr):
 # Default priors for the new parameters
 # ---------------------------------------------------------------------------
 
-@pytest.mark.unit
 @pytest.mark.parametrize("par,expected", [
     ("J0000_dm_gp_log10_A", [-20, -11]),
     ("J0000_dm_gp_gamma", [0, 7]),
@@ -210,7 +197,6 @@ def test_chromatic_default_priors(par, expected):
 # Extended single-EFAC white-noise model
 # ---------------------------------------------------------------------------
 
-@pytest.mark.unit
 def test_measurement_simple_default_params(psr):
     """Default model uses one efac and a t2equad."""
     noise = signals.makenoise_measurement_simple(psr, noisedict={})
@@ -218,21 +204,18 @@ def test_measurement_simple_default_params(psr):
     assert noise.params == [f"{psr.name}_efac", f"{psr.name}_log10_t2equad"]
 
 
-@pytest.mark.unit
 def test_measurement_simple_tnequad(psr):
     """tnequad=True switches the EQUAD parameter name/convention."""
     noise = signals.makenoise_measurement_simple(psr, noisedict={}, tnequad=True)
     assert noise.params == [f"{psr.name}_efac", f"{psr.name}_log10_tnequad"]
 
 
-@pytest.mark.unit
 def test_measurement_simple_no_equad(psr):
     """add_equad=False yields an EFAC-only model."""
     noise = signals.makenoise_measurement_simple(psr, noisedict={}, add_equad=False)
     assert noise.params == [f"{psr.name}_efac"]
 
 
-@pytest.mark.unit
 def test_measurement_simple_fixed_is_constant(psr):
     """A fully specified noisedict returns a constant (novar) matrix with correct values."""
     efac, log10_t2equad = 1.3, -6.0

@@ -27,7 +27,6 @@ def _mixed_dict():
             'crn_gamma': 3.5}
 
 
-@pytest.mark.unit
 class TestParams:
 
     def test_make_layout(self):

@@ -21,7 +21,6 @@ class MockPulsar:
     def residuals(self):
         return np.random.randn(len(self.toas))
 
-@pytest.mark.unit
 def test_makenoise_measurement_fixed_params():
     """Test makenoise_measurement with fixed noise parameters"""
     psr = MockPulsar('J0437-4715', ntoas=100, nbackends=2)
@@ -41,7 +40,6 @@ def test_makenoise_measurement_fixed_params():
     assert noise.N.shape == (psr.toas.shape[0],)
     assert np.all(noise.N > 0)  # All noise values should be positive
 
-@pytest.mark.unit
 def test_makenoise_measurement_variable_params():
     """Test makenoise_measurement with variable noise parameters"""
     psr = MockPulsar('J0437-4715', ntoas=100, nbackends=2)
@@ -62,7 +60,6 @@ def test_makenoise_measurement_variable_params():
         expected_params.append(f'{psr.name}_{backend}_log10_t2equad')
     assert sorted(noise.params) == sorted(expected_params)
 
-@pytest.mark.unit
 def test_makenoise_measurement_with_ecorr():
     """Test makenoise_measurement with ECORR enabled"""
     psr = MockPulsar('J0437-4715', ntoas=100, nbackends=2)
@@ -82,7 +79,6 @@ def test_makenoise_measurement_with_ecorr():
     assert hasattr(noise, 'F')  # low-rank component basis
     assert hasattr(noise, 'P')  # low-rank component covariance
 
-@pytest.mark.unit
 def test_makenoise_measurement_tnequad():
     """Test makenoise_measurement with TNEQUAD instead of T2EQUAD"""
     psr = MockPulsar('J0437-4715', ntoas=100, nbackends=1)
@@ -98,7 +94,6 @@ def test_makenoise_measurement_tnequad():
     assert isinstance(noise, matrix.NoiseMatrix1D_novar)
     assert noise.N.shape == (psr.toas.shape[0],)
 
-@pytest.mark.unit
 def test_makenoise_measurement_scale():
     """Test that scale parameter affects noise correctly"""
     psr = MockPulsar('J0437-4715', ntoas=50, nbackends=1)
@@ -133,7 +128,6 @@ def test_makenoise_measurement_scale():
     np.testing.assert_allclose(noise1.N, expected_noise1, rtol=1e-10)
     np.testing.assert_allclose(noise2.N, expected_noise2, rtol=1e-10)
 
-@pytest.mark.unit
 def test_makenoise_measurement_single_backend():
     """Test edge case with single backend (regression test for PR #99)"""
     psr = MockPulsar('J0437-4715', ntoas=50, nbackends=1)
@@ -151,7 +145,6 @@ def test_makenoise_measurement_single_backend():
     noise = signals.makenoise_measurement(psr, noisedict=noisedict)
     assert isinstance(noise, matrix.NoiseMatrix1D_novar)
 
-@pytest.mark.unit
 def test_makenoise_measurement_vectorize():
     """Test vectorize parameter affects implementation but gives same results"""
     np.random.seed(1)
@@ -180,7 +173,6 @@ def test_makenoise_measurement_vectorize():
     np.testing.assert_allclose(result_vec, result_novec, rtol=1e-10)
 
 
-@pytest.mark.unit
 def test_makenoise_measurement_tnequad_equivalence():
     """Test that tnequad and t2equad are equivalent when efac=1"""
     psr = MockPulsar('J0437-4715', ntoas=50, nbackends=1)
@@ -210,7 +202,6 @@ def test_makenoise_measurement_tnequad_equivalence():
     np.testing.assert_allclose(noise_tnequad.N, noise_t2equad.N, rtol=1e-10)
 
 
-@pytest.mark.unit
 def test_makenoise_measurement_tnequad_variable():
     """Test tnequad with variable parameters (vectorized and non-vectorized)"""
     psr = MockPulsar('J0437-4715', ntoas=50, nbackends=2)
@@ -244,7 +235,6 @@ def test_makenoise_measurement_tnequad_variable():
     np.testing.assert_allclose(result_vec, result_novec, rtol=1e-10)
 
 
-@pytest.mark.unit
 def test_makenoise_measurement_outliers():
     """Test outliers parameter scales noise by alpha parameter"""
     psr = MockPulsar('J0437-4715', ntoas=50, nbackends=1)
@@ -287,7 +277,6 @@ def test_makenoise_measurement_outliers():
     np.testing.assert_allclose(noise2, expected_noise2, rtol=1e-10)
 
 
-@pytest.mark.unit
 @pytest.mark.parametrize('tnequad', [False, True])
 @pytest.mark.parametrize('vectorize', [True, False])
 def test_makenoise_measurement_outliers_scale_variance(tnequad, vectorize):
@@ -306,7 +295,6 @@ def test_makenoise_measurement_outliers_scale_variance(tnequad, vectorize):
     np.testing.assert_allclose(noise.getN(params), alpha * psr.toaerrs**2 + 1e-40, rtol=1e-10)
 
 
-@pytest.mark.unit
 def test_makenoise_measurement_outliers_error_fixed():
     """Test that outliers=True raises error when noise is fixed"""
     psr = MockPulsar('J0437-4715', ntoas=50, nbackends=1)
@@ -324,7 +312,6 @@ def test_makenoise_measurement_outliers_error_fixed():
     with pytest.raises(ValueError, match="No outlier scaling if white noise is fixed"):
         signals.makenoise_measurement(psr, noisedict=noisedict, outliers=True)
 
-@pytest.mark.unit
 def test_makenoise_measurement_simple_consistency():
     """Test that makenoise_measurement_simple gives same results as makenoise_measurement
     when using a single backend with scale=1.0, no tnequad, no ecorr, no outliers"""
@@ -375,7 +362,6 @@ def test_makenoise_measurement_simple_consistency():
     np.testing.assert_allclose(result_simple, result_full, rtol=1e-10)
 
 
-@pytest.mark.unit
 def test_makegp_ecorr_simple_consistency():
     """Test that makegp_ecorr_simple gives same results as makegp_ecorr
     when using a single backend with scale=1.0, enterprise=False"""
@@ -404,7 +390,6 @@ def test_makegp_ecorr_simple_consistency():
     np.testing.assert_allclose(gp_simple.Phi.N, gp_full.Phi.N, rtol=1e-10)
 
 
-@pytest.mark.unit
 def test_makegp_ecorr_simple_variable():
     """Test makegp_ecorr_simple with variable parameters"""
     psr = MockPulsar('J0437-4715', ntoas=50, nbackends=1)
@@ -437,7 +422,6 @@ def test_makegp_ecorr_simple_variable():
             raise
 
 
-@pytest.mark.unit
 def test_makegp_ecorr_variable_flag():
     """Test makegp_ecorr with variable=True flag.
     This creates a VariableGP even with fixed noisedict, meaning GP coefficients
@@ -481,7 +465,6 @@ def test_makegp_ecorr_variable_flag():
     np.testing.assert_allclose(phi_constant, phi_variable, rtol=1e-10)
 
 
-@pytest.mark.unit
 def test_ecorr_gp_vs_noise_equivalence():
     """Test that ECORR as a GP component gives same result as ECORR in noise matrix.
 
@@ -574,7 +557,6 @@ def data_dir():
     """Path to test data directory"""
     return Path(__file__).parent / "data"
 
-@pytest.mark.unit
 def test_single_backend_pulsar(data_dir):
     """Test single-backend bin bug fix"""
     try:
@@ -591,7 +573,6 @@ def test_single_backend_pulsar(data_dir):
     assert hasattr(gp_ecorr, 'F')
     assert gp_ecorr.F.shape[0] == len(psr.toas)
 
-@pytest.mark.unit
 def test_empty_epoch_pulsar(data_dir):
     """Test empty-epoch bug fix"""
     try:
@@ -606,7 +587,6 @@ def test_empty_epoch_pulsar(data_dir):
 
     assert hasattr(gp_ecorr, 'F')
 
-@pytest.mark.unit
 def test_multi_backend_pulsar(data_dir):
     """Test multi-backend control case"""
     try:
@@ -622,7 +602,6 @@ def test_multi_backend_pulsar(data_dir):
     assert hasattr(gp_ecorr, 'F')
     assert gp_ecorr.F.shape[0] == len(psr.toas)
 
-@pytest.mark.unit
 def test_missing_bin_zero_bug(data_dir):
     """Test that makegp_ecorr includes bin 0 when mask has no zeros.
     Fixes issue #99.
@@ -767,7 +746,6 @@ _TNEQUAD_PERBACKEND = pytest.mark.parametrize('tnequad,per_backend',
                                               [(False, False), (False, True), (True, False), (True, True)])
 
 
-@pytest.mark.unit
 @_TNEQUAD_PERBACKEND
 @pytest.mark.parametrize('fref', [1400, 820])
 def test_chromequad_fixed_matches_formula(tnequad, per_backend, fref):
@@ -783,7 +761,6 @@ def test_chromequad_fixed_matches_formula(tnequad, per_backend, fref):
     np.testing.assert_allclose(noise.N, expected, rtol=1e-12)
 
 
-@pytest.mark.unit
 @_TNEQUAD_PERBACKEND
 def test_chromequad_variable_params(tnequad, per_backend):
     """Variable chromequad model exposes exactly the expected parameters, in order."""
@@ -806,7 +783,6 @@ def test_chromequad_variable_params(tnequad, per_backend):
         assert noise.params == expected
 
 
-@pytest.mark.unit
 def test_chromequad_partial_noisedict_is_fully_variable():
     """A noisedict with EFAC/EQUAD but no chromequad entries makes *all* white-noise params variable."""
     psr = ChromMockPulsar()
@@ -819,7 +795,6 @@ def test_chromequad_partial_noisedict_is_fully_variable():
     assert set(noise.params) == set(nd)
 
 
-@pytest.mark.unit
 @_TNEQUAD_PERBACKEND
 def test_chromequad_fixed_and_variable_paths_agree(tnequad, per_backend):
     """Fixed, vectorized-variable and looped-variable chromequad paths give identical noise."""
@@ -837,7 +812,6 @@ def test_chromequad_fixed_and_variable_paths_agree(tnequad, per_backend):
     np.testing.assert_allclose(loop, expected, rtol=1e-12)
 
 
-@pytest.mark.unit
 @pytest.mark.parametrize('tnequad', [False, True])
 def test_chromequad_negligible_amplitude_recovers_plain_model(tnequad):
     """With a vanishing chromequad amplitude the model reduces to chromequad=False."""
@@ -858,7 +832,6 @@ def test_chromequad_negligible_amplitude_recovers_plain_model(tnequad):
         np.testing.assert_allclose(chrom_var.getN(nd), plain_var.getN(plain_nd), rtol=1e-12)
 
 
-@pytest.mark.unit
 def test_chromequad_zero_index_is_constant_offset():
     """With chromequad_idx=0 the chromatic term is a frequency-independent per-backend offset."""
     psr = ChromMockPulsar(nbackends=3)
@@ -877,7 +850,6 @@ def test_chromequad_zero_index_is_constant_offset():
                                    10.0**(2 * nd[f'{psr.name}_{b}_log10_chromequad']), rtol=1e-10)
 
 
-@pytest.mark.unit
 @pytest.mark.parametrize('fref', [1400, 820])
 def test_chromequad_at_reference_frequency(fref):
     """At freq == fref the chromatic term is exactly CHROMEQUAD^2, independent of the index."""
@@ -896,7 +868,6 @@ def test_chromequad_at_reference_frequency(fref):
                                        10.0**(2 * nd[f'{psr.name}_{b}_log10_chromequad']), rtol=1e-10)
 
 
-@pytest.mark.unit
 @pytest.mark.parametrize('tnequad', [False, True])
 def test_chromequad_scaled_like_equad(tnequad):
     """``scale`` rescales TOA errors, EQUAD and the chromatic term alike."""
@@ -920,7 +891,6 @@ def test_chromequad_scaled_like_equad(tnequad):
         np.testing.assert_allclose(N - plain, scale**2 * unscaled_chrom, rtol=1e-8)
 
 
-@pytest.mark.unit
 @pytest.mark.parametrize('ecorr', [False, True])
 @pytest.mark.parametrize('tnequad', [False, True])
 def test_chromequad_likelihood_fixed_equals_variable(ecorr, tnequad):
@@ -993,7 +963,6 @@ _MEASUREMENT_NOISE_SNAPSHOTS = {
 }
 
 
-@pytest.mark.unit
 @pytest.mark.parametrize('case', sorted(_MEASUREMENT_NOISE_SNAPSHOTS))
 def test_measurement_noise_snapshot(case):
     """Stored-value regression for makenoise_measurement, with and without chromequad."""
