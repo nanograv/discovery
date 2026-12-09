@@ -114,6 +114,13 @@ def working_dtype():
 def to_working(a):
     return jnp.asarray(a, dtype=_working_dtype)
 
+def bake_dtype():
+    """Float dtype for constants baked once at construction time: float64
+    whenever x64 is enabled, independent of `working_dtype()`. A float32
+    sampling configuration must not degrade a baked product such as
+    `W^T N0^-1 W`, which loses its positive-definiteness in float32."""
+    return jnp.float64 if jax.config.x64_enabled else jnp.float32
+
 # CG solver and Lanczos-Hutchinson logdet estimator, need matfree and jaxopt
 try:
     import jaxopt
