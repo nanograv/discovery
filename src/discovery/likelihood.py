@@ -6,7 +6,6 @@ import numpy as np
 import jax
 
 from . import matrix
-from . import signals
 
 # import jax
 

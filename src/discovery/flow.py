@@ -13,7 +13,6 @@ import jax.numpy as jnp
 
 import equinox as eqx
 import optax
-import flowjax
 import paramax
 
 # modified from flowjax/train/losses.py
@@ -31,8 +30,6 @@ def ElboLoss(target, num_samples):
 
 
 def value_and_grad_ElboLoss(target, num_samples):
-    nbatch = num_samples
-
     def theloss(params, static, key, beta):
         dist = eqx.combine(params, static)
         sample, log_prob = dist.sample_and_log_prob(key)

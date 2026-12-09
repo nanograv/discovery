@@ -871,7 +871,6 @@ class TestMakegpTimeDomainDm:
         gp = makegp_timedomain_dm(psr, sq_exp_cov, dt=dt, fref=fref)
         # For each column (bin), the row weights should track (fref/freq)^2
         # Find a bin that has contributions from multiple TOAs at different freqs
-        col_sums = np.asarray(gp.F).sum(axis=1)
         expected_scale = (fref / psr.freqs) ** 2
         # Row weights should be proportional to (fref/freq)^2 within each bin;
         # check that the ratio of weights between two TOAs in the same bin
