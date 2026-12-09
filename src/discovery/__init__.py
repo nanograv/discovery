@@ -15,4 +15,11 @@ from .solar import *
 from .pulsar import *
 from .deterministic import *
 
-from ._version import __version__
+from importlib.metadata import PackageNotFoundError as _PackageNotFoundError
+from importlib.metadata import version as _metadata_version
+
+# The version lives in pyproject.toml; read it from the installed distribution.
+try:
+    __version__ = _metadata_version("discovery-pulsar")
+except _PackageNotFoundError:  # imported from a source tree that was never installed
+    __version__ = "0+unknown"

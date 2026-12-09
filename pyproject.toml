@@ -1,55 +1,59 @@
 [build-system]
-requires = ["flit"]
-build-backend = "flit.buildapi"
+requires = ["uv_build>=0.13,<0.14"]
+build-backend = "uv_build"
 
 [project]
-name =  "discovery-pulsar"
+name = "discovery-pulsar"
+version = "0.5.1"
 authors = [
     {name = "Michele Vallisneri", email = "vallis@vallis.org"},
 ]
 description = "Next-generation pulsar-timing-array data analysis"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3 :: Only",
-    "Programming Language :: Python :: 3.8",
-    "Programming Language :: Python :: 3.9",
-    "Programming Language :: Python :: 3.10"
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
 ]
-requires-python = ">=3.9"
-dynamic = ["version"]
+requires-python = ">=3.12"
+# Lower bounds: releases from roughly the last two years (SPEC 0 style).
+# CI tests both these minimums (the "lowest" job) and the latest releases.
 dependencies = [
-    "jax[cpu]~=0.4",
-    "scipy",
-    "numpy",
-    "pandas",
-    "pyarrow",
-    "tqdm",
+    "jax[cpu]>=0.5",
+    "numpy>=2.3",
+    "scipy>=1.15",
+    "pandas>=2.3",
+    "pyarrow>=19",
+    "tqdm>=4.67",
 ]
 
 [project.optional-dependencies]
 
 test = [
-    "bandit[toml]==1.7.9",
-    "black==24.8.0",
-    "check-manifest==0.49",
-    "flake8-bugbear==24.8.19",
+    "bandit[toml]==1.9.4",
+    "black==26.12.0",
+    "check-manifest==0.51",
+    "flake8-bugbear==26.11.22",
     "flake8-docstrings",
     "flake8-formatter_junit_xml",
     "flake8",
     "flake8-pyproject",
     "numpyro",
-    "pre-commit==3.8.0",
-    "pylint==3.3.0",
+    "pre-commit==4.7.0",
+    "pylint==4.1.5",
     "pylint_junit",
-    "pytest-cov==5.0.0",
-    "pytest-mock<3.14.1",
+    "pytest-cov==7.1.0",
+    "pytest-mock==3.17.0",
     "pytest-runner",
-    "pytest==8.3.3",
+    "pytest==9.2.0",
     "pytest-github-actions-annotate-failures",
-    "shellcheck-py==0.10.0.1"
+    "shellcheck-py==0.11.0.1"
 ]
 
 cuda = [
@@ -78,12 +82,12 @@ docs = [
 ]
 
 [project.urls]
-Documentation = "https://github.com/nanograv/discovery"
+Documentation = "https://nanograv.github.io/discovery/"
 Source = "https://github.com/nanograv/discovery"
 Tracker = "https://github.com/nanograv/discovery/issues"
 
-[tool.flit.module]
-name = "discovery"
+[tool.uv.build-backend]
+module-name = "discovery"   # import name; the distribution is discovery-pulsar
 
 [tool.bandit]
 exclude_dirs = ["build","dist","tests","scripts"]
@@ -134,7 +138,7 @@ venv = "env37"
 reportMissingImports = true
 reportMissingTypeStubs = false
 
-pythonVersion = "3.9"
+pythonVersion = "3.12"
 pythonPlatform = "Linux"
 
 executionEnvironments = [
@@ -160,14 +164,14 @@ markers = [
 legacy_tox_ini = """
 
 [tox]
-envlist = py3{9,10,11,12}
+envlist = py3{12,13,14,15}
 
 [gh-actions]
 python =
-    3.9: py39
-    3.10: py310
-    3.11: py311
     3.12: py312
+    3.13: py313
+    3.14: py314
+    3.15: py315
 
 [testenv]
 commands =
