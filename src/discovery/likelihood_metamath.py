@@ -66,6 +66,14 @@ def ffunc(graph):
     return outfunc
 
 
+def _invalidate(obj):
+    """Drop every cached frontend of `obj`, so each is rebuilt on next access."""
+    for cls in type(obj).__mro__:
+        for name, attr in vars(cls).items():
+            if isinstance(attr, functools.cached_property):
+                obj.__dict__.pop(name, None)
+
+
 class PulsarLikelihood(summary.SummaryMixin):
     """Single-pulsar likelihood — metamath-native composition.
 
@@ -160,14 +168,11 @@ class PulsarLikelihood(summary.SummaryMixin):
             if hasattr(gp, 'name'):
                 self.name = gp.name
 
+    # allow replacement of residuals
     def __setattr__(self, name, value):
-        if name == 'residuals' and 'logL' in self.__dict__:
-            self.y = value
-
-            if len(self.delay) > 0:
-                self.y = metamath.CompoundDelay(self.y, self.delay)
-
-            del self.logL
+        if name == 'residuals' and 'N' in self.__dict__:
+            self.y = metamath.CompoundDelay(value, self.delay) if self.delay else value
+            _invalidate(self)
         else:
             self.__dict__[name] = value
 
@@ -243,11 +248,8 @@ class GlobalLikelihood(summary.SummaryMixin):
     def __setattr__(self, name, value):
         if name == 'residuals':
             for psl, y in zip(self.psls, value):
-                psl.y = y
-
-            for p in ['os', 'os_rhosigma', 'logL', 'sample_conditional', 'conditional']:
-                if p in self.__dict__:
-                    delattr(self, p)
+                psl.residuals = y
+            _invalidate(self)
         else:
             self.__dict__[name] = value
 
