@@ -5,13 +5,7 @@ from .. import utils
 from .. import _kernels as kernels
 
 
-def _likelihood():
-    # likelihood module for the active ds.config(kernels=...), looked up at call time
-    if kernels.get_mode() == "metamath":
-        from .. import likelihood_metamath
-        return likelihood_metamath
-    from .. import likelihood
-    return likelihood
+_likelihood = kernels.likelihood
 
 priordict_standard = {
     "(.*_)?efac": [0.9, 1.1],
