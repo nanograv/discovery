@@ -416,6 +416,29 @@ def prune_graph(graph: Graph,
     return pruned
 
 
+def graph_params(graph: Graph) -> List[str]:
+    """Sorted parameter names that `graph` depends on: the union of `.params`
+    over its FuncLeafs, recursing into GraphLeafs and into graphs attached to
+    a leaf callable as `.graph`. Pure inspection: nothing is folded or evaluated.
+    """
+    params, seen = set(), set()
+
+    def visit(g):
+        if id(g) in seen:
+            return
+        seen.add(id(g))
+        for node in g.values():
+            if isinstance(node, FuncLeaf):
+                params.update(getattr(node.fn, 'params', []))
+                if isinstance(getattr(node.fn, 'graph', None), dict):
+                    visit(node.fn.graph)
+            elif isinstance(node, GraphLeaf):
+                visit(node.graph)
+
+    visit(graph)
+    return sorted(params)
+
+
 def visualize_graph(graph: Graph, fold=False, format='svg', rankdir='TB',
                     working=None):
     """
