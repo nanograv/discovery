@@ -1,0 +1,598 @@
+"""Graph-consistent transport: decentering as a free-standing reparam object.
+
+Like `likelihood_metamath.py` this is a *boundary module*: it may call
+`metamatrix.func` at construction time to bake constants, and the object it
+returns enters a graph only through the reparam contract
+`rp(params, c) -> (c_out, ldJ)` with `rp.params`. Kernel methods in
+`metamath.py` stay graph-pure.
+
+Per pulsar, given blocks b = 1..B with constant bases W_b (n_toa, k_b) and
+live conditioner precisions p_b(params) (k_b,), a frozen reference noise N0,
+and an optional reference residual r0:
+
+    W  = [W_1 | ... | W_B]                        (n_toa, k)
+    G0 = W^T N0^-1 W                              baked once
+    b0 = W^T N0^-1 r0                             baked once
+    A(params) = G0 + diag(p(params)) = L L^T
+    q   = mu + L^-T xi
+    mu  = A^-1 b0                                 0 if origin="zero"
+    ldJ = -sum_i log L_ii                         log|dq/dxi|
+
+`origin` only chooses the point the map whitens about: the conditional mode
+`A^-1 b0`, or zero (the prior mean). Either way the map is the non-centered
+one. mu is a translation and never enters ldJ. For any positive-definite
+A(params) the map is a bijection with a tracked Jacobian, so the transformed
+density is exact however well A approximates the posterior precision.
+
+Failure semantics: construction raises, `validate` raises, and `apply` is
+NaN-propagating JAX.
+"""
+from dataclasses import dataclass, replace
+
+import numpy as np
+
+from . import metamatrix
+from . import metamath
+from . import utils as kh
+from . import _kernels
+
+
+#: Where the affine map's origin sits. See the module docstring.
+ORIGINS = ("conditional_mode", "zero")
+
+# Relative tolerance on lambda_min(G0) / lambda_max(G0). A float64 bake of a
+# rank-deficient Gram sits at ~1e-14; a float32 bake at ~1e-5.
+_G0_PSD_RTOL = 1e-9
+
+
+def _as_bake(a):
+    return kh.jnp.asarray(a, dtype=kh.bake_dtype())
+
+
+# --------------------------------------------------------------------------
+# blocks
+# --------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class TransportBlock:
+    """One basis block of a transport. Construct via the adapters below."""
+    name: str                       # display name, e.g. 'rednoise'
+    F: object                       # (n_toa, k_b) constant ndarray
+    index: dict                     # {coefficient name: slice(0, k_b)}
+    conditioner_precision: object   # callable params -> (k_b,), with .params
+    conditioner_kind: str = "exact_diagonal"   # or "curn_inverse_marginal"
+
+
+@dataclass(frozen=True)
+class _InversePhi:
+    """Conditioner precision read from a GP prior `getN(params)`.
+
+    A diagonal prior gives `1 / Phi`; a dense global prior (`npsr` set) gives
+    the reciprocal of its diagonal as (npsr, k). `slot` selects one pulsar's
+    row. Rows that differ only in `slot` share one source, which lets
+    `ArrayTransport` evaluate the prior once for all pulsars.
+    """
+    getN: object
+    npsr: int = None
+    slot: int = None
+
+    @property
+    def params(self):
+        return list(getattr(self.getN, 'params', []))
+
+    def __call__(self, params):
+        # The reciprocal is taken in the bake dtype: a float32 reciprocal of a
+        # (1 ns)^2-scale variance is quantized, and its second derivative
+        # (phi**-3) overflows.
+        N = _as_bake(self.getN(params))
+        if self.npsr is not None:
+            N = kh.jnp.diag(N).reshape((self.npsr, -1))
+        return N ** -1 if self.slot is None else N[self.slot] ** -1
+
+
+def _validate_columns(name, F):
+    F = np.asarray(F, dtype=np.float64)
+    if F.ndim != 2 or F.shape[1] == 0:
+        raise ValueError(f"transport block '{name}': basis must be a 2-D "
+                         f"array with at least one column, got shape {F.shape}")
+    norms = np.sqrt((F ** 2).sum(axis=0))
+    bad = np.flatnonzero(~np.isfinite(norms) | (norms == 0.0))
+    if bad.size:
+        raise ValueError(
+            f"transport block '{name}' has {bad.size} zero or non-finite "
+            f"column(s) at indices {bad.tolist()}; every transport column "
+            f"must be a finite, nonzero basis vector.")
+    return F
+
+
+def _eval_basis(F):
+    """Materialize a constant basis; a graph-valued basis must be
+    parameter-free."""
+    if isinstance(F, dict):
+        f = metamatrix.func(F)
+        if f.params:
+            raise ValueError(
+                f"transport bases must be constant; this basis graph depends "
+                f"on parameters {f.params}. Materialize it at reference "
+                f"values before building the transport.")
+        return np.asarray(f(params={}))
+    return np.asarray(F)
+
+
+def _single_key_index(index, psr_slot, width, name):
+    """The one coefficient key of pulsar `psr_slot` in a GP index, localized
+    to slice(0, width).
+
+    A per-pulsar GP has a one-entry dict (psr_slot=None); a commongp/globalgp
+    has a flat dict with one entry per pulsar; a CompoundGP has a list of
+    per-pulsar dicts.
+    """
+    if isinstance(index, list) or psr_slot is not None:
+        entries = (index if isinstance(index, list)
+                   else [{key: sli} for key, sli in index.items()])
+        if psr_slot is None or not 0 <= psr_slot < len(entries):
+            raise ValueError(
+                f"transport block '{name}': psr_slot={psr_slot!r} does not "
+                f"select one of {len(entries)} pulsar index entries.")
+        index = entries[psr_slot]
+    if len(index) != 1:
+        raise ValueError(
+            f"transport block '{name}': index has {len(index)} keys; a block "
+            f"carries one coefficient key (pass psr_slot to select a pulsar).")
+    (key, sli), = index.items()
+    if sli.stop - sli.start != width:
+        raise ValueError(
+            f"transport block '{name}': coefficient slice for '{key}' has "
+            f"width {sli.stop - sli.start}, but the basis has {width} columns.")
+    return {key: slice(0, width)}
+
+
+def gp_block(gp, psr_slot=None):
+    """Adapt a discovery GP with a diagonal prior to a TransportBlock.
+
+    - per-pulsar GP (makegp_fourier): psr_slot=None; Phi.getN(params) is (k,).
+    - commongp (makecommongp_fourier): psr_slot=i; gp.F is a tuple of
+      per-pulsar bases and Phi.getN(params) is (npsr, k), of which row i is
+      this pulsar's.
+    """
+    name = getattr(gp, 'gpname', 'gp')
+    F = _validate_columns(
+        name, _eval_basis(gp.F if psr_slot is None else gp.F[psr_slot]))
+    return TransportBlock(name, F,
+                          _single_key_index(gp.index, psr_slot, F.shape[1], name),
+                          _InversePhi(gp.Phi.getN, slot=psr_slot))
+
+
+def globalgp_curn_block(globalgp, psr_slot, npsr):
+    """Per-pulsar conditioner view of a dense global GP: the reciprocal of the
+    diagonal of Phi, i.e. its uncorrelated (CURN) part.
+
+    This is an inverse marginal variance, not the dense prior precision. The
+    exact dense prior stays in the likelihood; the view only conditions the
+    transport.
+    """
+    if npsr != len(globalgp.Fs) or npsr != len(globalgp.index):
+        raise ValueError(
+            f"globalgp_curn_block: npsr={npsr}, but the global GP has "
+            f"{len(globalgp.Fs)} bases and {len(globalgp.index)} index entries")
+    if not 0 <= psr_slot < npsr:
+        raise ValueError(
+            f"globalgp_curn_block: psr_slot={psr_slot} out of range "
+            f"for npsr={npsr}")
+    name = getattr(globalgp, 'gpname', 'gw')
+    F = _validate_columns(name, _eval_basis(globalgp.Fs[psr_slot]))
+    return TransportBlock(name, F,
+                          _single_key_index(globalgp.index, psr_slot,
+                                            F.shape[1], name),
+                          _InversePhi(globalgp.Phi.getN, npsr=npsr, slot=psr_slot),
+                          conditioner_kind="curn_inverse_marginal")
+
+
+# --------------------------------------------------------------------------
+# reference noise
+# --------------------------------------------------------------------------
+
+class _FrozenSolve:
+    """Reference-noise operator: solve(rhs) -> (N0^-1 rhs, logdet), with no
+    free parameters."""
+    def __init__(self, solve, description):
+        self.solve, self.description = solve, description
+
+
+def reference_noise(psr):
+    """Diagonal TOA-error reference N0 = diag(toaerrs**2): EFAC=1, no
+    EQUAD/ECORR. Depends on no parameters."""
+    n0 = np.asarray(psr.toaerrs, dtype=np.float64) ** 2
+    f = metamatrix.func(metamath.NoiseMatrix(kh.jnparray(n0)).make_solve,
+                        working=kh.bake_dtype())
+    return _FrozenSolve(lambda rhs: f(rhs, params={}),
+                        f"toaerrs diagonal ({psr.name})")
+
+
+def reference_noise_frozen(kernel, params0, description=None):
+    """Freeze a metamath kernel's solve at the reference parameters `params0`
+    (e.g. a noisedict), which must pin every parameter of the kernel. Works
+    for any kernel, including Sherman-Morrison ECORR and Woodbury stacks."""
+    params0 = dict(params0)     # snapshot: later caller mutation cannot alter N0
+    make_solve = getattr(kernel, 'make_solve', None)
+    if not isinstance(make_solve, dict):
+        raise TypeError(
+            f"reference_noise_frozen: expected a metamath kernel exposing "
+            f"make_solve as a graph, got {type(kernel).__name__}; build the "
+            f"model under discovery.config(kernels='metamath').")
+    f = metamatrix.func(make_solve, working=kh.bake_dtype())
+    missing = [p for p in f.params if p not in params0]
+    if missing:
+        raise ValueError(f"reference_noise_frozen: params0 is missing "
+                         f"{missing}; a frozen reference must pin every "
+                         f"parameter of the kernel it freezes.")
+    return _FrozenSolve(lambda rhs: f(rhs, params=params0),
+                        description or f"frozen kernel at {sorted(params0)}")
+
+
+def _require_psd_gram(G0, description):
+    """G0 = W^T N0^-1 W is a Gram matrix and must be PSD up to roundoff.
+
+    A materially negative eigenvalue means the reference-noise solve was not
+    accurate enough (e.g. a float32 solve through the timing-model Woodbury).
+    A = G0 + diag(p) would then go indefinite for legal hyperparameters and
+    evaluate to NaN, so it is diagnosed here."""
+    lam = np.linalg.eigvalsh(G0)
+    scale = max(float(np.max(np.abs(lam))), np.finfo(np.float64).tiny)
+    if lam[0] < -_G0_PSD_RTOL * scale:
+        raise ValueError(
+            f"transport: baked Gram W^T N0^-1 W is indefinite "
+            f"(lambda_min={lam[0]:.3e}, lambda_max={lam[-1]:.3e}); the "
+            f"reference-noise solve ({description}) is not accurate enough "
+            f"to bake from. Bake in float64 (see utils.bake_dtype()).")
+
+
+# --------------------------------------------------------------------------
+# transports
+# --------------------------------------------------------------------------
+
+class _Reparam:
+    def as_reparam(self):
+        """The metamath reparam contract: rp(params, c) -> (c_out, ldJ), with
+        the true `.params`."""
+        def rp(params, c):
+            return self.apply(params, c)
+        rp.params = list(self.params)
+        return rp
+
+
+class Transport(_Reparam):
+    """Per-pulsar frozen-reference transport  xi -> (q, ldJ).
+
+    q = mu(params) + L(params)^-T xi,
+    A(params) = G0 + diag(conditioner_precision(params)) = L L^T,
+    ldJ = -sum(log diag L).
+
+    `origin_extsignals` (a list of `utils.ExtSignal`, with `psr_slot` naming
+    this pulsar's row) subtracts those deterministic signals from the
+    reference residual, so mu follows their parameters; ldJ is unchanged.
+    """
+
+    def __init__(self, blocks, *, reference_noise, reference_residual=None,
+                 origin="conditional_mode", origin_extsignals=None,
+                 psr_slot=None):
+        _kernels.require_metamath("Transport")
+
+        if origin not in ORIGINS:
+            raise ValueError(f"Transport: origin must be one of "
+                             f"{list(ORIGINS)}; got {origin!r}")
+        if origin == "zero" and origin_extsignals:
+            raise ValueError(
+                'origin_extsignals requires origin="conditional_mode": it '
+                'moves the translation, which is zero under origin="zero"')
+        self.origin = origin
+
+        self.blocks = blocks = list(blocks)
+        if not blocks:
+            raise ValueError("Transport requires at least one block")
+        ntoas = {b.F.shape[0] for b in blocks}
+        if len(ntoas) != 1:
+            raise ValueError(f"transport blocks disagree on n_toa: "
+                             f"{sorted(ntoas)}")
+        self._ntoa = ntoas.pop()
+
+        # contiguous columns, one coefficient key per block
+        self.index, column = {}, 0
+        for b in blocks:
+            k = b.F.shape[1]
+            if len(b.index) != 1:
+                raise ValueError(f"block '{b.name}': index must contain "
+                                 f"exactly one coefficient key; got "
+                                 f"{len(b.index)}")
+            (key, sli), = b.index.items()
+            if (sli.start, sli.stop) != (0, k):
+                raise ValueError(f"block '{b.name}': index slice must be "
+                                 f"localized to slice(0, {k}); got {sli}")
+            if key in self.index:
+                raise ValueError(f"duplicate coefficient key '{key}' across "
+                                 f"transport blocks")
+            self.index[key] = slice(column, column + k)
+            column += k
+        self.dimension = column
+
+        # bake G0 (and b0, E0 below) once
+        W = np.concatenate([np.asarray(b.F, dtype=np.float64) for b in blocks],
+                           axis=1)
+        self._W = _as_bake(W)
+        self._reference_description = reference_noise.description
+        N0mW = np.asarray(reference_noise.solve(self._W)[0], dtype=np.float64)
+        if not np.all(np.isfinite(N0mW)):
+            raise ValueError(f"reference-noise solve produced non-finite "
+                             f"values ({reference_noise.description})")
+        G0 = W.T @ N0mW
+        G0 = 0.5 * (G0 + G0.T)
+        _require_psd_gram(G0, reference_noise.description)
+        self._G0 = _as_bake(G0)
+
+        self._b0 = None
+        if origin == "conditional_mode":
+            if reference_residual is None:
+                raise ValueError(
+                    'origin="conditional_mode" requires reference_residual')
+            r0 = np.asarray(reference_residual, dtype=np.float64)
+            if r0.shape != (self._ntoa,):
+                raise ValueError(f"reference_residual has shape {r0.shape}; "
+                                 f"expected ({self._ntoa},)")
+            self._b0 = _as_bake(N0mW.T @ r0)
+
+        # (E0, coeffs, slot, name) with E0 = W^T N0^-1 Fext, shape (k, k_ext)
+        self._extsignals = []
+        for es in origin_extsignals or []:
+            slot = 0 if psr_slot is None and len(es.Fs) == 1 else psr_slot
+            if slot is None or not 0 <= slot < len(es.Fs):
+                raise ValueError(
+                    f"origin_extsignals '{es.name}': psr_slot={psr_slot!r} "
+                    f"does not select one of {len(es.Fs)} pulsar bases")
+            Fext = np.asarray(es.Fs[slot], dtype=np.float64)
+            if Fext.ndim != 2 or Fext.shape[0] != self._ntoa:
+                raise ValueError(
+                    f"origin_extsignals '{es.name}': Fs[{slot}] must be 2-D "
+                    f"({self._ntoa}, k_ext); got shape {Fext.shape}")
+            self._extsignals.append(
+                (_as_bake(N0mW.T @ Fext), es.coeffs, slot, es.name))
+
+        self.params = sorted(set().union(
+            *(b.conditioner_precision.params for b in blocks),
+            *(coeffs.params for _, coeffs, _, _ in self._extsignals)))
+
+    def _precision(self, params):
+        return kh.jnp.concatenate(
+            [b.conditioner_precision(params) for b in self.blocks])
+
+    def _factor(self, params):
+        pinv = self._precision(params)
+        i1, i2 = kh.jnp.diag_indices(self.dimension)
+        cf = kh.jsp.linalg.cho_factor(self._G0.at[i1, i2].add(pinv), lower=True)
+        return cf, pinv
+
+    def apply(self, params, xi):
+        cf, _ = self._factor(params)
+        q = kh.jsp.linalg.solve_triangular(cf[0], xi, trans=1, lower=cf[1])
+        ldJ = -kh.jnp.sum(kh.jnp.log(kh.jnp.diag(cf[0])))
+        if self._b0 is not None:
+            rhs = self._b0
+            for E0, coeffs, slot, _ in self._extsignals:
+                rhs = rhs - E0 @ kh.jnp.asarray(coeffs(params))[slot]
+            q = q + kh.jsp.linalg.cho_solve(cf, rhs)
+        return q, ldJ
+
+    def split(self, q):
+        """{coefficient key: q[slice]}, in self.index order."""
+        return {key: q[sli] for key, sli in self.index.items()}
+
+    def validate(self, params):
+        """Eager check that every conditioner precision is finite and
+        non-negative and that A(params) is positive definite. No floor is
+        applied. Returns `diagnostics(params)`."""
+        for b in self.blocks:
+            p = np.asarray(b.conditioner_precision(params))
+            if p.shape != (b.F.shape[1],):
+                raise ValueError(f"block '{b.name}': conditioner_precision "
+                                 f"returned shape {p.shape}; expected "
+                                 f"({b.F.shape[1]},)")
+            bad = np.flatnonzero(~np.isfinite(p) | (p < 0.0))
+            if bad.size:
+                raise ValueError(
+                    f"block '{b.name}': conditioner_precision has non-finite "
+                    f"or negative entries at block-local indices "
+                    f"{bad.tolist()}; fix the prior or remove the block.")
+        diag = np.diag(np.asarray(self._factor(params)[0][0]))
+        if not np.all(np.isfinite(diag) & (diag > 0.0)):
+            raise ValueError(
+                f"transport factorization is not positive definite at the "
+                f"given params (min Cholesky diagonal {diag.min():.3e}): "
+                f"a conditioned direction has no prior support or the basis "
+                f"is degenerate. Blocks: "
+                f"{[(b.name, b.F.shape[1]) for b in self.blocks]}")
+        return self.diagnostics(params)
+
+    def diagnostics(self, params=None, noise_solve=None):
+        """Structural report; with `params`, eager numerical diagnostics too.
+
+        `noise_solve` (a live noise solve; test-scale only) adds the extreme
+        eigenvalues of the target precision in xi coordinates. With a CURN
+        block they describe the conditioner only: a dense cross-pulsar prior
+        cannot be represented per pulsar.
+        """
+        out = {
+            "blocks": [
+                {"name": b.name, "k": int(b.F.shape[1]),
+                 "params": list(b.conditioner_precision.params),
+                 "keys": list(b.index), "conditioner_kind": b.conditioner_kind}
+                for b in self.blocks
+            ],
+            "dimension": self.dimension,
+            "origin": self.origin,
+            "reference_noise": self._reference_description,
+        }
+        if self._extsignals:
+            out["origin_extsignals"] = [name for *_, name in self._extsignals]
+        if params is None:
+            if noise_solve is not None:
+                raise ValueError("diagnostics(noise_solve=...) requires params")
+            return out
+
+        cf, pinv = self._factor(params)
+        p, L = np.asarray(pinv), np.tril(np.asarray(cf[0]))
+        out.update(precision_min=float(p.min()), precision_max=float(p.max()),
+                   chol_diag_min=float(np.diag(L).min()),
+                   chol_diag_max=float(np.diag(L).max()))
+
+        if noise_solve is not None:
+            H = np.asarray(self._W).T @ np.asarray(noise_solve(self._W)[0]) + np.diag(p)
+            Linv = np.linalg.inv(L)
+            eig = np.linalg.eigvalsh(Linv @ H @ Linv.T)
+            out.update(
+                metric_kind=("conditioner" if any(
+                    b.conditioner_kind == "curn_inverse_marginal"
+                    for b in self.blocks) else "local_target"),
+                metric_eig_min=float(eig[0]), metric_eig_max=float(eig[-1]))
+        return out
+
+
+def _array_conditioner(transports):
+    """Conditioner precision of all pulsars, `params -> (npsr, k)`.
+
+    A block position whose per-pulsar precisions are rows 0..npsr-1 of one GP
+    prior evaluates that prior once; any other is stacked pulsar by pulsar.
+    """
+    npsr = len(transports)
+
+    def batch(rows):
+        if (isinstance(rows[0], _InversePhi)
+                and rows == [replace(rows[0], slot=i) for i in range(npsr)]):
+            source = replace(rows[0], slot=None)
+            return lambda params: source(params)[:npsr]
+        return lambda params: kh.jnp.stack([row(params) for row in rows])
+
+    if len({tuple(b.F.shape[1] for b in t.blocks) for t in transports}) == 1:
+        batches = [batch([b.conditioner_precision for b in blocks])
+                   for blocks in zip(*(t.blocks for t in transports))]
+    else:                                   # pulsars differ in block layout
+        batches = [batch([t._precision for t in transports])]
+
+    def precision(params):
+        return kh.jnp.concatenate([b(params) for b in batches], axis=1)
+    return precision
+
+
+def _batched_extsignals(transports):
+    """Stack the per-pulsar ExtSignal origins into (E0, coeffs, name) with E0
+    of shape (npsr, k, k_ext). Every pulsar must carry the same ExtSignals in
+    the same order, each at psr_slot = its position."""
+    per_psr = [t._extsignals for t in transports]
+    if not any(per_psr):
+        return []
+    if not all(per_psr):
+        raise ValueError("ArrayTransport requires all-or-none ExtSignal origins")
+    if len({len(entries) for entries in per_psr}) != 1:
+        raise ValueError("ArrayTransport: pulsars disagree on the number of "
+                         "ExtSignals in origin_extsignals")
+    batched = []
+    for entries in zip(*per_psr):
+        E0s, coeffs, slots, names = zip(*entries)
+        if len(set(names)) != 1:
+            raise ValueError(f"ArrayTransport ExtSignal names disagree: "
+                             f"{list(names)}")
+        if any(c is not coeffs[0] for c in coeffs):
+            raise ValueError(
+                f"ArrayTransport ExtSignal '{names[0]}': every pulsar must "
+                f"use the same coeffs callable (pass the same ExtSignal to "
+                f"each Transport)")
+        if list(slots) != list(range(len(transports))):
+            raise ValueError(
+                f"ArrayTransport ExtSignal '{names[0]}' requires psr_slot=i "
+                f"in pulsar order; got {list(slots)}")
+        if len({E0.shape for E0 in E0s}) != 1:
+            raise ValueError(
+                f"ArrayTransport ExtSignal '{names[0]}': bases differ in "
+                f"width across pulsars")
+        batched.append((kh.jnparray(E0s), coeffs[0], names[0]))
+    return batched
+
+
+class ArrayTransport(_Reparam):
+    """Per-pulsar transports behind one array reparam on (npsr, k)
+    coefficients.
+
+    The transports must have equal dimension k (the array coefficient
+    contract is rectangular), a common origin, and either no ExtSignal
+    origins or the same ones on every pulsar.
+    """
+
+    def __init__(self, transports):
+        self.transports = transports = list(transports)
+        if not transports:
+            raise ValueError("ArrayTransport requires at least one Transport")
+        dims = sorted({t.dimension for t in transports})
+        if len(dims) != 1:
+            raise ValueError(
+                f"ArrayTransport requires equal per-pulsar dimension; got "
+                f"{dims}. Use equal GP component counts across pulsars.")
+        if len({t.origin for t in transports}) != 1:
+            raise ValueError(
+                "ArrayTransport requires all-or-none origin (a mixed origin "
+                "would shift some pulsars and not others)")
+
+        self.npsr, self.dimension = len(transports), dims[0]
+        self.origin = transports[0].origin
+        self.params = sorted(set().union(*(t.params for t in transports)))
+        self._conditioner_precision = _array_conditioner(transports)
+        self._extsignals = _batched_extsignals(transports)
+        self._G0 = kh.jnparray([t._G0 for t in transports])
+        self._b0 = (kh.jnparray([t._b0 for t in transports])
+                    if self.origin == "conditional_mode" else None)
+
+    def apply(self, params, c):
+        if c.shape != (self.npsr, self.dimension):        # at trace time
+            raise ValueError(
+                f"ArrayTransport: coefficient array has shape {c.shape}; the "
+                f"transport was built for ({self.npsr}, {self.dimension}).")
+        i1, i2 = kh.jnp.diag_indices(self.dimension, ndim=2)
+        cf = kh.jsp.linalg.cho_factor(
+            self._G0.at[:, i1, i2].add(self._conditioner_precision(params)),
+            lower=True)
+        q = kh.jsp.linalg.solve_triangular(cf[0], c, trans=1, lower=cf[1])
+        ldJ = -kh.jnp.logdet(cf[0][:, i1, i2])            # summed over pulsars
+        if self._b0 is not None:
+            rhs = self._b0
+            for E0, coeffs, _ in self._extsignals:
+                rhs = rhs - kh.jnp.einsum("ijk,ik->ij", E0,
+                                          kh.jnp.asarray(coeffs(params)))
+            q = q + kh.jsp.linalg.cho_solve(cf, rhs)
+        return q, ldJ
+
+    def validate(self, params):
+        """Validate every pulsar's transport and the ExtSignal coefficient
+        shapes; returns the per-pulsar diagnostics."""
+        out = [t.validate(params) for t in self.transports]
+        for E0, coeffs, name in self._extsignals:
+            shape = np.shape(coeffs(params))
+            if shape != (self.npsr, E0.shape[-1]):
+                raise ValueError(
+                    f"ArrayTransport ExtSignal '{name}': coeffs(params) has "
+                    f"shape {shape}; expected ({self.npsr}, {E0.shape[-1]})")
+        return out
+
+    def diagnostics(self, params=None, noise_solve=None):
+        """Per-pulsar diagnostics; `noise_solve` is None or one live solve
+        per pulsar."""
+        solves = [None] * self.npsr if noise_solve is None else list(noise_solve)
+        if len(solves) != self.npsr:
+            raise ValueError(f"ArrayTransport diagnostics expected "
+                             f"{self.npsr} noise solves; got {len(solves)}")
+        out = {
+            "per_pulsar": [t.diagnostics(params=params, noise_solve=s)
+                           for t, s in zip(self.transports, solves)],
+            "dimension": self.dimension,
+            "npsr": self.npsr,
+            "params": list(self.params),
+        }
+        if self._extsignals:
+            out["origin_extsignals"] = [name for *_, name in self._extsignals]
+        return out
