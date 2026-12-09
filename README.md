@@ -10,20 +10,27 @@ If [Enterprise](https://github.com/nanograv/enterprise) is Spock, logical and el
 
 ## Requirements
 
-_Discovery_ needs a modern Python with `numpy`, `scipy`, `jax`, `pyarrow`. It will be happier running on an Nvidia GPU with CUDA-enabled JAX.
+_Discovery_ needs Python 3.12 or newer with `numpy`, `scipy`, `jax`, `pyarrow`. It will be happier running on an Nvidia GPU with CUDA-enabled JAX.
 
 _Discovery_'s subpackages (such as `discovery.flow` and the packages under `discovery.samplers`) require additional dependencies.
 
 ## Installation
 
-_Discovery_ is not currently registered don PyPI, so the current suggested installation is to clone and install the code locally. That should be straightforward witH:
+_Discovery_ is published on PyPI as `discovery-pulsar` (it is still imported as `discovery`):
+
+```
+pip install discovery-pulsar
+```
+
+Use `pip install "discovery-pulsar[cuda]"` for CUDA-enabled JAX on Linux with an Nvidia GPU.
+
+The PyPI package does not include the example notebooks or the pulsar data they read (the `data` folder). To run the examples, or to develop _Discovery_, clone the repository and install it from there:
 
 ```
 git clone https://github.com/nanograv/discovery.git
 cd discovery
-pip install .
+pip install -e .
 ```
-or `pip install -e .` if you plan to do development. 
 
 ## Examples
 
