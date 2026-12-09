@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 
 
@@ -27,22 +26,23 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../_static/styles/theme.css?digest=a95f357e85573c9b56d5" rel="stylesheet" />
-<link href="../_static/styles/pydata-sphinx-theme.css?digest=a95f357e85573c9b56d5" rel="stylesheet" />
+  <link href="../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../_static/plot_directive.css" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../_static/scripts/fontawesome.js?digest=a95f357e85573c9b56d5"></script>
+  <script defer src="../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=a95f357e85573c9b56d5" />
-<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=a95f357e85573c9b56d5" />
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
     <script src="../_static/documentation_options.js?v=db78e746"></script>
-    <script src="../_static/doctools.js?v=9bcbadda"></script>
-    <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'api/matrix';</script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
     <link rel="index" title="Index" href="../genindex.html" />
@@ -50,6 +50,7 @@
     <link rel="next" title="pulsar" href="pulsar.html" />
     <link rel="prev" title="signals" href="signals.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="" />
   
@@ -99,7 +100,7 @@
   
     <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
 <div class="bd-header__inner bd-page-width">
-  <button class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
     <span class="fa-solid fa-bars"></span>
   </button>
   
@@ -272,7 +273,7 @@
         <div class="navbar-item navbar-persistent--container">
           
 
-<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
  <i class="fa-solid fa-magnifying-glass"></i>
  <span class="search-button__default-text">Search</span>
  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
@@ -283,15 +284,15 @@
         <div class="navbar-item">
 
 <div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
-  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
-    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
-    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
-    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
   </button>
   <ul class="dropdown-menu dropdown-menu-end">
-    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
-    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
-    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
   </ul>
 </div></div>
       
@@ -302,7 +303,7 @@
   
     <div class="navbar-persistent--mobile">
 
-<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
  <i class="fa-solid fa-magnifying-glass"></i>
  <span class="search-button__default-text">Search</span>
  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
@@ -311,7 +312,7 @@
   
 
   
-    <button class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
       <span class="fa-solid fa-outdent"></span>
     </button>
   
@@ -325,7 +326,7 @@
       
       
       
-      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
       <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
         
 
@@ -472,15 +473,15 @@
           <div class="navbar-item">
 
 <div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
-  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
-    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
-    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
-    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
   </button>
   <ul class="dropdown-menu dropdown-menu-end">
-    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
-    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
-    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
   </ul>
 </div></div>
         
@@ -520,7 +521,7 @@
     
     <li class="breadcrumb-item breadcrumb-home">
       <a href="../index.html" class="nav-link" aria-label="Home">
-        <i class="fa-solid fa-home"></i>
+        <i class="fa-solid fa-house"></i>
       </a>
     </li>
     
@@ -557,61 +558,61 @@
 
 <dl class="py class">
 <dt class="sig sig-object py" id="discovery.matrix.ConstantMatrix">
-<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">ConstantMatrix</span></span><a class="reference internal" href="../_modules/discovery/matrix.html#ConstantMatrix"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.ConstantMatrix" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">ConstantMatrix</span></span><a class="reference internal" href="../_modules/discovery/matrix.html#ConstantMatrix"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.ConstantMatrix" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 </dd></dl>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="discovery.matrix.VariableMatrix">
-<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">VariableMatrix</span></span><a class="reference internal" href="../_modules/discovery/matrix.html#VariableMatrix"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.VariableMatrix" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">VariableMatrix</span></span><a class="reference internal" href="../_modules/discovery/matrix.html#VariableMatrix"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.VariableMatrix" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 </dd></dl>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="discovery.matrix.Kernel">
-<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">Kernel</span></span><a class="reference internal" href="../_modules/discovery/matrix.html#Kernel"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.Kernel" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">Kernel</span></span><a class="reference internal" href="../_modules/discovery/matrix.html#Kernel"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.Kernel" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 </dd></dl>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="discovery.matrix.ConstantKernel">
-<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">ConstantKernel</span></span><a class="reference internal" href="../_modules/discovery/matrix.html#ConstantKernel"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.ConstantKernel" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">ConstantKernel</span></span><a class="reference internal" href="../_modules/discovery/matrix.html#ConstantKernel"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.ConstantKernel" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#discovery.matrix.Kernel" title="discovery.matrix.Kernel"><code class="xref py py-class docutils literal notranslate"><span class="pre">Kernel</span></code></a></p>
 </dd></dl>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="discovery.matrix.VariableKernel">
-<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">VariableKernel</span></span><a class="reference internal" href="../_modules/discovery/matrix.html#VariableKernel"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.VariableKernel" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">VariableKernel</span></span><a class="reference internal" href="../_modules/discovery/matrix.html#VariableKernel"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.VariableKernel" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#discovery.matrix.Kernel" title="discovery.matrix.Kernel"><code class="xref py py-class docutils literal notranslate"><span class="pre">Kernel</span></code></a></p>
 </dd></dl>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="discovery.matrix.GP">
-<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">GP</span></span><a class="reference internal" href="../_modules/discovery/matrix.html#GP"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.GP" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">GP</span></span><a class="reference internal" href="../_modules/discovery/matrix.html#GP"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.GP" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 </dd></dl>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="discovery.matrix.NoiseMatrix">
-<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">NoiseMatrix</span></span><a class="reference internal" href="../_modules/discovery/matrix.html#NoiseMatrix"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.NoiseMatrix" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">NoiseMatrix</span></span><a class="reference internal" href="../_modules/discovery/matrix.html#NoiseMatrix"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.NoiseMatrix" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 </dd></dl>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="discovery.matrix.ConstantGP">
-<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">ConstantGP</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Phi</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">F</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/matrix.html#ConstantGP"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.ConstantGP" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">ConstantGP</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Phi</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">F</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/matrix.html#ConstantGP"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.ConstantGP" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 </dd></dl>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="discovery.matrix.VariableGP">
-<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">VariableGP</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Phi</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">F</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/matrix.html#VariableGP"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.VariableGP" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">VariableGP</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Phi</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">F</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/matrix.html#VariableGP"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.VariableGP" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 </dd></dl>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="discovery.matrix.GlobalVariableGP">
-<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">GlobalVariableGP</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Phi</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Fs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/matrix.html#GlobalVariableGP"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.GlobalVariableGP" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">GlobalVariableGP</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Phi</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Fs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/matrix.html#GlobalVariableGP"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.GlobalVariableGP" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 </dd></dl>
 
@@ -647,7 +648,7 @@
 
 <dl class="py class">
 <dt class="sig sig-object py" id="discovery.matrix.NoiseMatrix1D_novar">
-<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">NoiseMatrix1D_novar</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">N</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/matrix.html#NoiseMatrix1D_novar"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.NoiseMatrix1D_novar" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">NoiseMatrix1D_novar</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">N</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/matrix.html#NoiseMatrix1D_novar"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.NoiseMatrix1D_novar" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#discovery.matrix.NoiseMatrix" title="discovery.matrix.NoiseMatrix"><code class="xref py py-class docutils literal notranslate"><span class="pre">NoiseMatrix</span></code></a>, <a class="reference internal" href="#discovery.matrix.ConstantKernel" title="discovery.matrix.ConstantKernel"><code class="xref py py-class docutils literal notranslate"><span class="pre">ConstantKernel</span></code></a></p>
 <dl class="py method">
 <dt class="sig sig-object py" id="discovery.matrix.NoiseMatrix1D_novar.make_kernelproduct">
@@ -756,7 +757,7 @@
 
 <dl class="py class">
 <dt class="sig sig-object py" id="discovery.matrix.NoiseMatrixSM_novar">
-<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">NoiseMatrixSM_novar</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">N</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">F</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">P</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/matrix.html#NoiseMatrixSM_novar"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.NoiseMatrixSM_novar" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">NoiseMatrixSM_novar</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">N</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">F</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">P</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/matrix.html#NoiseMatrixSM_novar"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.NoiseMatrixSM_novar" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#discovery.matrix.NoiseMatrix" title="discovery.matrix.NoiseMatrix"><code class="xref py py-class docutils literal notranslate"><span class="pre">NoiseMatrix</span></code></a>, <a class="reference internal" href="#discovery.matrix.ConstantKernel" title="discovery.matrix.ConstantKernel"><code class="xref py py-class docutils literal notranslate"><span class="pre">ConstantKernel</span></code></a></p>
 <dl class="py method">
 <dt class="sig sig-object py" id="discovery.matrix.NoiseMatrixSM_novar.solve_1d">
@@ -782,7 +783,7 @@
 
 <dl class="py class">
 <dt class="sig sig-object py" id="discovery.matrix.NoiseMatrixSM_var">
-<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">NoiseMatrixSM_var</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">getN</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">F</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">getP</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/matrix.html#NoiseMatrixSM_var"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.NoiseMatrixSM_var" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">NoiseMatrixSM_var</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">getN</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">F</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">getP</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/matrix.html#NoiseMatrixSM_var"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.NoiseMatrixSM_var" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#discovery.matrix.NoiseMatrix" title="discovery.matrix.NoiseMatrix"><code class="xref py py-class docutils literal notranslate"><span class="pre">NoiseMatrix</span></code></a>, <a class="reference internal" href="#discovery.matrix.VariableKernel" title="discovery.matrix.VariableKernel"><code class="xref py py-class docutils literal notranslate"><span class="pre">VariableKernel</span></code></a></p>
 <dl class="py method">
 <dt class="sig sig-object py" id="discovery.matrix.NoiseMatrixSM_var.make_solve_1d">
@@ -803,7 +804,7 @@
 
 <dl class="py class">
 <dt class="sig sig-object py" id="discovery.matrix.NoiseMatrix1D_var">
-<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">NoiseMatrix1D_var</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">getN</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/matrix.html#NoiseMatrix1D_var"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.NoiseMatrix1D_var" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">NoiseMatrix1D_var</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">getN</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/matrix.html#NoiseMatrix1D_var"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.NoiseMatrix1D_var" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#discovery.matrix.NoiseMatrix" title="discovery.matrix.NoiseMatrix"><code class="xref py py-class docutils literal notranslate"><span class="pre">NoiseMatrix</span></code></a>, <a class="reference internal" href="#discovery.matrix.VariableKernel" title="discovery.matrix.VariableKernel"><code class="xref py py-class docutils literal notranslate"><span class="pre">VariableKernel</span></code></a></p>
 <dl class="py method">
 <dt class="sig sig-object py" id="discovery.matrix.NoiseMatrix1D_var.make_kernelproduct">
@@ -854,7 +855,7 @@
 
 <dl class="py class">
 <dt class="sig sig-object py" id="discovery.matrix.NoiseMatrix2D_novar">
-<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">NoiseMatrix2D_novar</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">N</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/matrix.html#NoiseMatrix2D_novar"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.NoiseMatrix2D_novar" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">NoiseMatrix2D_novar</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">N</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/matrix.html#NoiseMatrix2D_novar"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.NoiseMatrix2D_novar" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#discovery.matrix.NoiseMatrix" title="discovery.matrix.NoiseMatrix"><code class="xref py py-class docutils literal notranslate"><span class="pre">NoiseMatrix</span></code></a>, <a class="reference internal" href="#discovery.matrix.ConstantKernel" title="discovery.matrix.ConstantKernel"><code class="xref py py-class docutils literal notranslate"><span class="pre">ConstantKernel</span></code></a></p>
 <dl class="py method">
 <dt class="sig sig-object py" id="discovery.matrix.NoiseMatrix2D_novar.inv">
@@ -865,7 +866,7 @@
 
 <dl class="py class">
 <dt class="sig sig-object py" id="discovery.matrix.NoiseMatrix2D_var">
-<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">NoiseMatrix2D_var</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">getN</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/matrix.html#NoiseMatrix2D_var"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.NoiseMatrix2D_var" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">NoiseMatrix2D_var</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">getN</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/matrix.html#NoiseMatrix2D_var"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.NoiseMatrix2D_var" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#discovery.matrix.NoiseMatrix" title="discovery.matrix.NoiseMatrix"><code class="xref py py-class docutils literal notranslate"><span class="pre">NoiseMatrix</span></code></a>, <a class="reference internal" href="#discovery.matrix.VariableKernel" title="discovery.matrix.VariableKernel"><code class="xref py py-class docutils literal notranslate"><span class="pre">VariableKernel</span></code></a></p>
 <dl class="py method">
 <dt class="sig sig-object py" id="discovery.matrix.NoiseMatrix2D_var.make_inv">
@@ -891,7 +892,7 @@
 
 <dl class="py class">
 <dt class="sig sig-object py" id="discovery.matrix.VectorNoiseMatrix1D_var">
-<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">VectorNoiseMatrix1D_var</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">getN</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/matrix.html#VectorNoiseMatrix1D_var"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.VectorNoiseMatrix1D_var" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">VectorNoiseMatrix1D_var</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">getN</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/matrix.html#VectorNoiseMatrix1D_var"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.VectorNoiseMatrix1D_var" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#discovery.matrix.NoiseMatrix" title="discovery.matrix.NoiseMatrix"><code class="xref py py-class docutils literal notranslate"><span class="pre">NoiseMatrix</span></code></a>, <a class="reference internal" href="#discovery.matrix.VariableKernel" title="discovery.matrix.VariableKernel"><code class="xref py py-class docutils literal notranslate"><span class="pre">VariableKernel</span></code></a></p>
 <dl class="py method">
 <dt class="sig sig-object py" id="discovery.matrix.VectorNoiseMatrix1D_var.make_solve_1d">
@@ -907,7 +908,7 @@
 
 <dl class="py class">
 <dt class="sig sig-object py" id="discovery.matrix.VectorNoiseMatrix2D_var">
-<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">VectorNoiseMatrix2D_var</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">getN</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/matrix.html#VectorNoiseMatrix2D_var"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.VectorNoiseMatrix2D_var" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">VectorNoiseMatrix2D_var</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">getN</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/matrix.html#VectorNoiseMatrix2D_var"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.VectorNoiseMatrix2D_var" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#discovery.matrix.NoiseMatrix" title="discovery.matrix.NoiseMatrix"><code class="xref py py-class docutils literal notranslate"><span class="pre">NoiseMatrix</span></code></a>, <a class="reference internal" href="#discovery.matrix.VariableKernel" title="discovery.matrix.VariableKernel"><code class="xref py py-class docutils literal notranslate"><span class="pre">VariableKernel</span></code></a></p>
 <dl class="py method">
 <dt class="sig sig-object py" id="discovery.matrix.VectorNoiseMatrix2D_var.make_inv">
@@ -923,7 +924,7 @@
 
 <dl class="py class">
 <dt class="sig sig-object py" id="discovery.matrix.WoodburyKernel_novar">
-<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">WoodburyKernel_novar</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">N</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">F</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">P</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/matrix.html#WoodburyKernel_novar"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.WoodburyKernel_novar" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">WoodburyKernel_novar</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">N</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">F</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">P</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/matrix.html#WoodburyKernel_novar"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.WoodburyKernel_novar" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#discovery.matrix.ConstantKernel" title="discovery.matrix.ConstantKernel"><code class="xref py py-class docutils literal notranslate"><span class="pre">ConstantKernel</span></code></a></p>
 <dl class="py method">
 <dt class="sig sig-object py" id="discovery.matrix.WoodburyKernel_novar.make_sample">
@@ -969,7 +970,7 @@
 
 <dl class="py class">
 <dt class="sig sig-object py" id="discovery.matrix.WoodburyKernel_varFP">
-<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">WoodburyKernel_varFP</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">N</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">F_var</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">P_var</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/matrix.html#WoodburyKernel_varFP"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.WoodburyKernel_varFP" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">WoodburyKernel_varFP</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">N</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">F_var</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">P_var</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/matrix.html#WoodburyKernel_varFP"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.WoodburyKernel_varFP" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#discovery.matrix.VariableKernel" title="discovery.matrix.VariableKernel"><code class="xref py py-class docutils literal notranslate"><span class="pre">VariableKernel</span></code></a></p>
 <dl class="py method">
 <dt class="sig sig-object py" id="discovery.matrix.WoodburyKernel_varFP.make_kernelproduct_vary">
@@ -985,7 +986,7 @@
 
 <dl class="py class">
 <dt class="sig sig-object py" id="discovery.matrix.WoodburyKernel_varNP">
-<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">WoodburyKernel_varNP</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">N_var</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">F</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">P_var</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/matrix.html#WoodburyKernel_varNP"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.WoodburyKernel_varNP" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">WoodburyKernel_varNP</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">N_var</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">F</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">P_var</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/matrix.html#WoodburyKernel_varNP"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.WoodburyKernel_varNP" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#discovery.matrix.VariableKernel" title="discovery.matrix.VariableKernel"><code class="xref py py-class docutils literal notranslate"><span class="pre">VariableKernel</span></code></a></p>
 <dl class="py method">
 <dt class="sig sig-object py" id="discovery.matrix.WoodburyKernel_varNP.make_sample">
@@ -1036,7 +1037,7 @@
 
 <dl class="py class">
 <dt class="sig sig-object py" id="discovery.matrix.WoodburyKernel_varP">
-<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">WoodburyKernel_varP</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">N</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">F</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">P_var</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/matrix.html#WoodburyKernel_varP"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.WoodburyKernel_varP" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">WoodburyKernel_varP</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">N</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">F</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">P_var</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/matrix.html#WoodburyKernel_varP"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.WoodburyKernel_varP" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#discovery.matrix.VariableKernel" title="discovery.matrix.VariableKernel"><code class="xref py py-class docutils literal notranslate"><span class="pre">VariableKernel</span></code></a></p>
 <dl class="py method">
 <dt class="sig sig-object py" id="discovery.matrix.WoodburyKernel_varP.make_sample">
@@ -1097,7 +1098,7 @@
 
 <dl class="py class">
 <dt class="sig sig-object py" id="discovery.matrix.WoodburyKernel_varN">
-<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">WoodburyKernel_varN</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">N_var</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">F</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">P</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/matrix.html#WoodburyKernel_varN"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.WoodburyKernel_varN" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">WoodburyKernel_varN</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">N_var</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">F</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">P</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/matrix.html#WoodburyKernel_varN"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.WoodburyKernel_varN" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#discovery.matrix.VariableKernel" title="discovery.matrix.VariableKernel"><code class="xref py py-class docutils literal notranslate"><span class="pre">VariableKernel</span></code></a></p>
 <dl class="py method">
 <dt class="sig sig-object py" id="discovery.matrix.WoodburyKernel_varN.make_sample">
@@ -1148,7 +1149,7 @@
 
 <dl class="py class">
 <dt class="sig sig-object py" id="discovery.matrix.VectorWoodburyKernel_varP">
-<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">VectorWoodburyKernel_varP</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Ns</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Fs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">P_var</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/matrix.html#VectorWoodburyKernel_varP"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.VectorWoodburyKernel_varP" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">discovery.matrix.</span></span><span class="sig-name descname"><span class="pre">VectorWoodburyKernel_varP</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Ns</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Fs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">P_var</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/matrix.html#VectorWoodburyKernel_varP"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.matrix.VectorWoodburyKernel_varP" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#discovery.matrix.VariableKernel" title="discovery.matrix.VariableKernel"><code class="xref py py-class docutils literal notranslate"><span class="pre">VariableKernel</span></code></a></p>
 <dl class="py method">
 <dt class="sig sig-object py" id="discovery.matrix.VectorWoodburyKernel_varP.make_kernelproduct_vary">
@@ -1244,7 +1245,7 @@
             
             
               
-                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
                 <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
 
 
@@ -1436,8 +1437,8 @@
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../_static/scripts/bootstrap.js?digest=a95f357e85573c9b56d5"></script>
-<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=a95f357e85573c9b56d5"></script>
+  <script defer src="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -1457,8 +1458,7 @@
         <div class="footer-item">
 
   <p class="sphinx-version">
-    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 8.1.3.
-    <br/>
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.1.
   </p>
 </div>
       
@@ -1471,7 +1471,7 @@
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.19.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>

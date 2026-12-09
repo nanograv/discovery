@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 
 
@@ -27,23 +26,24 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../_static/styles/theme.css?digest=a95f357e85573c9b56d5" rel="stylesheet" />
-<link href="../_static/styles/pydata-sphinx-theme.css?digest=a95f357e85573c9b56d5" rel="stylesheet" />
+  <link href="../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../_static/plot_directive.css" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../_static/scripts/fontawesome.js?digest=a95f357e85573c9b56d5"></script>
+  <script defer src="../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=a95f357e85573c9b56d5" />
-<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=a95f357e85573c9b56d5" />
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
     <script src="../_static/documentation_options.js?v=db78e746"></script>
-    <script src="../_static/doctools.js?v=9bcbadda"></script>
-    <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
-    <script async="async" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'api/signals';</script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
     <link rel="index" title="Index" href="../genindex.html" />
@@ -51,6 +51,7 @@
     <link rel="next" title="matrix" href="matrix.html" />
     <link rel="prev" title="API Reference" href="index.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="" />
   
@@ -100,7 +101,7 @@
   
     <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
 <div class="bd-header__inner bd-page-width">
-  <button class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
     <span class="fa-solid fa-bars"></span>
   </button>
   
@@ -273,7 +274,7 @@
         <div class="navbar-item navbar-persistent--container">
           
 
-<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
  <i class="fa-solid fa-magnifying-glass"></i>
  <span class="search-button__default-text">Search</span>
  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
@@ -284,15 +285,15 @@
         <div class="navbar-item">
 
 <div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
-  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
-    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
-    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
-    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
   </button>
   <ul class="dropdown-menu dropdown-menu-end">
-    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
-    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
-    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
   </ul>
 </div></div>
       
@@ -303,7 +304,7 @@
   
     <div class="navbar-persistent--mobile">
 
-<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
  <i class="fa-solid fa-magnifying-glass"></i>
  <span class="search-button__default-text">Search</span>
  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
@@ -312,7 +313,7 @@
   
 
   
-    <button class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
       <span class="fa-solid fa-outdent"></span>
     </button>
   
@@ -326,7 +327,7 @@
       
       
       
-      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
       <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
         
 
@@ -473,15 +474,15 @@
           <div class="navbar-item">
 
 <div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
-  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
-    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
-    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
-    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
   </button>
   <ul class="dropdown-menu dropdown-menu-end">
-    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
-    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
-    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
   </ul>
 </div></div>
         
@@ -521,7 +522,7 @@
     
     <li class="breadcrumb-item breadcrumb-home">
       <a href="../index.html" class="nav-link" aria-label="Home">
-        <i class="fa-solid fa-home"></i>
+        <i class="fa-solid fa-house"></i>
       </a>
     </li>
     
@@ -571,7 +572,7 @@ in <code class="docutils literal notranslate"><span class="pre">noisedict</span>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="discovery.signals.makenoise_measurement">
-<span class="sig-prename descclassname"><span class="pre">discovery.signals.</span></span><span class="sig-name descname"><span class="pre">makenoise_measurement</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">psr</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">noisedict={}</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scale=1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tnequad=False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ecorr=False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">chromequad=False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">chromequad_idx_per_backend=False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">selection=&lt;function</span> <span class="pre">selection_backend_flags&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vectorize=True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">outliers=False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">enterprise=False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fref=1400</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/signals.html#makenoise_measurement"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.signals.makenoise_measurement" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">discovery.signals.</span></span><span class="sig-name descname"><span class="pre">makenoise_measurement</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">psr</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">noisedict</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">{}</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scale</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tnequad</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ecorr</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">chromequad</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">chromequad_idx_per_backend</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">selection</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">selection_backend_flags&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vectorize</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">outliers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">enterprise</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fref</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1400</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/signals.html#makenoise_measurement"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.signals.makenoise_measurement" title="Link to this definition">#</a></dt>
 <dd><p>Build a measurement noise matrix for a pulsar.</p>
 <dl class="simple">
 <dt>The noise variance per TOA is (tnequad=True):</dt><dd><p>efac^2 * (scale * toaerr)^2 + (scale * EQUAD)^2 [+ (scale * CHROMEQUAD)^2 * (fref/freq)^chrom_idx]</p>
@@ -603,7 +604,7 @@ Default False uses a single per-pulsar chrom_idx (better constrained).</p></li>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="discovery.signals.makegp_ecorr">
-<span class="sig-prename descclassname"><span class="pre">discovery.signals.</span></span><span class="sig-name descname"><span class="pre">makegp_ecorr</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">psr</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">noisedict={}</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">enterprise=False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scale=1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">selection=&lt;function</span> <span class="pre">selection_backend_flags&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">variable=False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name='ecorrGP'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/signals.html#makegp_ecorr"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.signals.makegp_ecorr" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">discovery.signals.</span></span><span class="sig-name descname"><span class="pre">makegp_ecorr</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">psr</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">noisedict</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">{}</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">enterprise</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scale</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">selection</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">selection_backend_flags&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">variable</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'ecorrGP'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/signals.html#makegp_ecorr"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.signals.makegp_ecorr" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 <dl class="py function">
@@ -628,8 +629,8 @@ index parameter be shared with a free chromatic Fourier GP (see
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>psr</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">pulsar.Pulsar</span></code>) – Discovery Pulsar object containing TOAs and radio frequencies.</p></li>
-<li><p><strong>fref</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>optional</em>) – Reference frequency in MHz for the chromatic scaling. Default is 1400.0.</p></li>
-<li><p><strong>chrom_idx</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>optional</em>) – Chromatic (radio-frequency) index. If <code class="docutils literal notranslate"><span class="pre">None</span></code> (default) a callable
+<li><p><strong>fref</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – Reference frequency in MHz for the chromatic scaling. Default is 1400.0.</p></li>
+<li><p><strong>chrom_idx</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a>]</span>) – Chromatic (radio-frequency) index. If <code class="docutils literal notranslate"><span class="pre">None</span></code> (default) a callable
 <code class="docutils literal notranslate"><span class="pre">fmat(chrom_idx)</span> <span class="pre">-&gt;</span> <span class="pre">jnp.ndarray</span></code> is returned so the index can be a free
 parameter; if a value is given, the fixed <span class="math notranslate nohighlight">\(N_\mathrm{TOA} \times 3\)</span>
 basis matrix is returned directly.</p></li>
@@ -641,7 +642,7 @@ normalized <span class="math notranslate nohighlight">\(N_\mathrm{TOA} \times 3\
 giving the column count). Otherwise the evaluated basis matrix.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Callable or jnp.ndarray</p>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Union" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Union</span></code></a>[<a class="reference external" href="https://docs.jax.dev/en/latest/_autosummary/jax.Array.html#jax.Array" title="(in JAX)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Array</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Callable" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Callable</span></code></a>]</span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -879,7 +880,7 @@ than <code class="docutils literal notranslate"><span class="pre">f_min</span></
 <dd><p>Ridge (diagonal) covariance kernel factory.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>log10_sigma_ridge</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>) – Log10 of the amplitude; diagonal entries are
+<dd class="field-odd"><p><strong>log10_sigma_ridge</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – Log10 of the amplitude; diagonal entries are
 <span class="math notranslate nohighlight">\(\sigma^2 = 10^{2\,\texttt{log10\_sigma\_ridge}}\)</span>.</p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -888,7 +889,7 @@ than <code class="docutils literal notranslate"><span class="pre">f_min</span></
 lag vector <em>tau</em>.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Callable</p>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Callable" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Callable</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -900,8 +901,8 @@ lag vector <em>tau</em>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>log10_sigma_sq_exp</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>) – Log10 of the amplitude.</p></li>
-<li><p><strong>log10_ell</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>) – Log10 of the length scale in <strong>days</strong>.</p></li>
+<li><p><strong>log10_sigma_sq_exp</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – Log10 of the amplitude.</p></li>
+<li><p><strong>log10_ell</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – Log10 of the length scale in <strong>days</strong>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -910,7 +911,7 @@ lag vector <em>tau</em>.</p>
 <em>tau</em> in seconds.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Callable</p>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Callable" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Callable</span></code></a></span></p>
 </dd>
 </dl>
 <p class="rubric">Notes</p>
@@ -928,11 +929,11 @@ lag vector <em>tau</em>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>log10_sigma_quasi_periodic</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>) – Log10 of the amplitude.</p></li>
-<li><p><strong>log10_ell</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>) – Log10 of the squared-exponential length scale in <strong>days</strong>.</p></li>
-<li><p><strong>log10_gamma_p</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>) – Log10 of the periodic damping amplitude (direct scale: larger →
+<li><p><strong>log10_sigma_quasi_periodic</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – Log10 of the amplitude.</p></li>
+<li><p><strong>log10_ell</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – Log10 of the squared-exponential length scale in <strong>days</strong>.</p></li>
+<li><p><strong>log10_gamma_p</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – Log10 of the periodic damping amplitude (direct scale: larger →
 stronger periodic decay, matching enterprise convention).</p></li>
-<li><p><strong>log10_p</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>) – Log10 of the period in <strong>years</strong>.</p></li>
+<li><p><strong>log10_p</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – Log10 of the period in <strong>years</strong>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -941,7 +942,7 @@ stronger periodic decay, matching enterprise convention).</p></li>
 <em>tau</em> in seconds.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Callable</p>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Callable" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Callable</span></code></a></span></p>
 </dd>
 </dl>
 <p class="rubric">Notes</p>
@@ -960,9 +961,9 @@ stronger periodic decay, matching enterprise convention).</p></li>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>log10_sigma_matern</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>) – Log10 of the amplitude.</p></li>
-<li><p><strong>log10_ell</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>) – Log10 of the length scale in <strong>days</strong>.</p></li>
-<li><p><strong>nu</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>) – Smoothness parameter; must be one of <code class="docutils literal notranslate"><span class="pre">{0.5,</span> <span class="pre">1.5,</span> <span class="pre">2.5}</span></code>.</p></li>
+<li><p><strong>log10_sigma_matern</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – Log10 of the amplitude.</p></li>
+<li><p><strong>log10_ell</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – Log10 of the length scale in <strong>days</strong>.</p></li>
+<li><p><strong>nu</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – Smoothness parameter; must be one of <code class="docutils literal notranslate"><span class="pre">{0.5,</span> <span class="pre">1.5,</span> <span class="pre">2.5}</span></code>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -971,7 +972,7 @@ stronger periodic decay, matching enterprise convention).</p></li>
 <em>tau</em> in seconds.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Callable</p>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Callable" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Callable</span></code></a></span></p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If <em>nu</em> is not in <code class="docutils literal notranslate"><span class="pre">{0.5,</span> <span class="pre">1.5,</span> <span class="pre">2.5}</span></code>.</p>
@@ -1264,7 +1265,7 @@ fixed-index chromatic process; for DM use <a class="reference internal" href="#d
 
 <dl class="py function">
 <dt class="sig sig-object py" id="discovery.signals.makegp_fourier_allpsr">
-<span class="sig-prename descclassname"><span class="pre">discovery.signals.</span></span><span class="sig-name descname"><span class="pre">makegp_fourier_allpsr</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">psrs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prior</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">components</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T=None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fourierbasis=&lt;function</span> <span class="pre">fourierbasis&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">common=[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name='allpsrFourierGP'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/signals.html#makegp_fourier_allpsr"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.signals.makegp_fourier_allpsr" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">discovery.signals.</span></span><span class="sig-name descname"><span class="pre">makegp_fourier_allpsr</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">psrs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prior</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">components</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fourierbasis</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">fourierbasis&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">common</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'allpsrFourierGP'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/signals.html#makegp_fourier_allpsr"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.signals.makegp_fourier_allpsr" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 <dl class="py function">
@@ -1289,17 +1290,17 @@ fixed-index chromatic process; for DM use <a class="reference internal" href="#d
 
 <dl class="py function">
 <dt class="sig sig-object py" id="discovery.signals.makegp_avgcov">
-<span class="sig-prename descclassname"><span class="pre">discovery.signals.</span></span><span class="sig-name descname"><span class="pre">makegp_avgcov</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">psr</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prior</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">epochavgbasis=&lt;function</span> <span class="pre">epochavgbasis&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">common=[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name='avgcovGP'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/signals.html#makegp_avgcov"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.signals.makegp_avgcov" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">discovery.signals.</span></span><span class="sig-name descname"><span class="pre">makegp_avgcov</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">psr</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prior</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">epochavgbasis</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">epochavgbasis&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">common</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'avgcovGP'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/signals.html#makegp_avgcov"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.signals.makegp_avgcov" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="discovery.signals.makecommongp_avgcov">
-<span class="sig-prename descclassname"><span class="pre">discovery.signals.</span></span><span class="sig-name descname"><span class="pre">makecommongp_avgcov</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">psrs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prior</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">epochavgbasis=&lt;function</span> <span class="pre">epochavgbasis&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">common=[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vector=False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name='avgcovCommonGP'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/signals.html#makecommongp_avgcov"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.signals.makecommongp_avgcov" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">discovery.signals.</span></span><span class="sig-name descname"><span class="pre">makecommongp_avgcov</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">psrs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prior</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">epochavgbasis</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">epochavgbasis&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">common</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vector</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'avgcovCommonGP'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/signals.html#makecommongp_avgcov"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.signals.makecommongp_avgcov" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="discovery.signals.makeglobalgp_avgcov">
-<span class="sig-prename descclassname"><span class="pre">discovery.signals.</span></span><span class="sig-name descname"><span class="pre">makeglobalgp_avgcov</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">psrs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prior</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">epochavgbasis=&lt;function</span> <span class="pre">epochavgbasis&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">common=[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vector=False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name='avgcovCommonGP'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/signals.html#makeglobalgp_avgcov"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.signals.makeglobalgp_avgcov" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">discovery.signals.</span></span><span class="sig-name descname"><span class="pre">makeglobalgp_avgcov</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">psrs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prior</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">epochavgbasis</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">epochavgbasis&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">common</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vector</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'avgcovCommonGP'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/signals.html#makeglobalgp_avgcov"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.signals.makeglobalgp_avgcov" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 <dl class="py function">
@@ -1387,17 +1388,17 @@ time-domain covariance via <a class="reference internal" href="#discovery.signal
 
 <dl class="py function">
 <dt class="sig sig-object py" id="discovery.signals.makegp_intcov">
-<span class="sig-prename descclassname"><span class="pre">discovery.signals.</span></span><span class="sig-name descname"><span class="pre">makegp_intcov</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">psr</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prior</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">components</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T=None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">timeinterpbasis=&lt;function</span> <span class="pre">timeinterpbasis&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">common=[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name='intcovGP'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/signals.html#makegp_intcov"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.signals.makegp_intcov" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">discovery.signals.</span></span><span class="sig-name descname"><span class="pre">makegp_intcov</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">psr</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prior</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">components</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">timeinterpbasis</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">timeinterpbasis&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">common</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'intcovGP'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/signals.html#makegp_intcov"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.signals.makegp_intcov" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="discovery.signals.makecommongp_intcov">
-<span class="sig-prename descclassname"><span class="pre">discovery.signals.</span></span><span class="sig-name descname"><span class="pre">makecommongp_intcov</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">psr</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prior</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">components</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">timeinterpbasis=&lt;function</span> <span class="pre">timeinterpbasis&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">common=[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name='intcovCommonGP'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/signals.html#makecommongp_intcov"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.signals.makecommongp_intcov" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">discovery.signals.</span></span><span class="sig-name descname"><span class="pre">makecommongp_intcov</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">psr</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prior</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">components</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">timeinterpbasis</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">timeinterpbasis&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">common</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'intcovCommonGP'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/signals.html#makecommongp_intcov"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.signals.makecommongp_intcov" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="discovery.signals.makeglobalgp_intcov">
-<span class="sig-prename descclassname"><span class="pre">discovery.signals.</span></span><span class="sig-name descname"><span class="pre">makeglobalgp_intcov</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">psr</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prior</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">orf</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">components</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">timeinterpbasis=&lt;function</span> <span class="pre">timeinterpbasis&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">common=[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name='intcovGlobalGP'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/signals.html#makeglobalgp_intcov"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.signals.makeglobalgp_intcov" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">discovery.signals.</span></span><span class="sig-name descname"><span class="pre">makeglobalgp_intcov</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">psr</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prior</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">orf</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">components</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">timeinterpbasis</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">timeinterpbasis&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">common</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'intcovGlobalGP'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/signals.html#makeglobalgp_intcov"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.signals.makeglobalgp_intcov" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 <dl class="py function">
@@ -1407,7 +1408,7 @@ time-domain covariance via <a class="reference internal" href="#discovery.signal
 
 <dl class="py function">
 <dt class="sig sig-object py" id="discovery.signals.powerlaw_cutoff">
-<span class="sig-prename descclassname"><span class="pre">discovery.signals.</span></span><span class="sig-name descname"><span class="pre">powerlaw_cutoff</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">f</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">df</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">log10_A</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gamma</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Nfreq_cutoff</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tau</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/signals.html#powerlaw_cutoff"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.signals.powerlaw_cutoff" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">discovery.signals.</span></span><span class="sig-name descname"><span class="pre">powerlaw_cutoff</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">f</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">df</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">log10_A</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gamma</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Nfreq_cutoff</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">tau</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/signals.html#powerlaw_cutoff"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.signals.powerlaw_cutoff" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 <dl class="py function">
@@ -1449,7 +1450,7 @@ and return a PSD array over the full basis.</p></li>
 <li><p><strong>crn_psd</strong> (<em>callable</em>) – PSD function for the common red noise. Must accept <code class="docutils literal notranslate"><span class="pre">(f,</span> <span class="pre">df,</span> <span class="pre">...)</span></code>
 and return a PSD array. Will only be called on the first
 <code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">*</span> <span class="pre">components</span></code> frequency bins.</p></li>
-<li><p><strong>crn_prefix</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><em>None</em>) – Prefix applied to CRN parameter names that overlap with IRN names.
+<li><p><strong>crn_prefix</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span>) – Prefix applied to CRN parameter names that overlap with IRN names.
 For example, if both PSDs have <code class="docutils literal notranslate"><span class="pre">log10_A</span></code> and <code class="docutils literal notranslate"><span class="pre">crn_prefix='crn_'</span></code>,
 the combined function will have <code class="docutils literal notranslate"><span class="pre">log10_A</span></code> (IRN) and
 <code class="docutils literal notranslate"><span class="pre">crn_log10_A</span></code> (CRN) as separate parameters.
@@ -1568,7 +1569,7 @@ per-pulsar names.</p>
             
             
               
-                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
                 <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
 
 
@@ -1682,8 +1683,8 @@ per-pulsar names.</p>
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../_static/scripts/bootstrap.js?digest=a95f357e85573c9b56d5"></script>
-<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=a95f357e85573c9b56d5"></script>
+  <script defer src="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -1703,8 +1704,7 @@ per-pulsar names.</p>
         <div class="footer-item">
 
   <p class="sphinx-version">
-    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 8.1.3.
-    <br/>
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.1.
   </p>
 </div>
       
@@ -1717,7 +1717,7 @@ per-pulsar names.</p>
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.19.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>

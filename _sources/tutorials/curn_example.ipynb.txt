@@ -5,7 +5,9 @@
    "id": "ce3d00c3-eb23-4686-80fc-090913a839da",
    "metadata": {},
    "source": [
-    "# How best to run a CURN model"
+    "# How best to run a CURN model\n",
+    "\n",
+    "> **Data:** the pulsar data read below is in the [`data/`](https://github.com/nanograv/discovery/tree/main/data) folder of the GitHub repository and is not included in the `discovery-pulsar` package on PyPI. This notebook looks for it relative to the installed package, so clone the repository (`git clone https://github.com/nanograv/discovery.git`) and install from the clone with `pip install -e .`."
    ]
   },
   {
