@@ -179,8 +179,8 @@ class PulsarLikelihood(summary.SummaryMixin):
 
     @property
     def sampled_gps(self):
-        """The variable GPs whose coefficients `clogL` samples, without the
-        global ('gw') one."""
+        """Every variable GP among this pulsar's signals, except one named
+        'gw'. What `clogL` samples is not checked."""
         return [gp for gp in self.signals if isinstance(gp, kh.VariableGP)
                 and getattr(gp, 'gpname', None) != 'gw']
 
