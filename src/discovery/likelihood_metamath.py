@@ -502,8 +502,10 @@ class GlobalLikelihood(summary.SummaryMixin):
         if self.globalgp is None:
             raise ValueError("Nothing to predict in GlobalLikelihood without a globalgp!")
         else:
-            P_var_inv = self.globalgp.Phi_inv or self.globalgp.Phi.make_inv()
-            ndim = 1 if isinstance(self.globalgp.Phi, metamath.NoiseMatrix1D) else 2
+            # metamath NoiseMatrix.make_inv is a graph property, not a method.
+            # Materialise it when this global GP has no analytic Phi_inv.
+            # An analytic diagonal inverse is 1-D; make_inv already returns a matrix.
+            P_var_inv = self.globalgp.Phi_inv or ffunc(self.globalgp.Phi.make_inv)
 
             ksolves = [psl.N.make_kernelsolve(psl.y, Fmat) for psl, Fmat in zip(self.psls, self.globalgp.Fs)]
 
@@ -545,7 +547,7 @@ class GlobalLikelihood(summary.SummaryMixin):
                     # phiinv = (kh.jnp.diag(Pinv) if Pinv.ndim == 1 else Pinv)
                     # tnt = kh.jsp.linalg.block_diag(*[solve[1] for solve in solves])
                     # Sm = phiinv + tnt
-                    Sm = (kh.jnp.diag(Pinv) if ndim == 1 else Pinv) + kh.jsp.linalg.block_diag(*[solve[1] for solve in solves])
+                    Sm = (kh.jnp.diag(Pinv) if Pinv.ndim == 1 else Pinv) + kh.jsp.linalg.block_diag(*[solve[1] for solve in solves])
 
                     # the variance of the normal is S = Sm^-1; but if we want normal deviates y
                     # with that variance, we can use the Cholesky decomposition
