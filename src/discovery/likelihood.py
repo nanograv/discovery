@@ -587,6 +587,11 @@ class GlobalLikelihood(summary.SummaryMixin):
 class ArrayLikelihood(summary.SummaryMixin):
     def __init__(self, psls, *, commongp=None, globalgp=None, transform=None,
                  decenter=False, extsignals=None):
+        # clogL/logL without a commongp are plain sums over the pulsar
+        # likelihoods, so these arguments would be stored and then ignored.
+        if commongp is None and (transform is not None or extsignals is not None):
+            raise ValueError(
+                "ArrayLikelihood: extsignals/transform requires a commongp")
         self.psls = psls
         self.commongp = commongp
         self.globalgp = signals.CompoundGlobalGP(globalgp) if isinstance(globalgp, list) else globalgp

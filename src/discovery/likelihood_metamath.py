@@ -594,7 +594,8 @@ _ARRAY_REBUILD = frozenset({
 })
 
 
-def _check_array_options(clogl_form, decenter, transport, commongp):
+def _check_array_options(clogl_form, decenter, transport, commongp,
+                         transform=None, extsignals=None, reference=None):
     if clogl_form not in ("auto", "cross", "residual"):
         raise ValueError(f"unknown clogl_form {clogl_form!r}")
     if decenter and transport is not None:
@@ -604,13 +605,22 @@ def _check_array_options(clogl_form, decenter, transport, commongp):
     if (decenter or transport is not None) and commongp is None:
         raise ValueError(
             "ArrayLikelihood: decenter/transport requires a commongp")
+    # clogL/logL without a commongp are plain sums over the pulsar
+    # likelihoods, so these arguments would be stored and then ignored.
+    if commongp is None and (
+        transform is not None or extsignals is not None or reference is not None
+    ):
+        raise ValueError(
+            "ArrayLikelihood: extsignals/transform/reference requires a commongp")
 
 
 class ArrayLikelihood(summary.SummaryMixin):
     def __init__(self, psls, *, commongp=None, globalgp=None, transform=None,
                  decenter=False, extsignals=None, reference=None,
                  clogl_form="auto", transport=None):
-        _check_array_options(clogl_form, decenter, transport, commongp)
+        _check_array_options(
+            clogl_form, decenter, transport, commongp,
+            transform, extsignals, reference)
         # clogL algebra: "cross" forms F^T N^-1 F per pulsar, "residual" solves
         # for the residual y - F c instead; "auto" resolves to "residual" iff a
         # per-pulsar noise solve has free parameters (see clogl_form_resolved).
@@ -660,7 +670,8 @@ class ArrayLikelihood(summary.SummaryMixin):
             self.__dict__[name] = value
             try:
                 _check_array_options(
-                    self.clogl_form, self.decenter, self.transport, self.commongp)
+                    self.clogl_form, self.decenter, self.transport, self.commongp,
+                    self.transform, self.extsignals, self.reference)
             except Exception:
                 self.__dict__[name] = previous
                 raise
