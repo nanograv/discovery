@@ -176,6 +176,13 @@ class PulsarLikelihood(summary.SummaryMixin):
         else:
             self.__dict__[name] = value
 
+    @property
+    def sampled_gps(self):
+        """The variable GPs whose coefficients `clogL` samples, without the
+        global ('gw') one."""
+        return [gp for gp in self.signals if isinstance(gp, kh.VariableGP)
+                and getattr(gp, 'gpname', None) != 'gw']
+
     @functools.cached_property
     def sample_conditional(self):
         cond = self.conditional
