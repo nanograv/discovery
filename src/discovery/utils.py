@@ -513,9 +513,11 @@ def smwhiten_ind(A, l, xdivA, ind):
     vtAmu = l * jnp.sum(inv_d)        # u_k = P_k sum_{i in k} 1/N_i
     vtAmb = l * jnp.sum(xdivA[ind])   # P_k sum_{i in k} x_i/N_i
 
-    alpha = jnp.where(vtAmu > 1e-14,
-                      (1.0 / jnp.sqrt(1.0 + vtAmu) - 1.0) / vtAmu,
-                      -0.5)
+    # (1/sqrt(1+u) - 1)/u, rewritten so u = 0 stays finite under reverse-mode
+    # AD. u is zero for a zero-variance epoch and for an all-padding column;
+    # the rational form is 0/0 there, and jnp.where still backprops that NaN.
+    sqrt_1pu = jnp.sqrt(1.0 + vtAmu)
+    alpha = -1.0 / (sqrt_1pu * (1.0 + sqrt_1pu))
     return inv_sqrt_d * (alpha * vtAmb)
 
 
