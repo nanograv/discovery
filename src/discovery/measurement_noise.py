@@ -72,7 +72,7 @@ def makenoise_measurement_simple(psr, noisedict={}, add_equad=True, tnequad=Fals
     # which white-noise parameters this kernel carries, and whether they were
     # fixed from the noise dictionary rather than left free.
     kern.measurement = {'name': 'measurement', 'params': params, 'psrname': psr.name,
-                        'fixed': is_const, 'ecorr': False}
+                        'toaerrs': psr.toaerrs, 'fixed': is_const, 'ecorr': False}
     return kern
 
 
@@ -221,12 +221,12 @@ def makenoise_measurement(psr, noisedict={}, scale=1.0, tnequad=False, ecorr=Fal
         kern = kernels.NoiseMatrixSM(N, egp.F, P)
         ecorr_backends = [bf for bf in sorted(set(selection(psr))) if bf != '']
         kern.measurement = {'name': 'measurement', 'params': params, 'psrname': psr.name,
-                            'fixed': is_const, 'ecorr': True,
+                            'toaerrs': psr.toaerrs, 'fixed': is_const, 'ecorr': True,
                             'ecorr_params': [f'{psr.name}_{b}_log10_ecorr' for b in ecorr_backends],
                             'ecorr_basis_shape': tuple(np.shape(egp.F))}
         return kern
     else:
         kern = kernels.NoiseMatrix1D(N)
         kern.measurement = {'name': 'measurement', 'params': params, 'psrname': psr.name,
-                            'fixed': is_const, 'ecorr': False}
+                            'toaerrs': psr.toaerrs, 'fixed': is_const, 'ecorr': False}
         return kern
