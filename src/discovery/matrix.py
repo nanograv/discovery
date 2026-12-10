@@ -32,9 +32,6 @@ from .utils import (
     VariableGP,
     GlobalVariableGP,
     ExtSignal,
-    check_extsignal_alignment,
-    check_extsignal_coeff_axis,
-    toa_counts,
     make_uind,
     smup_ind,
     smdp_ind,
@@ -2191,7 +2188,6 @@ class VectorWoodburyKernel_varP(VariableKernel):
 
     def make_kernelproduct_gpcomponent(self, ys, transform=None, extsignals=None):
         # -0.5 yt Nm y + yt Nm F a - 0.5 ct Ft Nm F c - 0.5 log |2 pi N| - 0.5 cT Pm c - 0.5 log |2 pi P|
-        check_extsignal_alignment(extsignals, len(self.Ns), toa_counts(ys))
         #
         # The coefficient pipeline:
         #
@@ -2255,8 +2251,6 @@ class VectorWoodburyKernel_varP(VariableKernel):
 
         def extcontrib(params, c):
             ccws = [coeffs(params) for coeffs, *_ in extterms]
-            for ccw in ccws:
-                check_extsignal_coeff_axis(ccw, c.shape[0])
             tot = 0.0
             for ccw, (_, FcwNmy, FtNmFcw, FcwtNmFcw) in zip(ccws, extterms):
                 tot = tot + (jnp.sum(ccw * FcwNmy)

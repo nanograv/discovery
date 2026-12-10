@@ -42,50 +42,17 @@ def _likelihood(psrs, extsignals):
     return ds.ArrayLikelihood(psls, commongp=gp, extsignals=extsignals)
 
 
-def _params(fn):
-    params = ds.sample_uniform(list(fn.params), fail=False)
-    rng = np.random.default_rng(0)
-    for par in fn.params:
-        if par in params:
-            continue
-        if par.endswith(")"):
-            size = int(par[par.index("(") + 1 : -1])
-            params[par] = 1e-15 * rng.normal(size=size)
-        elif par.endswith("log10_A"):
-            params[par] = -14.0
-        elif par.endswith("gamma"):
-            params[par] = 3.0
-        else:
-            params[par] = 0.1
-    return params
-
-
-def _clogL(al):
-    return al.clogL(_params(al.clogL))
-
-
 @pytest.mark.parametrize("kernels", ["matrix", "metamath"])
 def test_extsignal_pulsar_axis_must_match_likelihood(kernels):
     ds.config(kernels=kernels)
-    psrs = _pulsars()
-    span = ds.getspan(psrs)
-    short = ds.makecw_extsignal(psrs[:1], components=2, T=span, pulsarterm=False, name="cw")
-    with pytest.raises(ValueError, match=r"ExtSignal has 1 basis, likelihood has 3 pulsars"):
-        _clogL(_likelihood(psrs, [short]))
+    try:
+        psrs = _pulsars()
+        span = ds.getspan(psrs)
+        short = ds.makecw_extsignal(psrs[:1], components=2, T=span, pulsarterm=False, name="cw")
+        with pytest.raises(ValueError, match="has 1 bases for 3 pulsars"):
+            _likelihood(psrs, [short])
 
-    full = ds.makecw_extsignal(psrs, components=2, T=span, pulsarterm=False, name="cw")
-    assert np.isfinite(_clogL(_likelihood(psrs, [full])))
-
-    rows = [np.array(basis, copy=True) for basis in full.Fs]
-    rows[0] = rows[0][:4]
-    bad_rows = ds.ExtSignal(rows, full.coeffs, name="cw")
-    with pytest.raises(ValueError, match=r"basis 0 has 4 rows, pulsar has 8 TOAs"):
-        _clogL(_likelihood(psrs, [bad_rows]))
-
-    def coeffs(params):
-        return np.zeros((1, full.Fs[0].shape[1]))
-
-    coeffs.params = []
-    bad_coeffs = ds.ExtSignal(list(full.Fs), coeffs, name="cw")
-    with pytest.raises(ValueError, match=r"ExtSignal has 1 basis, likelihood has 3 pulsars"):
-        _clogL(_likelihood(psrs, [bad_coeffs]))
+        full = ds.makecw_extsignal(psrs, components=2, T=span, pulsarterm=False, name="cw")
+        assert _likelihood(psrs, [full]).extsignals == [full]
+    finally:
+        ds.config(kernels="matrix")

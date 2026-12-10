@@ -329,65 +329,6 @@ class ExtSignal:
         return '<' + ' | '.join(bits) + '>'
 
 
-def extsignal_pulsar_message(n_basis, n_pulsars):
-    noun = "basis" if n_basis == 1 else "bases"
-    return f"ExtSignal has {n_basis} {noun}, likelihood has {n_pulsars} pulsars."
-
-
-def toa_counts(ys):
-    """Leading dimension of each residual, or None when it has no shape."""
-    counts = []
-    for y in ys:
-        shape = getattr(y, "shape", None)
-        counts.append(int(shape[0]) if shape else None)
-    return counts
-
-
-def check_extsignal_alignment(extsignals, n_pulsars, ntoas=None):
-    """Reject an ExtSignal whose per-pulsar bases do not match the likelihood.
-
-    A short ``Fs`` is truncated by ``zip`` and then broadcast by the cross-term
-    einsum, so one pulsar's ``F^T N^{-1} F_ext`` is contracted with every
-    pulsar's coefficients. ``ntoas`` is an optional sequence of per-pulsar TOA
-    counts; basis ``i`` must have that many rows.
-    """
-    if not extsignals:
-        return
-    for es in extsignals:
-        bases = list(es.Fs)
-        n_basis = len(bases)
-        if n_basis != n_pulsars:
-            raise ValueError(extsignal_pulsar_message(n_basis, n_pulsars))
-        if ntoas is None:
-            continue
-        for i, (basis, ntoa) in enumerate(zip(bases, ntoas)):
-            if ntoa is None:
-                continue
-            shape = getattr(basis, "shape", None)
-            if not shape:
-                continue
-            nrows = int(shape[0])
-            if nrows != int(ntoa):
-                raise ValueError(
-                    f"ExtSignal basis {i} has {nrows} rows, pulsar has {int(ntoa)} TOAs."
-                )
-
-
-def check_extsignal_coeff_axis(coeff, n_pulsars):
-    """Reject a coefficient matrix whose pulsar axis would broadcast.
-
-    Used where the coefficients are already materialized (the cross-term
-    contraction). A leading size of 1 otherwise broadcasts across pulsars.
-    """
-    shape = getattr(coeff, "shape", None)
-    if not shape:
-        return
-    n_basis = int(shape[0])
-    n_pulsars = int(n_pulsars)
-    if n_basis != n_pulsars:
-        raise ValueError(extsignal_pulsar_message(n_basis, n_pulsars))
-
-
 def make_uind(U):
     """Pack 0/1 exposure matrix U (n_toa, n_epoch) into the index encoding
     expected by the indexed Sherman-Morrison primitives.

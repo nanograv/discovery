@@ -569,6 +569,11 @@ class GlobalLikelihood(summary.SummaryMixin):
 class ArrayLikelihood(summary.SummaryMixin):
     def __init__(self, psls, *, commongp=None, globalgp=None, transform=None,
                  decenter=False, extsignals=None):
+        for es in extsignals or []:
+            if len(es.Fs) != len(psls):
+                raise ValueError(
+                    f"ArrayLikelihood: ExtSignal {es.name!r} has {len(es.Fs)} bases "
+                    f"for {len(psls)} pulsars")
         self.psls = psls
         self.commongp = commongp
         self.globalgp = globalgp
