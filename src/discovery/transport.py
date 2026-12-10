@@ -163,6 +163,25 @@ def gp_block(gp, psr_slot=None):
                           _InversePhi(gp.Phi.getN, slot=psr_slot))
 
 
+def array_block(F, index, conditioner_precision, name="external"):
+    """Adapt a plain constant basis (e.g. a design matrix) to a TransportBlock.
+
+    `index` is `{coefficient name: slice(0, k)}`. `conditioner_precision` is
+    the prior precision of the coefficients: a scalar, a (k,) vector, or a
+    callable `params -> (k,)` with `.params`.
+    """
+    F = _validate_columns(name, _eval_basis(F))
+    if not callable(conditioner_precision):
+        constant = _as_bake(np.broadcast_to(conditioner_precision, F.shape[1:]))
+
+        def conditioner_precision(params):
+            return constant
+        conditioner_precision.params = []
+    return TransportBlock(name, F,
+                          _single_key_index(index, None, F.shape[1], name),
+                          conditioner_precision)
+
+
 def globalgp_curn_block(globalgp, psr_slot, npsr):
     """Per-pulsar conditioner view of a dense global GP: the reciprocal of the
     diagonal of Phi, i.e. its uncorrelated (CURN) part.
