@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from collections import OrderedDict, deque
 from typing import Callable, Dict, List, Union, Iterable, Any, Optional
 import functools
@@ -237,7 +237,7 @@ def fold_constants(graph, args=[]):
 
                         if new_inputs:
                             new_graph[folded_subgraph] = GraphLeaf(subgraph)
-                            new_graph[name] = Node(op=Apply, inputs=[folded_subgraph] + new_inputs, description=node.description)
+                            new_graph[name] = replace(node, inputs=[folded_subgraph] + new_inputs)
                         else:
                             new_graph[name] = GraphLeaf(subgraph)
                 else:
