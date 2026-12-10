@@ -1674,13 +1674,14 @@ class CompoundGP:
 
     def __init__(self, gplist):
         self.gplist = gplist
-        # Mixed-Phi compound: at least one gp's Phi is dense (NoiseMatrix2D,
-        # e.g. HD globalgp) while another is per-pulsar diagonal
-        # (NoiseMatrix1D, e.g. commongp). The Phi.N arrays can't be concat'd
-        # into a single batched Phi.
+        # Dense Phi (NoiseMatrix2D: fftcov, HD, ...) cannot be hstacked.
+        # `_mixed_phi` is the 1D/2D mix. `_any_dense` is that mix plus an
+        # all-2D compound (two fftcov GPs), which also needs a block-diagonal
+        # prior. Only an all-1D compound can concat Phi.N.
         phi_kinds = {('2D' if isinstance(gp.Phi, NoiseMatrix2D) else '1D')
                      for gp in gplist}
         self._mixed_phi = len(phi_kinds) > 1
+        self._any_dense = '2D' in phi_kinds
 
         # The per-GP coefficient log-prior (with Phi=None) is only for the
         # vector / decentered path — commongp/globalgp whose coefficients are
@@ -1805,12 +1806,12 @@ class CompoundGP:
         return b.graph
 
     def _mixed_dense_Phi(self):
-        """Combined dense Phi for a mixed 1D/2D *marginalized* compound.
+        """Combined dense Phi for a marginalized compound with any 2D prior.
 
         Promotes each per-pulsar-diagonal (1D) block to a dense diagonal and
-        block-diagonals everything into one dense covariance, mirroring
-        matrix.CompoundGP's mixed-const / mixed-var handling. Handles constant
-        (static arrays) and variable (callables) Phi blocks.
+        block-diagonals every member into one covariance, mirroring
+        matrix.CompoundGP. An all-2D compound (two fftcov GPs) is the same
+        layout with no 1D promotion. Handles constant and variable Phi blocks.
         """
         parts = [(_materialize(gp.Phi.N), isinstance(gp.Phi, NoiseMatrix2D))
                  for gp in self.gplist]
@@ -1839,9 +1840,9 @@ class CompoundGP:
             # branch. likelihood.py threads this None through as P and never
             # calls P.make_inv when self.prior is set.
             return None
-        if self._mixed_phi:
-            # mixed 1D/2D but marginalized (no sampled coefficients): build a
-            # real combined dense Phi for the Woodbury.
+        if self._any_dense:
+            # Any dense member, marginalized (not the vector/decentered prior):
+            # block-diagonal Phi. hstack below is only valid for all-1D priors.
             return self._mixed_dense_Phi()
         N = self._concat([gp.Phi.N for gp in self.gplist])
         # A stack of per-pulsar diagonal priors is still (npsr, k_total).
