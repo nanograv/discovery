@@ -40,5 +40,5 @@ are not kept in the repository; the former top-level `dev_architecture/`
 directory that held them remains in the git history. Official regression
 coverage is under `tests/metamatrix/` and `tests/single_precision/`.
 
-[old_readme/README.md](old_readme/README.md) is the archived original
+`old_readme/README.md` is the archived original
 repository README, kept for reference and excluded from the Sphinx build.
