@@ -133,8 +133,6 @@ exclude = [
     "**/node_modules",
     "**/__pycache__",
 ]
-venv = "env37"
-
 reportMissingImports = true
 reportMissingTypeStubs = false
 

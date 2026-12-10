@@ -3,11 +3,9 @@ updates:
 - package-ecosystem: pip
   directory: "/"
   schedule:
-    interval: daily
+    interval: weekly
     time: "13:00"
-  open-pull-requests-limit: 10
-  reviewers:
-  - dciborow
+  open-pull-requests-limit: 3
   allow:
   - dependency-type: direct
   - dependency-type: indirect
