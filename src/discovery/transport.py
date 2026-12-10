@@ -67,11 +67,14 @@ class TransportBlock:
 class _InversePhi:
     """Conditioner precision read from a GP prior `getN(params)`.
 
-    A diagonal prior gives `1 / Phi`; a dense global prior (`npsr` set) gives
-    the reciprocal of its diagonal as (npsr, k). `slot` selects one pulsar's
-    row. Rows that differ only in `slot` share one source, which lets
-    `ArrayTransport` evaluate the prior once for all pulsars. A `separable`
-    prior supplies the same (npsr, k) array without the dense `getN`.
+    A diagonal prior gives `1 / Phi`. A dense global prior (`npsr` set) gives
+    the reciprocal of its diagonal as (npsr, k). A flat 1-D global prior of
+    length ``npsr * k`` (``makegp_fourier_allpsr``) is reshaped to (npsr, k)
+    first; ``jnp.diag`` on that vector would build an ``(npsr*k, npsr*k)``
+    matrix. `slot` selects one pulsar's row. Rows that differ only in `slot`
+    share one source, which lets `ArrayTransport` evaluate the prior once for
+    all pulsars. A `separable` prior supplies the same (npsr, k) array without
+    the dense `getN`.
     """
     getN: object
     npsr: int = None
@@ -91,7 +94,10 @@ class _InversePhi:
         # (phi**-3) overflows.
         N = _as_bake(self.getN(params))
         if self.npsr is not None:
-            N = kh.jnp.diag(N).reshape((self.npsr, -1))
+            if N.ndim == 1:
+                N = N.reshape((self.npsr, -1))
+            else:
+                N = kh.jnp.diag(N).reshape((self.npsr, -1))
         return N ** -1 if self.slot is None else N[self.slot] ** -1
 
 
