@@ -14,7 +14,7 @@
 > $\sim 10^{-16}$. That 7-digit gap is exactly what destroys the naive path in float32
 > and exactly what reference+delta sidesteps.
 
-Companion to `research_note_on_split_with_reference.md`. That note worked out the
+Companion to `research_refdelta.md`. That note worked out the
 single-level increments (§2 quadratic, §3 merged logdet) and the sampled-WN extension
 (§7, two perturbations). **This note carries them into the fused two-level path**
 (`vectorwoodburyjointsolve` → `globalwoodbury_fused`), where the inner per-pulsar

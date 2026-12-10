@@ -74,17 +74,22 @@ class _InversePhi:
     A diagonal prior gives `1 / Phi`; a dense global prior (`npsr` set) gives
     the reciprocal of its diagonal as (npsr, k). `slot` selects one pulsar's
     row. Rows that differ only in `slot` share one source, which lets
-    `ArrayTransport` evaluate the prior once for all pulsars.
+    `ArrayTransport` evaluate the prior once for all pulsars. A `separable`
+    prior supplies the same (npsr, k) array without the dense `getN`.
     """
     getN: object
     npsr: int = None
     slot: int = None
+    separable: object = None
 
     @property
     def params(self):
-        return list(getattr(self.getN, 'params', []))
+        return list(getattr(self.separable or self.getN, 'params', []))
 
     def __call__(self, params):
+        if self.separable is not None:
+            P = self.separable.marginal_precision(params)
+            return P if self.slot is None else P[self.slot]
         # The reciprocal is taken in the bake dtype: a float32 reciprocal of a
         # (1 ns)^2-scale variance is quantized, and its second derivative
         # (phi**-3) overflows.
@@ -207,7 +212,8 @@ def globalgp_curn_block(globalgp, psr_slot, npsr):
     return TransportBlock(name, F,
                           _single_key_index(globalgp.index, psr_slot,
                                             F.shape[1], name),
-                          _InversePhi(globalgp.Phi.getN, npsr=npsr, slot=psr_slot),
+                          _InversePhi(globalgp.Phi.getN, npsr=npsr, slot=psr_slot,
+                                      separable=getattr(globalgp, 'separable_prior', None)),
                           conditioner_kind="curn_inverse_marginal")
 
 
