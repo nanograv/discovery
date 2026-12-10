@@ -999,3 +999,228 @@ def test_indefinite_reference_gram_raises_at_construction(psrs, metamath_backend
 
     with pytest.raises(ValueError, match="indefinite"):
         tr.Transport([block], reference_noise=Flipped(), origin="zero")
+
+
+# ==========================================================================
+# Delay signals in the reference residual
+# ==========================================================================
+
+def _sin_delay(toas, log10_amp):
+    # JAX, not NumPy: apply is differentiated, and clogL traces this residual.
+    return 10.0 ** log10_amp * kh.jnp.sin(2.0 * kh.jnp.pi * toas / 3.0e7)
+
+
+def _live_residual(psr):
+    """residuals - sinusoidal delay, with a shared `log10_amp` parameter."""
+    delay = ds.makedelay(psr, _sin_delay, name="toy", common=["log10_amp"])
+
+    def residual(params):
+        return kh.jnp.asarray(psr.residuals) - delay(params)
+    residual.params = list(delay.params)
+    return residual
+
+
+def _delay_block(psr):
+    """Two columns, one of them the delay's own sinusoid, so d(mu)/d(amp)
+    cannot vanish by being orthogonal to the basis."""
+    toas = np.asarray(psr.toas, dtype=np.float64)
+    F = np.column_stack([
+        np.sin(2.0 * np.pi * toas / 3.0e7),
+        np.ones_like(toas),
+    ])
+    return _const_block(F, np.ones(F.shape[1]), name="rednoise")
+
+
+def _delay_transport(psr, residual, extsignals=None, slot=0):
+    return tr.Transport(
+        [_delay_block(psr)],
+        reference_noise=_diag_ref(psr),
+        reference_residual=residual,
+        origin_extsignals=extsignals,
+        psr_slot=slot)
+
+
+def test_live_residual_matches_the_frozen_array(psr, metamath_backend):
+    """A transport with a live residual, applied at theta, matches one baked
+    from the constant array r(theta)."""
+    residual = _live_residual(psr)
+    live = _delay_transport(psr, residual)
+    assert live._residual_fn is not None
+    assert live._N0mW.dtype == kh.bake_dtype()
+    assert "log10_amp" in live.params
+    assert "log10_amp" in live.as_reparam().params
+
+    theta = -7.0
+    frozen = _delay_transport(psr, np.asarray(residual({"log10_amp": theta})))
+    assert frozen._residual_fn is None
+    assert "log10_amp" not in frozen.params
+
+    params = {"log10_amp": theta}
+    xi = kh.jnp.asarray(np.array([0.3, -0.1]))
+    q_live, ld_live = live.apply(params, xi)
+    q_frozen, ld_frozen = frozen.apply(params, xi)
+    np.testing.assert_allclose(q_live, q_frozen, rtol=1e-12, atol=1e-14)
+    np.testing.assert_allclose(float(ld_live), float(ld_frozen), rtol=1e-12)
+    # validate / diagnostics do not read the baked b0, so a live residual
+    # must still pass them.
+    diag = live.validate(params)
+    assert diag["origin"] == "conditional_mode"
+    assert np.isfinite(diag["chol_diag_min"])
+
+
+def test_apply_grad_delay_amplitude_is_the_centering_path(psr, metamath_backend):
+    """d(apply)/d(log10_amp) is finite, nonzero, and matches a finite difference."""
+    t = _delay_transport(psr, _live_residual(psr))
+    name = "log10_amp"
+    assert name in t.params
+    x0 = -6.0
+    xi = kh.jnp.zeros(t.dimension)
+
+    def first_coeff(x):
+        q, _ = t.apply({name: x}, xi)
+        return q[0]
+
+    g = float(jax.grad(first_coeff)(x0))
+    assert np.isfinite(g)
+    assert abs(g) > 1e-8
+    eps = 1e-5
+    fd = float((first_coeff(x0 + eps) - first_coeff(x0 - eps)) / (2 * eps))
+    np.testing.assert_allclose(g, fd, rtol=2e-3, atol=1e-8)
+
+
+def test_parameter_free_delay_matches_hand_subtraction(psr, metamath_backend):
+    """A parameter-free delay is folded at construction. `recipes.delay` uses
+    this same delay; subtracting it by hand gives the same baked transport."""
+    delay = ds.makedelay(psr, R._toy_delay, name="toydelay")
+    y = metamath.CompoundDelay(np.asarray(psr.residuals), [delay])
+    assert list(getattr(y, "params", [])) == []
+    hand = np.asarray(psr.residuals) - np.asarray(delay({}))
+    baked = _delay_transport(psr, y)
+    manual = _delay_transport(psr, hand)
+    assert baked._residual_fn is None
+    assert baked.params == manual.params
+    np.testing.assert_allclose(np.asarray(baked._b0), np.asarray(manual._b0),
+                               rtol=1e-12, atol=0.0)
+    xi = kh.jnp.zeros(baked.dimension)
+    q_baked, ld_baked = baked.apply({}, xi)
+    q_manual, ld_manual = manual.apply({}, xi)
+    np.testing.assert_allclose(q_baked, q_manual, rtol=1e-12, atol=1e-14)
+    np.testing.assert_allclose(float(ld_baked), float(ld_manual), rtol=1e-12)
+
+
+def test_array_transport_mixes_live_and_constant_residuals(psrs, metamath_backend):
+    """Only some pulsars carry a delay. Live rows are filled per pulsar;
+    constant rows stay on the baked b0 and do not move with the delay."""
+    residual = _live_residual(psrs[0])
+    transports = [
+        _delay_transport(psrs[0], residual, slot=0),
+        _delay_transport(psrs[1], np.asarray(psrs[1].residuals), slot=1),
+    ]
+    at = tr.ArrayTransport(transports)
+    assert at._live == [0]
+    assert "log10_amp" in at.params
+
+    params = {"log10_amp": -7.5}
+    xi = kh.jnp.asarray(np.array([[0.2, -0.1], [-0.4, 0.3]]))
+    q, ldJ = at.apply(params, xi)
+    q_rows, ld_rows = zip(*(t.apply(params, xi[i]) for i, t in enumerate(transports)))
+    np.testing.assert_allclose(q, np.stack(q_rows), rtol=1e-12, atol=1e-14)
+    np.testing.assert_allclose(ldJ, sum(ld_rows), rtol=1e-12)
+
+    q2, ld2 = at.apply({"log10_amp": -5.0}, xi)
+    np.testing.assert_allclose(q[1], q2[1], rtol=1e-12, atol=1e-14)
+    np.testing.assert_allclose(ldJ, ld2, rtol=1e-12)
+    assert np.max(np.abs(np.asarray(q[0]) - np.asarray(q2[0]))) > 1e-8
+    at.validate(params)
+
+
+def test_live_residual_and_extsignal_together(psrs, metamath_backend):
+    """A delay and an ExtSignal both move the centering mean, and a live
+    residual at theta matches the same transport baked at r(theta)."""
+    residual = _live_residual(psrs[0])
+    es = _fake_extsignal(psrs, 2)
+    theta = -6.5
+    live = [
+        _delay_transport(psrs[0], residual, extsignals=[es], slot=0),
+        _delay_transport(psrs[1], np.asarray(psrs[1].residuals), extsignals=[es], slot=1),
+    ]
+    frozen = [
+        _delay_transport(psrs[0], np.asarray(residual({"log10_amp": theta})),
+                         extsignals=[es], slot=0),
+        live[1],
+    ]
+    params = {"log10_amp": theta, "cw_c0": 0.4, "cw_c1": -0.2}
+    xi = kh.jnparray(np.array([[0.2, -0.1], [0.0, 0.3]]))
+    q_live, ld_live = tr.ArrayTransport(live).apply(params, xi)
+    q_frozen, ld_frozen = tr.ArrayTransport(frozen).apply(params, xi)
+    np.testing.assert_allclose(q_live, q_frozen, rtol=1e-12, atol=1e-14)
+    np.testing.assert_allclose(ld_live, ld_frozen, rtol=1e-12)
+
+    at = tr.ArrayTransport(live)
+    assert "log10_amp" in at.params
+    assert set(es.coeffs.params) <= set(at.params)
+    q0, ld0 = at.apply({**params, "cw_c0": 0.0, "cw_c1": 0.0}, xi)
+    assert np.linalg.norm(np.asarray(q_live) - np.asarray(q0)) > 1e-6
+    np.testing.assert_allclose(ld_live, ld0, rtol=1e-12)
+
+
+def _psl_with_optional_delay(psr, delay):
+    args = [
+        psr.residuals,
+        ds.makenoise_measurement(psr, psr.noisedict),
+        ds.makegp_ecorr(psr, psr.noisedict),
+        ds.makegp_timing(psr, svd=True),
+    ]
+    if delay is not None:
+        args.append(delay)
+    return ds.PulsarLikelihood(args)
+
+
+def test_decenter_clogl_with_delay_matches_plain_plus_jacobian(psrs, metamath_backend):
+    """clogL(decenter=True) at xi equals plain clogL at the transported
+    coefficients plus the Jacobian term. The delay amplitude moves q."""
+    subset = psrs[:2]
+    delays = [ds.makedelay(p, _sin_delay, name="toy", common=["log10_amp"]) for p in subset]
+    psls = [_psl_with_optional_delay(p, d) for p, d in zip(subset, delays)]
+    T = ds.getspan(subset)
+
+    def commongp():
+        return ds.makecommongp_fourier(subset, ds.powerlaw, components=8, T=T, name="rednoise")
+
+    plain = ds.ArrayLikelihood(psls, commongp=commongp())
+    decent = ds.ArrayLikelihood(psls, commongp=commongp(), decenter=True)
+    transport = _decenter_transport(decent)
+    assert "log10_amp" in transport.params
+    assert all(t._residual_fn is not None for t in transport.transports)
+
+    keys = [next(iter(t.index)) for t in transport.transports]
+    hyper = [p for p in decent.clogL.params
+             if "_coefficients(" not in p and p != "log10_amp"]
+    np.random.seed(20261210)
+    for amp in (-9.0, -7.0, -6.0):
+        params = ds.sample_uniform(hyper)
+        params["log10_amp"] = amp
+        xi_rows = [np.random.randn(transport.dimension) for _ in keys]
+        params_xi = dict(params)
+        for key, row in zip(keys, xi_rows):
+            params_xi[key] = row
+        xi = kh.jnparray(np.stack(xi_rows))
+        q, ldJ = transport.apply(params_xi, xi)
+        params_q = dict(params)
+        for key, row in zip(keys, np.asarray(q)):
+            params_q[key] = row
+
+        decent_val = float(decent.clogL(params_xi)[0])
+        plain_val = float(plain.clogL(params_q))
+        np.testing.assert_allclose(decent_val, plain_val + float(ldJ), rtol=1e-9, atol=1e-6)
+
+    # xi = 0 isolates the centering mean. This toy sinusoid barely overlaps
+    # the Fourier basis, so the shift is small, but it is the delay.
+    base = dict(params)
+    base["log10_amp"] = -8.0
+    loud = dict(base)
+    loud["log10_amp"] = -4.0
+    xi0 = kh.jnp.zeros((transport.npsr, transport.dimension))
+    q_loud, _ = transport.apply(loud, xi0)
+    q_quiet, _ = transport.apply(base, xi0)
+    assert np.max(np.abs(np.asarray(q_loud) - np.asarray(q_quiet))) > 1e-12
