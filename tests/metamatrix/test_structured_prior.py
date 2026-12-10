@@ -78,6 +78,17 @@ def test_separable_matches_dense(npsr, width):
         np.testing.assert_allclose(got, ref, rtol=1e-10, atol=1e-12)
 
 
+def test_marginal_precision_matches_dense_diagonal():
+    orf, phi = _spd_orf(3, seed=4), jnp.exp(jnp.linspace(-2.0, 1.0, 5))
+    spectrum = lambda params: params["phi"]
+    spectrum.params = ["phi"]
+    prior = SeparableFourierPrior.build(orf, spectrum)
+    assert prior.params == ["phi"]
+    np.testing.assert_allclose(prior.marginal_precision({"phi": phi}),
+                               (1.0 / np.diag(np.kron(orf, np.diag(phi)))).reshape(3, 5),
+                               rtol=1e-14)
+
+
 @pytest.mark.parametrize("orf", [
     np.array([[1.0, 2.0], [2.0, 1.0]]),     # symmetric, indefinite
     np.array([[2.0, 0.4], [0.1, 1.5]]),     # asymmetric

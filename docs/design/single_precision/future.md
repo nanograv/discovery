@@ -92,4 +92,11 @@ outer cross-term `cho_solve(cf, dbt − dK·nu_ref)`. Re-measure against the
 float64 fused path (see `tests/single_precision/`); pairs naturally with item 1
 (configurable pin set) so the outer-pin policy is a knob, not hardcoded.
 
+## 4. Re-measure scaling and the GPU floor
+
+**What.** The precision and cost figures quoted in the user guide come from a
+12-pulsar HD model. Still open: repeating the measurement at 45 and 67 pulsars
+on GPU, and checking whether `jax_default_matmul_precision='highest'` removes
+the TF32 floor (~1e-2) of the reference+delta float32 path on GPU.
+
 ## (add future items below as they come up)
