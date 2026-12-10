@@ -866,6 +866,35 @@ def vectorgpcomponent(g, ys, Nsolves, Fs, prior, coeffs, means, ext_coeffs, ext_
 
 
 @mm.graph
+def vectorresidualcomponent(g, ys, Nsolves, Fs, prior, coeffs, means, ext_coeffs, ext_Fs):
+    """ArrayLikelihood.clogL in residual form: same leaves and named outputs
+    as `vectorgpcomponent`, same value, but no F^T N^-1 F products:
+
+        r_i  = y_i - F_i @ c[i] - sum_e Fext_e,i @ ccw_e[i]
+        logp = sum_i [-0.5 r_i^T N_i^-1 r_i - 0.5 logdet N_i] + prior(c - means) + ldL
+
+    One vector solve per pulsar, so nothing of shape (n_toa, k) goes through
+    N^-1 when the noise has free parameters.
+    """
+    c, ldL = coeffs.split()
+    logpr = prior(c - means)           # means is ConstLeaf(0.0) when absent
+
+    rtNmrs, ldNs = [], []
+    for i, (y, F, Nsolve) in enumerate(zip(ys, Fs, Nsolves)):
+        r = y - F @ c[i]
+        for ccw, Fcw_list in zip(ext_coeffs, ext_Fs):
+            r = r - Fcw_list[i] @ ccw[i]
+        Nmr, lN = Nsolve(r)
+        rtNmrs.append(g.dot(r, Nmr))
+        ldNs.append(lN)
+
+    logp = -0.5 * g.sum_all(rtNmrs) - 0.5 * g.sum_all(ldNs) + logpr + ldL
+
+    g.named(logp, 'logp')
+    g.named(g.pair(logp, c), 'staged')
+
+
+@mm.graph
 def vectorwoodburysolve(g, ys, Nsolves, Fs, Pinv):
     Nmys, NmFs, FtNmys, FtNmFs, lNs = [], [], [], [], []
 
@@ -1315,10 +1344,11 @@ class VectorWoodburyKernel(Kernel):
             self.P.make_inv
         )
 
-    def make_kernelproduct_gpcomponent(self, ys, transform=None, extsignals=None):
+    def _coefficientproduct(self, component, ys, transform=None, extsignals=None):
         """ArrayLikelihood.clogL path. Returns a metamatrix graph.
 
-        Composes the GP-coefficient log-likelihood from `vectorgpcomponent`:
+        Composes the GP-coefficient log-likelihood from `component`
+        (`vectorgpcomponent` or `vectorresidualcomponent`):
 
             xi --[reparams]--> c  --(prior on c - means)--  data sees c
 
@@ -1341,7 +1371,7 @@ class VectorWoodburyKernel(Kernel):
         # Prior on c_for_prior: either the uniform-Phi wrap of `P.make_inv` or,
         # for a mixed-Phi compound (commongp + HD globalgp), the per-GP-sum
         # graph supplied by `CompoundGP._build_mixed_logprior`. Both look the
-        # same to `vectorgpcomponent` — a GraphLeaf taking c_for_prior.
+        # same to `component` — a GraphLeaf taking c_for_prior.
         if hasattr(self, 'prior') and self.prior is not None:
             prior_graph = self.prior
         else:
@@ -1373,7 +1403,7 @@ class VectorWoodburyKernel(Kernel):
         ext_coeffs = [es.coeffs for es in (extsignals or [])]
         ext_Fs     = [list(es.Fs) for es in (extsignals or [])]
 
-        graph = vectorgpcomponent(
+        graph = component(
             ys,
             [N.make_solve for N in self.Ns],
             list(self.Fs),
@@ -1384,6 +1414,14 @@ class VectorWoodburyKernel(Kernel):
             ext_Fs,
         )
         return mm.prune_graph(graph, output=('staged' if reparams else 'logp'))
+
+    def make_kernelproduct_gpcomponent(self, ys, transform=None, extsignals=None):
+        """Cross form of the coefficient likelihood (forms F^T N^-1 F)."""
+        return self._coefficientproduct(vectorgpcomponent, ys, transform, extsignals)
+
+    def make_residualproduct(self, ys, transform=None, extsignals=None):
+        """Residual form of the coefficient likelihood (no F^T N^-1 F)."""
+        return self._coefficientproduct(vectorresidualcomponent, ys, transform, extsignals)
 
 
 class CompoundGP:
