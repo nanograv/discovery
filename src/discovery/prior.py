@@ -146,10 +146,17 @@ def makelogtransform_uniform(func, priordict={}):
     def to_dict(ys):
         xs = 0.5 * (b + a + (b - a) * jnp.tanh(ys))
 
+        # the parameters are on the last axis, so that ys can be a single point
+        # or a batch of samples with shape (..., ndim)
         if len(a) != len(func.params):
-            return {par: xs[slice_] for par, slice_ in zip(func.params, slices)}
+            # a single point (the likelihood path) is indexed directly, which
+            # traces as a static slice; jax 0.5 turns xs[..., i] into a gather
+            if xs.ndim == 1:
+                return {par: xs[slice_] for par, slice_ in zip(func.params, slices)}
+            else:
+                return {par: xs[..., slice_] for par, slice_ in zip(func.params, slices)}
         else:
-            return dict(zip(func.params, xs))
+            return dict(zip(func.params, jnp.moveaxis(xs, -1, 0)))
 
     def to_vec(params):
         xs = jnp.zeros_like(a)
@@ -210,7 +217,9 @@ def makelogtransform_classic(func, priordict={}):
 
     def to_dict(ys):
         xs = 0.5 * (b + a + (b - a) * jnp.tanh(ys))
-        return dict(zip(func.params, xs))
+
+        # the parameters are on the last axis (see makelogtransform_uniform)
+        return dict(zip(func.params, jnp.moveaxis(xs, -1, 0)))
 
     def to_vec(params):
         xs = matrix.jnparray([params[pname] for pname in func.params])
