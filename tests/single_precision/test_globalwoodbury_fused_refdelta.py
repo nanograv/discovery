@@ -17,8 +17,8 @@ The test drives BOTH rungs and locks the assembly two ways:
     while the expensive *current* outer Cholesky remains float32 (the speed win).
 
 The increment *formula itself* is independently locked against an mpmath/brute-force
-oracle in test_refdelta_nested.py. See research_note_nested_increment.md (sec. 4-5)
-and piece2_fused_refdelta_plan.md (rung 2).
+oracle in test_refdelta_nested.py. See
+docs/design/single_precision/research_nested.md (sec. 4-5).
 """
 import contextlib
 

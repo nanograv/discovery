@@ -7,7 +7,7 @@ decide what runs at trace time vs runtime. `mm.func` belongs at the outer
 boundary in `likelihood.py`, not inside methods here. `make_sample` is the
 one documented exception.
 
-See `dev_architecture/metamatrix/metamatrix_architecture.md` for the full
+See `docs/design/metamatrix/architecture.md` for the full
 conventions and porting guidance before adding new methods.
 """
 
@@ -102,7 +102,7 @@ def woodbury(g, y, Nsolve, F, Pinv):
 def woodbury_proj(g, y, Nwhiten, M, F, Pinv):
     """Marginal logL with the timing model M handled by *projection* instead of
     a huge-variance prior (the float32-safe path; see
-    dev_architecture/single_precision/docs/adr/0004-timing-model-projection.md).
+    docs/design/single_precision/adr/0004-timing-model-projection.md).
 
     Same marginal likelihood as ``woodbury`` built from the combined basis
     ``[M | F]`` with a flat (sigma^2 -> infinity) prior on the M coefficients,
@@ -171,8 +171,8 @@ def woodbury_proj(g, y, Nwhiten, M, F, Pinv):
 def woodbury_refdelta(g, y, Nsolve, F, Pinv, Pinv_ref):
     """Marginal logL as a *reference + delta* expansion (Piece 2 'Half B'; the
     single-level test rung). See
-    dev_architecture/single_precision/research_note_on_split_with_reference.md
-    (sec. 2-3) and docs/adr/0001,0003.
+    docs/design/single_precision/research_refdelta.md (sec. 2-3) and
+    ADRs 0001, 0003 in docs/design/single_precision/adr/.
 
     Instead of computing logL(theta) directly -- a catastrophic float32
     cancellation `ytNmy - FtNmy.mu` of two ~1e6 numbers giving an O(1) result --
@@ -350,8 +350,7 @@ def globalwoodbury_fused(g, projected, Pinv):
 def globalwoodbury_fused_refdelta(g, refconst, refincr, Pinv, Pinv_ref):
     """Reference+delta twin of ``globalwoodbury_fused`` -- the OUTER half of the
     fused two-level reference+delta (Piece 2 'Half B'; HD / CURN-with-IRN). See
-    dev_architecture/single_precision/research_note_nested_increment.md (sec. 4-5)
-    and piece2_fused_refdelta_plan.md (rung 2).
+    docs/design/single_precision/research_nested.md (sec. 4-5).
 
     Consumes TWO separate graphs from ``vectorwoodburyjointsolve_refdelta`` (the
     inner rung) -- kept separate ON PURPOSE so the constant group folds away (see
@@ -538,8 +537,7 @@ def vectorwoodburyjointsolve(g, ys, Fs_outer, Nsolves, Fs_inner, Pinv):
 def vectorwoodburyjointsolve_refdelta(g, ys, Fs_outer, Nsolves, Fs_inner, Pinv, Pinv_ref):
     """Reference+delta twin of ``vectorwoodburyjointsolve`` -- the INNER half of the
     fused two-level reference+delta (Piece 2 'Half B'; HD / CURN-with-IRN). See
-    dev_architecture/single_precision/research_note_nested_increment.md (sec. 2-3)
-    and piece2_fused_refdelta_plan.md.
+    docs/design/single_precision/research_nested.md (sec. 2-3).
 
     Same per-pulsar inner intrinsic-red-noise (IRN) solve as
     ``vectorwoodburyjointsolve``, but off a frozen inner reference covariance
@@ -702,8 +700,8 @@ def vectorwoodbury_refdelta(g, ys, Nsolves, Fs, Pinv, Pinv_ref):
     expensive batched GP-block Cholesky stays float32 (the speed win).
 
     Inputs mirror ``vectorwoodbury`` plus ``Pinv_ref`` (frozen reference Phi_ref^-1
-    leaf -> folds to float64 constants). See research_note_on_split_with_reference.md
-    (sec. 2-3), docs/adr/0001,0003, and the HD/coupled case in
+    leaf -> folds to float64 constants). See docs/design/single_precision/
+    research_refdelta.md (sec. 2-3), ADRs 0001, 0003 there, and the HD/coupled case in
     ``vectorwoodburyjointsolve_refdelta`` + ``globalwoodbury_fused_refdelta``.
     """
     ytNmys, FtNmys, FtNmFs = [], [], []

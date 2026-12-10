@@ -22,10 +22,7 @@ This replaces the persistent `matrix.*` monkeypatch that
 `discovery._kernel_switch` used to install for the production metamath path;
 the monkeypatch now survives only as the test harness's `mh_patched` route.
 
-Names intentionally NOT in ``_METAMATH`` (e.g. ``NoiseMatrix2D_novar``,
-``VectorNoiseMatrix12D_var``) fall through to `matrix.*` even in metamath
-mode — preserving today's behavior for constructors that have no metamath
-port yet. Closing those gaps is exit_plan Phase 3.
+Names not in ``_METAMATH`` fall through to `matrix.*` even in metamath mode.
 """
 from . import matrix
 from . import metamath as mh

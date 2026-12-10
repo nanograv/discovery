@@ -2,10 +2,10 @@
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.17711453.svg)](https://doi.org/10.5281/zenodo.17711453)
 
 > **Note:** this is the archived original README / user guide. The current
-> README is at the [repository root](../../README.md); full docs are at the
+> README is at the [repository root](../../../README.md); full docs are at the
 > [Sphinx site](https://nanograv.github.io/discovery/).
 
-<img src="../../discovery.png" alt="Logo" width="300" align="left" style="margin-right: 20px;"/>
+<img src="../../../discovery.png" alt="Logo" width="300" align="left" style="margin-right: 20px;"/>
 
 _Discovery_ is a next-generation pulsar-timing-array data-analysis package, _built for speed_ on a [JAX](https://jax.readthedocs.io/en/latest/) backend that supports GPU execution and autodifferentiation.
 If [Enterprise](https://github.com/nanograv/enterprise) is Spock, logical and elegant, _Discovery_ is all Scotty, fast, efficient, and not above a hack if it gets you to warp speed.
