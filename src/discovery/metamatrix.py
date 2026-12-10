@@ -618,7 +618,12 @@ def func(graph: Graph,
     if output is not None:
         graph = prune_graph(graph, output)
 
-    return build_callable_from_graph(fold_constants(graph), working=working)
+    # First access of a cached logL may happen under jax.jit. Folding there
+    # would store tracers in the closure and break every later call.
+    with jax.ensure_compile_time_eval():
+        graph = fold_constants(graph)
+
+    return build_callable_from_graph(graph, working=working)
 
 
 # ===== Matrix operations =====
