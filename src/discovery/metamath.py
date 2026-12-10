@@ -19,6 +19,7 @@ import jax.scipy as jsp
 
 from . import signals
 from . import metamatrix as mm
+from .structured import separable_contrib
 from .utils import (
     Kernel,
     make_uind,
@@ -1504,6 +1505,8 @@ class CompoundGP:
               `-0.5 c_flat^T Phi^-1 c_flat - 0.5 logdet(Phi)`,
             where c_flat is c_g.reshape(-1) (row-major: per-pulsar order
             matches gp.index slice ordering).
+          - `gp.separable_prior` (one ORF, diagonal spectrum): the same
+            density from `structured.separable_contrib`, without the dense Phi.
         """
         b = mm.GraphBuilder()
         c_for_prior = b.leaf(None, name='c_for_prior')
@@ -1530,9 +1533,19 @@ class CompoundGP:
         contribs = []
         for i, gp in enumerate(gplist):
             s, e = offsets[i], offsets[i + 1]
-            phi_n_leaf = b.leaf(gp.Phi.N, name=f'gp{i}_phiN')
             c_slice = b.node(_slice_op(s, e), [c_for_prior],
                              description=f'c_for_prior[:,{s}:{e}]')
+            separable = getattr(gp, 'separable_prior', None)
+            if separable is not None:
+                contribs.append(b.node(
+                    separable_contrib,
+                    [c_slice,
+                     b.leaf(separable.spectrum, name=f'gp{i}_spectrum'),
+                     b.leaf(separable.orf_cholesky, name=f'gp{i}_orf_cholesky'),
+                     b.leaf(separable.orf_logdet, name=f'gp{i}_orf_logdet')],
+                    description=f'gp{i} separable logprior'))
+                continue
+            phi_n_leaf = b.leaf(gp.Phi.N, name=f'gp{i}_phiN')
             if isinstance(gp.Phi, NoiseMatrix2D):
                 contrib = b.node(_dense_contrib, [c_slice, phi_n_leaf],
                                  description=f'gp{i} dense logprior')
