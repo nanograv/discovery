@@ -205,6 +205,38 @@ def test_tracked_transport_is_the_frozen_one_at_the_moved_noise(origin):
         _transports(psr, kernel, params0, params0)[1].reference_noise_quadratic(v))
 
 
+def test_tracking_under_a_float32_working_dtype():
+    """The tracked Gram is float64 under `config(working=float32)` and equals
+    the float64-config one; float32 parameter values only perturb it at
+    float32 precision."""
+    psr = _psr()
+    params0 = _params0(psr)
+    moved = _moved(params0, efac=0.3, log10_ecorr=0.4)
+    xi = jnp.asarray(np.random.default_rng(2).standard_normal(K))
+
+    def build():
+        kernel = ds.makenoise_measurement(psr, {}, ecorr=True)
+        tracked, frozen = _transports(psr, kernel, params0, moved)
+        moved32 = {k: jnp.float32(v) for k, v in moved.items()}
+        return (tracked._tracking.gram(moved, jnp), tracked.apply(moved, xi),
+                frozen.apply(moved, xi), tracked.apply(moved32, xi))
+
+    ref = build()
+    ds.utils.config(backend="jax", factor="cholesky", working=jnp.float32)
+    try:
+        (G, b), (q, ldJ), exact, (q32, ldJ32) = build()
+    finally:
+        ds.utils.config(backend="jax", factor="cholesky")
+
+    assert G.dtype == b.dtype == q.dtype == jnp.float64
+    np.testing.assert_array_equal(G, ref[0][0])
+    np.testing.assert_array_equal(q, ref[1][0])
+    np.testing.assert_allclose(q, exact[0], rtol=1e-9)
+    np.testing.assert_allclose(ldJ, exact[1], rtol=1e-9)
+    np.testing.assert_allclose(q32, q, rtol=1e-5)
+    np.testing.assert_allclose(ldJ32, ldJ, rtol=1e-5)
+
+
 def test_diagnostics_report_the_tracking_and_its_bake_point():
     psr = _psr()
     kernel = ds.makenoise_measurement(psr, {}, ecorr=True)
