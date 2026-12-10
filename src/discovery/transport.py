@@ -215,9 +215,33 @@ def globalgp_curn_block(globalgp, psr_slot, npsr):
 
 class _FrozenSolve:
     """Reference-noise operator: solve(rhs) -> (N0^-1 rhs, logdet), with no
-    free parameters."""
-    def __init__(self, solve, description):
+    free parameters, and diagonal() -> diag(N0) where the kernel allows."""
+    def __init__(self, solve, description, diagonal=None):
         self.solve, self.description = solve, description
+        self.diagonal = diagonal
+
+
+def _kernel_diagonal(kernel, params):
+    """diag of a kernel's covariance at `params`, for a NoiseMatrix, a
+    NoiseMatrixSM, or a Woodbury stack of GPs on either."""
+    def value(x):
+        const, fn = metamath._materialize(x)
+        return np.asarray(const if fn is None else fn(params=params),
+                          dtype=np.float64)
+
+    if isinstance(kernel, metamath.NoiseMatrix):
+        N = value(kernel.N)
+        return N if N.ndim == 1 else np.diag(N)
+    if isinstance(kernel, metamath.NoiseMatrixSM):
+        return value(kernel.N) + value(kernel.F) ** 2 @ value(kernel.P)
+    if (isinstance(kernel, metamath.WoodburyKernel)
+            and isinstance(kernel.P, metamath.NoiseMatrix)):
+        F, P = value(kernel.F), value(kernel.P.N)
+        FP = F * P if P.ndim == 1 else F @ P
+        return _kernel_diagonal(kernel.N, params) + (FP * F).sum(axis=1)
+    raise NotImplementedError(
+        f"the covariance diagonal is not implemented for a "
+        f"{type(kernel).__name__}")
 
 
 def reference_noise(psr):
@@ -227,7 +251,7 @@ def reference_noise(psr):
     f = metamatrix.func(metamath.NoiseMatrix(kh.jnparray(n0)).make_solve,
                         working=kh.bake_dtype())
     return _FrozenSolve(lambda rhs: f(rhs, params={}),
-                        f"toaerrs diagonal ({psr.name})")
+                        f"toaerrs diagonal ({psr.name})", lambda: n0)
 
 
 def reference_noise_frozen(kernel, params0, description=None):
@@ -248,7 +272,8 @@ def reference_noise_frozen(kernel, params0, description=None):
                          f"{missing}; a frozen reference must pin every "
                          f"parameter of the kernel it freezes.")
     return _FrozenSolve(lambda rhs: f(rhs, params=params0),
-                        description or f"frozen kernel at {sorted(params0)}")
+                        description or f"frozen kernel at {sorted(params0)}",
+                        lambda: _kernel_diagonal(kernel, params0))
 
 
 def _require_psd_gram(G0, description):
@@ -370,6 +395,7 @@ class Transport(_Reparam):
         W = np.concatenate([np.asarray(b.F, dtype=np.float64) for b in blocks],
                            axis=1)
         self._W = _as_bake(W)
+        self._reference_noise = reference_noise
         self._reference_description = reference_noise.description
         N0mW = np.asarray(reference_noise.solve(self._W)[0], dtype=np.float64)
         if not np.all(np.isfinite(N0mW)):
@@ -438,6 +464,15 @@ class Transport(_Reparam):
     def split(self, q):
         """{coefficient key: q[slice]}, in self.index order."""
         return {key: q[sli] for key, sli in self.index.items()}
+
+    def reference_noise_quadratic(self, vector):
+        """vector^T N0^-1 vector under the frozen reference noise."""
+        vector = _as_bake(vector)
+        return float(vector @ self._reference_noise.solve(vector)[0])
+
+    def reference_noise_standard_deviation(self):
+        """sqrt(diag(N0)), per TOA."""
+        return np.sqrt(self._reference_noise.diagonal())
 
     def validate(self, params):
         """Eager check that every conditioner precision is finite and
