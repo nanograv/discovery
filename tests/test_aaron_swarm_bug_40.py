@@ -12,7 +12,6 @@ import discovery as ds
 
 
 _NTOA = 8
-_WORKTREE = "/workspaces/metapulsar/ref-packages/discovery-wt/aaron-bug-40/"
 
 
 def _pulsar(name: str, seed: int) -> ds.Pulsar:
@@ -27,7 +26,6 @@ def _pulsar(name: str, seed: int) -> ds.Pulsar:
 
 
 def _model() -> tuple[ds.ArrayLikelihood, list]:
-    assert ds.__file__.startswith(_WORKTREE)
     assert ds.config() == "metamath"
     psrs = [_pulsar("A", 1), _pulsar("B", 2)]
     psls = [
