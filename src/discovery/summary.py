@@ -362,17 +362,18 @@ def _prior_range(name):
 # rendering
 # --------------------------------------------------------------------------
 
-def _backend_label():
+def _backend_label(model):
+    """Kernel family from the model class; precision from the working dtype.
+
+    Single precision leaves ``jax_enable_x64`` on and selects float32 through
+    ``utils.config(working=...)``, so the x64 flag is not the model's precision.
+    ``discovery._KERNELS`` is the global factory mode and can change after the
+    model is built; the class module cannot.
+    """
     from . import utils
-    import discovery
-    kern = getattr(discovery, '_KERNELS', 'matrix')
-    dtype = 'float64' if getattr(utils.jnp, 'float64', None) else 'float32'
-    # x64 flag is the reliable signal for precision
-    try:
-        import jax
-        prec = 'float64' if jax.config.read('jax_enable_x64') else 'float32'
-    except Exception:
-        prec = dtype
+    leaf = type(model).__module__.rsplit('.', 1)[-1]
+    kern = 'metamath' if 'metamath' in leaf else 'matrix'
+    prec = np.dtype(utils.working_dtype()).name
     return f'backend: {kern}, {prec}'
 
 
@@ -426,7 +427,7 @@ def summary(model, include_params=None, *, show_free=True, show_fixed=True,
     W = 92 + (20 if show_access else 0)
     lines = []
     title = type(model).__name__
-    lines.append(f'discovery model summary   ({_backend_label()})')
+    lines.append(f'discovery model summary   ({_backend_label(model)})')
     lines.append('=' * W)
 
     def _shape(s):
@@ -542,7 +543,7 @@ def summary_html(model):
             '<th style="text-align:right">free</th><th>coefficients</th>'
             '<th>free parameters</th></tr>')
     blocks = [f'<b>discovery {type(model).__name__}</b> '
-              f'<span style="color:#777">({_backend_label()})</span>']
+              f'<span style="color:#777">({_backend_label(model)})</span>']
     for label, ntoa, sigs in collections:
         toa = f'{ntoa} TOAs' if ntoa is not None else ''
         blocks.append(f'<div style="margin-top:6px"><b>{label}</b> '
