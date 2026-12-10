@@ -46,7 +46,7 @@ writes the math once and lets **constant folding** specialise.
 | `src/discovery/signals.py` / `deterministic.py` | Model builders; kernels via factory + utils markers. |
 | `src/discovery/likelihood.py` | Legacy likelihoods on `matrix.py` (oracle). |
 | `src/discovery/likelihood_metamath.py` | Graph-native `PulsarLikelihood` / `GlobalLikelihood` / `ArrayLikelihood`. |
-| `src/discovery/transport.py` | Decentering as a free-standing reparameterization (`Transport`, `ArrayTransport`, `decenter`); a boundary module, see section 8. |
+| `src/discovery/transport.py` | Decentering as a free-standing reparameterization (`Transport`, `ArrayTransport`, `MarginalTransport`, `decenter`); a boundary module, see section 8. |
 | `src/discovery/structured.py` | Separable Fourier prior for global GPs (`SeparableFourierPrior`, `diagonal_fourier_covariance`). |
 | `src/discovery/summary.py` | Model tables and kernel trees, shared by both likelihood families through `SummaryMixin`. |
 | `src/discovery/recipes/` | Importable model zoo shared by tests and the cookbook. |
@@ -169,7 +169,7 @@ Where matrix returned callables, metamath returns graphs (unless noted).
 | `NoiseMatrix.make_solve` | graph | $y \mapsto (N^{-1}y, \log\det N)$ |
 | `NoiseMatrix.make_inv` | graph | $\mapsto (N^{-1}, \log\det)$ |
 | `WoodburyKernel.make_kernelproduct(y)` | graph | scalar log density |
-| `WoodburyKernel.make_kernelsolve(y, T)` | callable wrapping graph | matrix-era call sites |
+| `WoodburyKernel.make_kernelsolve(y, T, working=None)` | callable wrapping graph | matrix-era call sites; `working` is passed on to `metamatrix.func` |
 | `WoodburyKernel.make_conditional(y)` | graph | |
 | `VectorWoodburyKernel.make_kernelproduct(ys)` | graph | multi-pulsar |
 | `VectorWoodburyKernel.make_kernelproduct_gpcomponent(ys, ...)` | graph | `ArrayLikelihood.clogL`, cross form |
@@ -327,9 +327,20 @@ graph only through the reparam contract `rp(params, c) -> (c_out, ldJ)` with
   conditional mode given the ExtSignal, the `likelihood.py` closure about the
   mode without it. Parity is therefore checked at equal coefficients; see
   [parity_coverage](design/metamatrix/parity_coverage).
+- `MarginalTransport` reuses `kernel.make_kernelsolve(y, W, working=...)` for
+  $(W^\top C^{-1} y,\; W^\top C^{-1} W)$ rather than a second copy of that
+  algebra, and materializes it in `utils.bake_dtype()`.
+- A frozen reference noise carries `diagonal()` next to `solve()`;
+  `reference_noise_standard_deviation()` reads it. One walker,
+  `_kernel_diagonal`, serves both it and `live_kernel_standard_deviation`.
+- `softclip` is applied to $\mu$ inside `Transport.apply`, after the
+  ExtSignal terms; `ArrayTransport` does not batch it and refuses such
+  transports.
 - Tests: `tests/metamatrix/test_transport.py` (parity with the `likelihood.py`
-  decentering closure, Jacobian, error paths, float64 bake) and
-  `tests/metamatrix/test_transport_structure.py`.
+  decentering closure, Jacobian, error paths, float64 bake),
+  `tests/metamatrix/test_transport_structure.py`, and
+  `tests/metamatrix/test_transport_extensions.py` (`array_block`, `softclip`,
+  the reference-noise probes, `MarginalTransport`, `sampled_gps`).
 
 ---
 
