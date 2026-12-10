@@ -290,11 +290,14 @@ class Transport(_Reparam):
     `origin_extsignals` (a list of `utils.ExtSignal`, with `psr_slot` naming
     this pulsar's row) subtracts those deterministic signals from the
     reference residual, so mu follows their parameters; ldJ is unchanged.
+
+    `softclip` (`{block name: zmax}`) bounds mu on those blocks to
+    `zmax * tanh(mu / zmax)`; like any translation it leaves ldJ unchanged.
     """
 
     def __init__(self, blocks, *, reference_noise, reference_residual=None,
                  origin="conditional_mode", origin_extsignals=None,
-                 psr_slot=None):
+                 psr_slot=None, softclip=None):
         _kernels.require_metamath("Transport")
 
         if origin not in ORIGINS:
@@ -304,6 +307,10 @@ class Transport(_Reparam):
             raise ValueError(
                 'origin_extsignals requires origin="conditional_mode": it '
                 'moves the translation, which is zero under origin="zero"')
+        if origin == "zero" and softclip:
+            raise ValueError(
+                'softclip requires origin="conditional_mode": it clamps the '
+                'translation, which is zero under origin="zero"')
         self.origin = origin
 
         self.blocks = blocks = list(blocks)
@@ -333,6 +340,20 @@ class Transport(_Reparam):
             self.index[key] = slice(column, column + k)
             column += k
         self.dimension = column
+
+        # (block name, slice, zmax)
+        slices = dict(zip((b.name for b in blocks), self.index.values()))
+        if len(slices) != len(blocks):
+            raise ValueError(f"duplicate block name among "
+                             f"{[b.name for b in blocks]}")
+        self._softclip = []
+        for name, zmax in (softclip or {}).items():
+            if name not in slices:
+                raise ValueError(f"softclip names unknown block {name!r}; "
+                                 f"blocks: {sorted(slices)}")
+            if not zmax > 0.0:
+                raise ValueError(f"softclip[{name!r}]={zmax!r} must be positive")
+            self._softclip.append((name, slices[name], float(zmax)))
 
         # bake G0 (and b0, E0 below) once
         W = np.concatenate([np.asarray(b.F, dtype=np.float64) for b in blocks],
@@ -397,7 +418,10 @@ class Transport(_Reparam):
             rhs = self._b0
             for E0, coeffs, slot, _ in self._extsignals:
                 rhs = rhs - E0 @ kh.jnp.asarray(coeffs(params))[slot]
-            q = q + kh.jsp.linalg.cho_solve(cf, rhs)
+            mu = kh.jsp.linalg.cho_solve(cf, rhs)
+            for _, sli, zmax in self._softclip:
+                mu = mu.at[sli].set(zmax * kh.jnp.tanh(mu[sli] / zmax))
+            q = q + mu
         return q, ldJ
 
     def split(self, q):
@@ -451,6 +475,8 @@ class Transport(_Reparam):
         }
         if self._extsignals:
             out["origin_extsignals"] = [name for *_, name in self._extsignals]
+        if self._softclip:
+            out["softclip"] = {name: zmax for name, _, zmax in self._softclip}
         if params is None:
             if noise_solve is not None:
                 raise ValueError("diagnostics(noise_solve=...) requires params")
@@ -540,8 +566,8 @@ class ArrayTransport(_Reparam):
     coefficients.
 
     The transports must have equal dimension k (the array coefficient
-    contract is rectangular), a common origin, and either no ExtSignal
-    origins or the same ones on every pulsar.
+    contract is rectangular), a common origin, no softclip, and either no
+    ExtSignal origins or the same ones on every pulsar.
     """
 
     def __init__(self, transports):
@@ -557,6 +583,8 @@ class ArrayTransport(_Reparam):
             raise ValueError(
                 "ArrayTransport requires all-or-none origin (a mixed origin "
                 "would shift some pulsars and not others)")
+        if any(t._softclip for t in transports):
+            raise ValueError("ArrayTransport does not support softclip")
 
         self.npsr, self.dimension = len(transports), dims[0]
         self.origin = transports[0].origin
