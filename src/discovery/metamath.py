@@ -126,7 +126,13 @@ def noiseinv(graph, P):
 @mm.graph
 def normal(g, y, Nsolve):
     Nmy, lN = Nsolve(y).split()
-    logp = -0.5 * (y.T @ Nmy) - 0.5 * lN
+    # Half A, same contract as woodbury(): the white-noise quadratic and logdet
+    # are the large terms. Pin them so they are born in float64, and combine the
+    # scalar in float64. A float32 working dtype must not return a float32 logL.
+    # Pins do not cross the Nsolve GraphLeaf; the outer dot is the accumulation.
+    ytNmy = g.pin_f64(g.dot(y, Nmy))
+    g.pin_f64(lN)
+    logp = g.combine_logp_f64(ytNmy, g.leaf(0.0), [lN])
 
 
 # this is actually pretty inefficient on CPU
@@ -363,7 +369,16 @@ def woodburylatent(g, y, Nsolve, F, Psolve, getc):
 
     Pmc, lP = Psolve(c)
 
-    logp = -0.5 * (yp.T @ Nmyp + c.T @ Pmc + lP + lN)
+    # Half A: PulsarLikelihood.clogL. Pin the residual quadratic and both
+    # logdets; combine the scalar in float64 so a float32 working dtype does
+    # not return a float32 clogL. The coefficient quadratic is cast up on read.
+    rtNmr = g.pin_f64(g.dot(yp, Nmyp))
+    g.pin_f64(lN)
+    g.pin_f64(lP)
+    logp = g.combine_f64(g.node(
+        lambda a, b, lp, ln: -0.5 * (a + b + lp + ln),
+        [rtNmr, g.dot(c, Pmc), lP, lN],
+        description='logp = -0.5 (r^T N^-1 r + c^T P^-1 c + lP + lN) [f64 combine]'))
 
 
 @mm.graph
@@ -907,13 +922,15 @@ def vectorgpcomponent(g, ys, Nsolves, Fs, prior, coeffs, means, ext_coeffs, ext_
         Nmy, lN = Nsolve(y)
         NmF, _ = Nsolve(F)
         NmFs.append(NmF)
-        ldNs.append(lN)
-        ytNmys.append(g.dot(y, Nmy))
+        # Per-pulsar r^T N^-1 r and white-noise logdet. Pin each so the
+        # ntoa-long sums are born in float64. Pins do not enter Nsolve.
+        ldNs.append(g.pin_f64(lN))
+        ytNmys.append(g.pin_f64(g.dot(y, Nmy)))
         NmFtys.append(g.dot(NmF, y))   # F.T @ N^-1 y
         FtNmFs.append(g.dot(F, NmF))   # F.T @ N^-1 F
 
-    ytNmy = g.sum_all(ytNmys)
-    ldN   = g.sum_all(ldNs)
+    ytNmy = g.pin_f64(g.sum_all(ytNmys))
+    ldN   = g.pin_f64(g.sum_all(ldNs))
     NmFty = g.array(NmFtys)            # (npsr, k)
     FtNmF = g.array(FtNmFs)            # (npsr, k, k)
 
@@ -927,9 +944,11 @@ def vectorgpcomponent(g, ys, Nsolves, Fs, prior, coeffs, means, ext_coeffs, ext_
         [c, FtNmF], description='c.T @ FtNmF @ c')
     cNmFty = g.node(lambda c_, n_: jnp.sum(c_ * n_), [c, NmFty],
                     description='sum(c * NmFty)')
-    data_term = -0.5 * ytNmy + cNmFty - 0.5 * quad_c - 0.5 * ldN
-
-    logp = data_term + logpr + ldL
+    # Each large term is its own input of one float64 combine. cNmFty and
+    # quad_c stay in the working dtype (pinning them would pull F^T N^-1 F
+    # and Nsolve(F) into float64); the combine casts them up and applies -0.5
+    # to ytNmy, ldN, quad_c, and each cwself.
+    ext_terms, ext_coefs = [], []
     folded = []                        # (ccw, NmFcws) of the ExtSignals added so far
     for ccw, Fcw_list in zip(ext_coeffs, ext_Fs):
         NmFcws = [Nsolve(Fcw_i) for Nsolve, Fcw_i in zip(Nsolves, Fcw_list)]
@@ -943,18 +962,33 @@ def vectorgpcomponent(g, ys, Nsolves, Fs, prior, coeffs, means, ext_coeffs, ext_
                        [c, FtNmFcw, ccw], description='c.T @ FtNmFcw @ ccw')
         cwself = g.node(lambda x_, A_: jnp.einsum('ij,ijk,ik->', x_, A_, x_),
                         [ccw, FcwtNmFcw], description='ccw.T @ FcwtNmFcw @ ccw')
-        logp = logp + cwdata - cross - 0.5 * cwself
+        ext_terms.extend((cwdata, cross, cwself))
+        ext_coefs.extend((1.0, -1.0, -0.5))
 
         for ccw_other, NmFcws_other in folded:
             FcwtNmFother = g.array([g.dot(Fcw_i, NmFother[0])
                                     for Fcw_i, NmFother in zip(Fcw_list, NmFcws_other)])
-            logp = logp - g.node(lambda x_, A_, o_: jnp.einsum('ij,ijk,ik->', x_, A_, o_),
-                                 [ccw, FcwtNmFother, ccw_other],
-                                 description='ccw.T @ FcwtNmFother @ ccw_other')
+            ext_terms.append(g.node(lambda x_, A_, o_: jnp.einsum('ij,ijk,ik->', x_, A_, o_),
+                                    [ccw, FcwtNmFother, ccw_other],
+                                    description='ccw.T @ FcwtNmFother @ ccw_other'))
+            ext_coefs.append(-1.0)
         folded.append((ccw, NmFcws))
 
+    coefs = tuple(ext_coefs)
+
+    def _combine(yt, ld, cny, quad, pr, jac, *exts):
+        acc = -0.5 * yt + cny - 0.5 * quad - 0.5 * ld + pr + jac
+        for term, coef in zip(exts, coefs):
+            acc = acc + coef * term
+        return acc
+
+    logp = g.combine_f64(g.node(
+        _combine, [ytNmy, ldN, cNmFty, quad_c, logpr, ldL, *ext_terms],
+        description='logp = -0.5 ytNmy + cNmFty - 0.5 quad - 0.5 ldN + logpr + ldL + ext [f64 combine]'))
     g.named(logp, 'logp')
-    g.named(g.pair(logp, c), 'staged')
+    # Decentered clogL returns this pair. Keep the node in float64 so
+    # cast-on-read does not downcast the scalar to the working dtype.
+    g.combine_f64(g.named(g.pair(logp, c), 'staged'))
 
 
 @mm.graph
@@ -977,13 +1011,16 @@ def vectorresidualcomponent(g, ys, Nsolves, Fs, prior, coeffs, means, ext_coeffs
         for ccw, Fcw_list in zip(ext_coeffs, ext_Fs):
             r = r - Fcw_list[i] @ ccw[i]
         Nmr, lN = Nsolve(r)
-        rtNmrs.append(g.dot(r, Nmr))
-        ldNs.append(lN)
+        rtNmrs.append(g.pin_f64(g.dot(r, Nmr)))
+        ldNs.append(g.pin_f64(lN))
 
-    logp = -0.5 * g.sum_all(rtNmrs) - 0.5 * g.sum_all(ldNs) + logpr + ldL
+    logp = g.combine_f64(g.node(
+        lambda a, ld, pr, jac: -0.5 * a - 0.5 * ld + pr + jac,
+        [g.pin_f64(g.sum_all(rtNmrs)), g.pin_f64(g.sum_all(ldNs)), logpr, ldL],
+        description='logp = -0.5 r^T N^-1 r - 0.5 ldN + logpr + ldL [f64 combine]'))
 
     g.named(logp, 'logp')
-    g.named(g.pair(logp, c), 'staged')
+    g.combine_f64(g.named(g.pair(logp, c), 'staged'))
 
 
 @mm.graph
