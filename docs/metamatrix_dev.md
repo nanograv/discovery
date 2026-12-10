@@ -46,6 +46,7 @@ writes the math once and lets **constant folding** specialise.
 | `src/discovery/signals.py` / `deterministic.py` | Model builders; kernels via factory + utils markers. |
 | `src/discovery/likelihood.py` | Legacy likelihoods on `matrix.py` (oracle). |
 | `src/discovery/likelihood_metamath.py` | Graph-native `PulsarLikelihood` / `GlobalLikelihood` / `ArrayLikelihood`. |
+| `src/discovery/structured.py` | Separable Fourier prior for global GPs (`SeparableFourierPrior`, `diagonal_fourier_covariance`). |
 | `src/discovery/summary.py` | Model tables and kernel trees, shared by both likelihood families through `SummaryMixin`. |
 | `src/discovery/recipes/` | Importable model zoo shared by tests and the cookbook. |
 | `tests/metamatrix/` | Parity suite. |
@@ -170,7 +171,8 @@ Where matrix returned callables, metamath returns graphs (unless noted).
 | `WoodburyKernel.make_kernelsolve(y, T)` | callable wrapping graph | matrix-era call sites |
 | `WoodburyKernel.make_conditional(y)` | graph | |
 | `VectorWoodburyKernel.make_kernelproduct(ys)` | graph | multi-pulsar |
-| `VectorWoodburyKernel.make_kernelproduct_gpcomponent(ys, ...)` | graph | `ArrayLikelihood.clogL` |
+| `VectorWoodburyKernel.make_kernelproduct_gpcomponent(ys, ...)` | graph | `ArrayLikelihood.clogL`, cross form |
+| `VectorWoodburyKernel.make_residualproduct(ys, ...)` | graph | `ArrayLikelihood.clogL`, residual form |
 | `make_sample` | plain callable | PRNG exception |
 
 Sub-objects (`N.make_solve`, `P.make_inv`, ExtSignal coeff maps, reparams, means)
@@ -214,15 +216,53 @@ rebuilt on next access.
 ### 7.2 `clogL`
 
 `ArrayLikelihood.clogL` builds one `VectorWoodburyKernel` over the `commongp`
-(and `globalgp`, combined through `CompoundGP`) and takes its
-`make_kernelproduct_gpcomponent` graph. That product forms $F^\top N^{-1} F$
-per pulsar and the cross-terms with each ExtSignal, including the cross-terms
-between ExtSignals. Reparameterizations of the coefficients (`decenter=True`,
-then `transform=`) and per-GP `means` enter as leaves; their Jacobians compose.
+(and `globalgp`, combined through `CompoundGP`) and takes one of two product
+graphs from it, chosen by `clogl_form_resolved`:
+
+- **Cross** — `make_kernelproduct_gpcomponent` (graph `vectorgpcomponent`):
+  forms $F^\top N^{-1} F$ per pulsar and the cross-terms with each ExtSignal,
+  including the cross-terms between ExtSignals.
+- **Residual** — `make_residualproduct` (graph `vectorresidualcomponent`):
+  forms $r = y - Fc - \sum_e F_{\mathrm{ext},e} c_{\mathrm{ext},e}$ and applies
+  one $N$-solve per pulsar.
+
+Both go through `VectorWoodburyKernel._coefficientproduct`, which wires the
+prior, reparams, means and ExtSignal leaves; the two graphs take the same
+leaves and name the same outputs. Reparameterizations of the coefficients
+(`decenter=True`, then `transform=`) and per-GP `means` enter as leaves; their
+Jacobians compose.
+
+`clogl_form="auto"` is resolved by `metamatrix.graph_params(graph)`: the sorted
+union of `.params` over the graph's `FuncLeaf`s, recursing into `GraphLeaf`s
+and into graphs attached to a leaf callable as `.graph`. It is pure inspection;
+nothing is folded or evaluated. `ArrayLikelihood.clogl_form_resolved` applies
+it to each `psl.N.make_solve` and picks `"residual"` if any has parameters.
 
 `decenter=True` builds its whitening transform as a closure inside `clogL`,
 precomputing $F^\top N^{-1} F$ and $F^\top N^{-1} y$ under the assumption that
 each pulsar's noise and basis are constant.
+
+**Coefficient prior.** With a `commongp` and a `globalgp`,
+`CompoundGP._build_mixed_logprior` sums one prior node per GP: a diagonal
+node for a per-pulsar-diagonal $\Phi$; for a dense $\Phi$, the separable
+node if `gp.separable_prior` is set, else the dense node (solve plus
+`slogdet` of the full matrix).
+
+- `discovery.structured.SeparableFourierPrior` holds `orf_cholesky`,
+  `orf_logdet` and the `spectrum(params)` callable.
+  `SeparableFourierPrior.build(orf, spectrum)` raises
+  `numpy.linalg.LinAlgError` unless `orf` is symmetric positive definite;
+  `makeglobalgp_fourier` catches that and attaches nothing.
+- `structured.separable_contrib(c, phi, orf_cholesky, orf_logdet)` is the
+  log-density of the `(npsr, k)` coefficients under $\Gamma \otimes
+  \mathrm{diag}(\phi)$.
+- `structured.diagonal_fourier_covariance(psd)` tags a PSD that returns one
+  variance per Fourier coefficient; `makeglobalgp_fourier` attaches the
+  separable prior only for a single tagged prior with a single ORF.
+- Tests: `tests/metamatrix/test_structured_prior.py` (separable against the
+  dense log-prior, factory attachment rules, node selection, `clogL` with and
+  without the tag), `tests/metamatrix/test_residual_clogl.py` and
+  `tests/metamatrix/test_graph_params.py`.
 
 ### 7.3 `reference=`
 

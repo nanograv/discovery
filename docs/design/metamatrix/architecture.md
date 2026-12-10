@@ -151,7 +151,7 @@ Concretely:
 | `WoodburyKernel.make_kernelsolve(y, T)` | callable wrapping a graph | matrix.py contract for callsites that expect `ksolve(params)` |
 | `WoodburyKernel.make_conditional(y)` | graph (pruned to 'cond') | |
 | `VectorWoodburyKernel.make_kernelproduct(ys)` | graph | over a list of pulsars |
-| `VectorWoodburyKernel.make_kernelproduct_gpcomponent(...)` | graph | `ArrayLikelihood.clogL` |
+| `VectorWoodburyKernel.make_kernelproduct_gpcomponent(...)` | graph | `ArrayLikelihood.clogL` (cross form) |
 | `make_sample` | plain callable | PRNG threading doesn't fit the graph DSL cleanly; exception |
 
 Subgraphs compose naturally. When `WoodburyKernel.make_kernelproduct` needs

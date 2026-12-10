@@ -120,6 +120,66 @@ value = clogL({**hyperparams, **coeff_params})
 Coefficient parameters are named `{psr}_{signal}_coefficients(N)`; they appear
 in `clogL.params`.
 
+#### Choosing the algebra: `clogl_form`
+
+The metamath `ArrayLikelihood` can evaluate `clogL` in two algebraically equal
+forms, selected with `clogl_form=`:
+
+```python
+ds.config(kernels="metamath")
+
+al = ds.ArrayLikelihood(psls, commongp=commongp, clogl_form="auto")  # default
+al.clogl_form_resolved   # "cross" or "residual"
+```
+
+| Value | Behaviour |
+|---|---|
+| `"cross"` | Forms $F^\top N^{-1} F$ and $F^\top N^{-1} y$ per pulsar (plus the ExtSignal cross-terms), then a quadratic in the coefficients. |
+| `"residual"` | Forms the residual $r_i = y_i - F_i c_i - \sum_e F_{\mathrm{ext},e,i}\, c_{\mathrm{ext},e,i}$ and applies one $N_i^{-1}$ solve to it. |
+| `"auto"` | `"residual"` if any pulsar's kernel solve (`psl.N`) has free parameters, `"cross"` otherwise. |
+
+Any other value raises `ValueError` at construction. `likelihood.py` (the
+`matrix` path) has no `clogl_form` argument.
+
+With constant per-pulsar kernels the cross-form products fold at construction,
+and each evaluation works in coefficient space only. With free parameters in
+a pulsar's kernel (EFAC, EQUAD, ECORR, …) nothing folds: the cross form then
+pushes the $(n_{\rm toa} \times k)$ bases through the noise solve at every
+evaluation, where the residual form solves for one vector per pulsar.
+
+The two forms return the same value. `tests/metamatrix/test_residual_clogl.py`
+compares them to `rtol=1e-10` with a `globalgp`, `means`, one and two
+ExtSignals, a `transform`, `decenter=True` and free white noise, and checks
+the residual form against an explicit diagonal $N(\theta)$ with free
+EFAC/EQUAD.
+
+#### Separable Fourier prior for a global GP
+
+A global GP with one ORF and a diagonal Fourier spectrum has the coefficient
+covariance $\Gamma \otimes \mathrm{diag}(\phi)$ ($\Gamma$ the constant ORF
+matrix, $\phi(\theta)$ the spectrum). `makeglobalgp_fourier` records that
+structure on the GP as `gp.separable_prior`, and on the metamath path
+`ArrayLikelihood.clogL` then evaluates the coefficient prior from the Cholesky
+factor of $\Gamma$, computed once, without building or factorizing the dense
+$(n_{\rm psr} k \times n_{\rm psr} k)$ matrix. The value of `clogL` is
+unchanged, and nothing has to be switched on.
+
+The structure is recorded when all of these hold:
+
+- one prior and one ORF are passed (not lists of several);
+- the PSD is tagged as returning one independent variance per Fourier
+  coefficient. Tagged are `powerlaw`, `brokenpowerlaw`, `freespectrum`, the
+  spectra returned by `makepowerlaw_crn`, `make_powerlaw_brokencrn`,
+  `make_brokenpowerlaw_brokencrn` and `makefreespectrum_crn`, and a
+  `make_combined_crn` of two tagged spectra. `powerlaw_cutoff` is not. A
+  custom PSD opts in with
+  `discovery.structured.diagonal_fourier_covariance(psd)`;
+- the ORF matrix is symmetric positive definite.
+
+Otherwise `separable_prior` is not set and `clogL` evaluates the prior from
+the dense matrix. `clogL` is the only consumer; the marginal `logL` does not
+read `separable_prior`.
+
 ### Conditional distributions
 
 ```python
@@ -190,7 +250,7 @@ The parity tests build each recipe on both backends and compare `logL`,
 | Dual backends | Both `matrix` and `metamath` selectable; default `matrix`. Metamath is opt-in via `ds.config(kernels="metamath")`. |
 | `cglogL` | Not covered by the parity tests. It needs the optional `jaxopt` and `matfree` packages, which are not declared dependencies, and on the metamath path it does not support a `globalgp`. Do not rely on it. |
 | `globalgp` without `commongp` | `ArrayLikelihood` raises `NotImplementedError`. |
-| `reference=` | An argument of the metamath `ArrayLikelihood` only; `likelihood.py` has none. |
+| `reference=`, `clogl_form=` | Arguments of the metamath `ArrayLikelihood` only; `likelihood.py` has neither. |
 
 ## Quick reference
 
@@ -209,9 +269,11 @@ al = ds.ArrayLikelihood(
     decenter=False,
     extsignals=None,
     reference=None,                  # metamath only: float32 ref+delta
+    clogl_form="auto",               # metamath only: "auto" | "cross" | "residual"
 )
 
 al.logL / al.clogL / al.conditional
+al.clogl_form_resolved               # metamath only
 pl.summary()
 ```
 
