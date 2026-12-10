@@ -802,6 +802,10 @@ class ArrayLikelihood(summary.SummaryMixin):
         return loglike
 
     def cglogL(self, cgmaxiter=100, make_logdet='CG-MDL', detmatvecs=5, detsamples=200, clip=None):
+        raise NotImplementedError(
+            "ArrayLikelihood.cglogL is not available with metamath kernels: "
+            "they do not implement make_kernelterms.")
+
         commongp = metamath.CompoundGP(self.commongp)
 
         Ns, self.ys = zip(*[(psl.N, psl.y) for psl in self.psls])
