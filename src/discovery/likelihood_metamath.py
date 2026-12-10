@@ -128,8 +128,12 @@ class PulsarLikelihood(summary.SummaryMixin):
                 Mbases = [g.F for g in proj_cgps]
                 M = (Mbases[0] if len(Mbases) == 1
                      else jax.numpy.concatenate([jax.numpy.asarray(b) for b in Mbases], axis=1))
+                # Every kept constant GP sits inside the projection. concat
+                # only fuses vs chains in the non-projected branch; gating
+                # CompoundGP on it dropped keep_cgps[1:] and left logL equal
+                # to the model without those GPs.
                 kc = (metamath.CompoundGP(keep_cgps)
-                      if (len(keep_cgps) > 1 and concat) else keep_cgps[0])
+                      if len(keep_cgps) > 1 else keep_cgps[0])
                 csm = metamath.WoodburyProjKernel(noise, M, kc.F, kc.Phi)
             elif len(cgps) > 1 and concat:
                 cgp = metamath.CompoundGP(cgps)
