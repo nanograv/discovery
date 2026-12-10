@@ -258,6 +258,8 @@ al = ds.ArrayLikelihood(
 - With `extsignals=`, those signals are subtracted from the reference
   residual, so $\mu$ is the conditional mode given the ExtSignal and follows
   its parameters. The Jacobian does not depend on them.
+- Pulsar delays are subtracted from the reference residual, so $\mu$ follows
+  their parameters. The Jacobian does not depend on the residual.
 
 `decenter=True` builds this transport with
 `discovery.transport.decenter(psls, commongp, globalgp, extsignals)` when
@@ -332,6 +334,54 @@ violation raises `ValueError` at construction), and it is reported under
 `"softclip"` in `diagnostics()`. Because blocks are addressed by name, a
 `Transport` whose blocks share a name raises `ValueError`, with or without
 `softclip`. `ArrayTransport` refuses transports that carry a `softclip`.
+
+### Sampled white noise: `class_tracking`
+
+```python
+ref = tr.class_tracking(psl.white_noise_kernel, noisedict,
+                        toaerrs=psl.measurement_toaerrs)
+t = tr.Transport(blocks, reference_noise=ref, reference_residual=psl.y)
+```
+
+A frozen $N_0$ whitens against one white-noise point, so the transport
+degrades when EFAC, EQUAD or ECORR are sampled away from it.
+`class_tracking(kernel, params0, *, toaerrs, sigma_bin_dex=0.2,
+dense_threshold=16, validate=True, description=None)` is
+`reference_noise_frozen(kernel, params0)` whose $G_0$ and $b_0$ are replaced,
+at every evaluation, by those of a class-quantized copy of the kernel
+(`discovery.classgram`). Per backend, TOAs are binned in
+$\log_{10}\sigma^2$ with width `sigma_bin_dex`; a bin of at least
+`dense_threshold` TOAs is a class $m$ whose baked $k\times k$ Gram is rescaled
+by one precision ratio
+
+$$
+\omega_m(\theta) = \frac{\sum_{i\in m} 1/d_i(\theta)}{\sum_{i\in m} 1/d_i(\theta_0)},
+$$
+
+with $d$ the diagonal of the kernel. Every other TOA is kept exactly, and
+ECORR enters exactly per epoch. The result equals $W^\top N(\theta)^{-1} W$ at
+`params0` and under any EFAC or ECORR move, follows EQUAD to the spread of
+`toaerrs` inside a class, and is a Gram matrix for all $\theta$, so the map
+stays exact. The white-noise parameters join `Transport.params`.
+
+- `kernel` is a diagonal `NoiseMatrix` or a `NoiseMatrixSM`; anything else
+  raises `TypeError`. `PulsarLikelihood.white_noise_kernel` returns it, with
+  a fixed `makegp_ecorr(psr, noisedict)` component folded into
+  Sherman–Morrison form, and `PulsarLikelihood.measurement_toaerrs` the TOA
+  errors that `makenoise_measurement*` recorded. A variable `makegp_ecorr`
+  has sampled amplitudes and is a transport block, not white noise.
+- `params0` must pin every parameter of `kernel` (`ValueError` otherwise).
+  Use a fitted noise dictionary: the transport is best near it.
+- `validate` compares the class Gram with the kernel's own solve at
+  `params0` when the `Transport` is built.
+- `reference_noise_quadratic` and `reference_noise_standard_deviation` stay
+  at `params0`.
+- `diagnostics()` gains a `"tracking"` entry: the tracked `params`, their
+  values `params0`, and the `n_classes`, `n_dense` and `n_epoch` counts.
+- Not supported (`NotImplementedError`): `origin_extsignals`, whose baked
+  products would stay frozen; a `reference_residual` that depends on
+  parameters; and `ArrayTransport`. `decenter=True` therefore still requires
+  parameter-free per-pulsar kernels.
 
 ### Conditioning on a live kernel: `MarginalTransport`
 
