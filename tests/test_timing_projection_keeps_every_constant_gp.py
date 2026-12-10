@@ -45,7 +45,8 @@ def _dense_projected_logl(y, nd, gps, timing):
     gram = m.T @ ci @ m
     a = ci - ci @ m @ np.linalg.solve(gram, m.T @ ci)
     y = np.asarray(y, dtype=float)
-    return -0.5 * y @ a @ y - 0.5 * (np.linalg.slogdet(c)[1] + np.linalg.slogdet(gram)[1])
+    return -0.5 * y @ a @ y - 0.5 * (np.linalg.slogdet(c)[1] + np.linalg.slogdet(gram)[1]
+                                     + len(y) * np.log(2 * np.pi))
 
 
 @pytest.mark.unit

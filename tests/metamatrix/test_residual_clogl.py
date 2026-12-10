@@ -110,8 +110,8 @@ def test_varying_noise_against_diagonal_oracle(psrs):
 
         c = p0[next(par for par in clogL.params if par.startswith(f"{psr.name}_rednoise"))]
         r = psr.residuals - np.asarray(model.vsm.Fs[i]) @ c
-        expected += -0.5 * np.sum(r**2 / N) - 0.5 * np.sum(np.log(N))
-        expected += -0.5 * np.sum(c**2 / phi[i]) - 0.5 * np.sum(np.log(phi[i]))
+        expected += -0.5 * np.sum(r**2 / N) - 0.5 * np.sum(np.log(2 * np.pi * N))
+        expected += -0.5 * np.sum(c**2 / phi[i]) - 0.5 * np.sum(np.log(2 * np.pi * phi[i]))
 
     np.testing.assert_allclose(clogL(p0), expected, rtol=1e-9)
 

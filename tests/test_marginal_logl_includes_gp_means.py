@@ -1,7 +1,7 @@
 """Metamath marginal logL must include a GP prior mean.
 
 One tiny model for each likelihood class. The oracle is the dense Gaussian
-log N(y; F a0, C) with the 2π term omitted, matching discovery's normalization.
+log N(y; F a0, C), including the -n/2 log(2π) normalization.
 """
 
 import importlib.util
@@ -68,7 +68,7 @@ def _fill(names, mean_amp):
 
 
 def _dense(y, ndiag, F, phi, a0):
-    """log N(y; F a0, diag(N) + F Phi F^T), no 2π term. phi is diagonal or full."""
+    """log N(y; F a0, diag(N) + F Phi F^T). phi is diagonal or full."""
     y = np.asarray(y, dtype=np.float64)
     F = np.asarray(F, dtype=np.float64)
     phi = np.asarray(phi, dtype=np.float64)
@@ -79,7 +79,7 @@ def _dense(y, ndiag, F, phi, a0):
         cov = np.diag(np.asarray(ndiag, dtype=np.float64)) + F @ phi @ F.T
     resid = y - F @ a0
     _sign, logdet = slogdet(cov)
-    return float(-0.5 * resid @ solve(cov, resid) - 0.5 * logdet)
+    return float(-0.5 * resid @ solve(cov, resid) - 0.5 * logdet - 0.5 * len(y) * np.log(2 * np.pi))
 
 
 def _assert_mean_logl(loglike, mean_params, with_mean, at_zero):
