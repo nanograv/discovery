@@ -80,3 +80,47 @@ def test_matrix_backend_project_changes_likelihood(psr):
     off = _logL(psr, kernels="matrix", variable=False, project=False)
     on = _logL(psr, kernels="matrix", variable=False, project=True)
     _assert_projection_shifts_logL(off, on, m_tm=psr.Mmat.shape[1])
+
+
+def _matrix_likelihood(psr, *, project, white):
+    rng = np.random.default_rng(7)
+    kept = ds.ConstantGP(
+        ds.NoiseMatrix1D_novar(np.ones(2)),
+        rng.standard_normal((len(psr.residuals), 2)),
+    )
+    timing = ds.makegp_timing(psr, svd=True, variable=False, project=project)
+    return ds.PulsarLikelihood([psr.residuals, white, kept, timing])
+
+
+def test_matrix_free_efac_projection_raises(psr):
+    """A free EFAC is a variable kernel; projection must refuse it before solve."""
+    ds.config(kernels="matrix")
+    n = len(psr.residuals)
+
+    def getN(params):
+        return params["efac"] ** 2 * np.full(n, 1e-12)
+
+    getN.params = ["efac"]
+    white = ds.NoiseMatrix1D_var(getN)
+    with pytest.raises(NotImplementedError):
+        _matrix_likelihood(psr, project=True, white=white)
+
+
+def test_common_basis_gap_is_prior_volume(psr):
+    """make_kernelterms feeds GlobalLikelihood; the gap is only the prior volume."""
+    ds.config(kernels="matrix")
+    n = len(psr.residuals)
+    white = ds.NoiseMatrix1D_novar(np.full(n, 1e-12))
+    T = np.random.default_rng(3).standard_normal((n, 3))
+    off = _matrix_likelihood(psr, project=False, white=white)
+    on = _matrix_likelihood(psr, project=True, white=white)
+
+    with pytest.raises(NotImplementedError, match="likelihood-only"):
+        on.sample
+
+    a0, b0, c0 = off.N.make_kernelterms(off.y, T)({})
+    a1, b1, c1 = on.N.make_kernelterms(on.y, T)({})
+    const = 0.5 * psr.Mmat.shape[1] * np.log(SIGMA2)
+    np.testing.assert_allclose(a1, a0 + const, rtol=1e-6, atol=1e-4)
+    np.testing.assert_allclose(b1, b0, rtol=1e-6, atol=1e-8)
+    np.testing.assert_allclose(c1, c0, rtol=1e-6, atol=1e-8)

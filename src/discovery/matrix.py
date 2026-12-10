@@ -760,7 +760,10 @@ class WoodburyProjKernel(ConstantKernel):
     """
 
     def __init__(self, N, M, F, P):
-        if callable(M) or callable(F) or not hasattr(N, "solve_2d") or not hasattr(P, "inv"):
+        # NoiseMatrix1D_var also has solve_2d, but its signature is (params, F).
+        # Refuse anything that is not a constant kernel before calling solve.
+        constant = isinstance(N, ConstantKernel) and isinstance(P, ConstantKernel)
+        if callable(M) or callable(F) or not constant:
             raise NotImplementedError(
                 "matrix timing projection requires constant noise, a constant kept "
                 "GP, and constant design matrices. Variable pieces stay outside "
@@ -827,6 +830,32 @@ class WoodburyProjKernel(ConstantKernel):
 
         kernelproduct.params = []
         return kernelproduct
+
+    def make_kernelterms(self, y, T):
+        """(logL piece, Tᵀ Σ⁻¹ y, Tᵀ Σ⁻¹ T) for a common basis ``T``.
+
+        ``GlobalLikelihood`` sums the first term and Woodburys the other two
+        against the common prior. The projected solves already include the
+        kept GP, so this is the same operator as ``solve_1d`` / ``solve_2d``.
+        """
+        Sy, ld = self.solve_1d(y)
+        ST, _ = self.solve_2d(T)
+        a = jnparray(-0.5 * (y @ Sy) - 0.5 * ld)
+        b = jnparray(T.T @ Sy)
+        c = jnparray(T.T @ ST)
+
+        def kernelterms(params={}):
+            return a, b, c
+        kernelterms.params = []
+        return kernelterms
+
+    def make_sample(self):
+        # Sampling y under a flat (improper) timing prior is ill-defined; the
+        # projection only enters the likelihood. Same contract as
+        # metamath.WoodburyProjKernel.make_sample.
+        raise NotImplementedError(
+            "WoodburyProjKernel.make_sample: timing projection is likelihood-only; "
+            "use a proper-prior WoodburyKernel to draw samples.")
 
     def make_solve_1d(self):
         M, F = jnparray(self.M), jnparray(self.F)
