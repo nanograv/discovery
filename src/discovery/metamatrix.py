@@ -341,7 +341,14 @@ def build_callable_from_graph(graph: Graph, working=None):
         # Leaves enter raw; precision is applied per-edge when each value is read
         # by a consuming node (see the cast in the node loop below).
 
-        # Get arguments
+        # Bind positionally. ArgLeafs are never pruned, so this list is the
+        # graph's original argument order; zip would silently shift it if an
+        # unused argument had been dropped, or drop a surplus value.
+        if len(args) != len(arg_leaves):
+            names = ", ".join(arg_leaves)
+            raise ValueError(
+                f"Expected {len(arg_leaves)} positional arguments ({names}), got {len(args)}"
+            )
         for arg, val in zip(arg_leaves, args):
             env[arg] = val
 
@@ -395,6 +402,9 @@ def prune_graph(graph: Graph,
     the output.
 
     - Keeps all required ConstLeaf / FuncLeaf / Node entries.
+    - Keeps every ArgLeaf, used or not. Dropping an unused argument would
+      shift the positions of the ones that remain: callers and Apply both
+      bind positionally, in declaration order.
     - Preserves original topological order for the kept nodes.
     """
     output_name = next(reversed(graph.keys())) if output is None else output
@@ -414,11 +424,12 @@ def prune_graph(graph: Graph,
                     q.append(inp)
 
     # Rebuild an OrderedDict with only required nodes,
-    # preserving original order
+    # preserving original order. Unused ArgLeafs stay so positional
+    # arguments do not shift; they are leaves and add no runtime work.
     pruned = OrderedDict(
         (name, node)
         for name, node in graph.items()
-        if name in required
+        if name in required or isinstance(node, ArgLeaf)
     )
 
     return pruned
