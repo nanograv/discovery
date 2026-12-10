@@ -36,7 +36,7 @@ Column meanings:
 | `CompoundDelay` | `makedelay`/`makedelay_binary` | ✅ | **`delay` (added)** | ✅ closed |
 | `WoodburyKernel`, `CompoundGP`, `VectorCompoundGP`, `VectorWoodburyKernel_varP` | likelihood layer | ✅ | all model builders | ✅ |
 | `CompoundGlobalGP` | globalgp-as-list (HD+monopole) | ✅ (Phase 4b) | **`global_compound`** | ✅ closed (Phase 4b) |
-| `ExtSignal` (CW) | `makecw_extsignal` | ✅ (marker in `utils`) | `extsignal_cw` | ✅ |
+| `ExtSignal` (CW) | `makecw_extsignal` | ✅ (marker in `utils`) | `extsignal_cw`; `decenter_extsignal_cw`, `decenter_extsignal_cw_global_hd` (`clogL` at equal coefficients, see below) | ✅ |
 
 PSD/ORF helpers (`powerlaw`, `freespectrum`, `brokenpowerlaw`,
 `make_combined_crn`, `makepowerlaw_crn`, `hd_orf`, …) are prior functions, not
@@ -76,9 +76,41 @@ kernel constructors — they ride on the GP builders above.
 During the audit the notebook's model (5 pulsars, `n_cw=60`, CW + HD global GP
 + decentered common red noise) was built under both kernel modes via
 `ds.config(kernels=...)` and its `clogL`/`logL` compared at the notebook's
-fixed test point. The recorded values are in
-`dev_architecture/metamatrix/phase3_coverage.md`; they have not been
-re-measured since. The notebook's NUTS sampling cells were not run.
+fixed test point. The values recorded then:
+
+```
+clogL  matrix=840535.522183  metamath=840535.522183  diff=5.8e-10
+logL   matrix=840636.442313  metamath=840636.442313  diff=5.8e-10
+```
+
+They have not been re-measured since. The `clogL` figure predates the
+transport and was taken at equal whitened `xi`, which the two paths no longer
+share (next section). The notebook's NUTS sampling cells were not run.
+
+## Decentering with an ExtSignal: parity at equal coefficients
+
+With `decenter=True` and `extsignals=[...]` the two paths use different
+whitened coordinates: the `likelihood.py` closure whitens about
+`A⁻¹FᵀN⁻¹y`, the metamath transport about `A⁻¹FᵀN⁻¹(y − F_ext c_ext)`, the
+conditional mode given the ExtSignal. Both are exact charts of the same
+density over the coefficients `c`, so `logL` agrees, but `clogL` at the same
+whitened `xi` does not. `test_array.py::test_clogL_decenter_extsignal_equal_coefficients`
+therefore compares `clogL` where both paths reach the same `c`, on the recipes
+`decenter_extsignal_cw` and `decenter_extsignal_cw_global_hd`; the
+`mh_patched` route keeps the closure's origin and is compared at equal `xi`.
+Whitened samples from one path cannot be replayed on the other; `c` and the
+hyperparameters can.
+
+## Outside the parity suite
+
+- **`cglogL`.** Not compared. On the metamath path it raises
+  `NotImplementedError`.
+- **Performance.** The suite checks values, not speed.
+- **GPU and float32.** `tests/metamatrix/conftest.py` enables x64; the
+  comparisons are not run on GPU. Single precision has its own tests under
+  `tests/single_precision/`.
+- **Samplers.** The numpyro samplers call `logL`/`clogL`, which are compared;
+  no end-to-end sampling run is compared between the two paths.
 
 ## Result
 

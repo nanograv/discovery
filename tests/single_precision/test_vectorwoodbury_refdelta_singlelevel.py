@@ -11,8 +11,8 @@ It is the batched twin of the scalar ``woodbury_refdelta``:
     sum_i(ytNmy - FtNmy.mu) cancellation of ~1e6 numbers across many pulsars);
   * keeps the batched GP-block Cholesky in float32 (the speed win).
 
-See research_note_on_split_with_reference.md sec. 2-3, docs/adr/0001,0003, and
-dev_architecture/single_precision/piece2_fused_refdelta_plan.md.
+See docs/design/single_precision/research_refdelta.md sec. 2-3 and
+ADRs 0001, 0003 in docs/design/single_precision/adr/.
 """
 import contextlib
 
@@ -104,9 +104,9 @@ class TestFloat32:
         worse than the direct path. NOTE: on this benign synthetic problem the
         *direct* path already inherits the Half-A f64 combine and a well-conditioned
         mu, so its error is ~1e-6 and there is little left for Half-B to remove. The
-        decisive ~380x gain is a large-array / realistic-Phi phenomenon, measured in
-        dev_architecture/single_precision/harness_refdelta_table.py (and re-checked
-        in the rung-3 real-model test), not on synthetic matrices."""
+        decisive ~380x gain is a large-array / realistic-Phi phenomenon, measured
+        offline on real arrays (and re-checked in the rung-3 real-model test), not
+        on synthetic matrices."""
         gw, gr = _graphs_varPhi(model)
         p = {"da": 0.3}
         tw, tr = float(mm.func(gw)(params=p)), float(mm.func(gr)(params=p))

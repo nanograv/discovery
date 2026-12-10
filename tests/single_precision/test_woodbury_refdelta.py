@@ -1,6 +1,6 @@
 """Test rung for the single-level reference+delta graph ``mh.woodbury_refdelta``
-(Piece 2 'Half B'; see research_note_on_split_with_reference.md sec. 2-3 and
-docs/adr/0001,0003).
+(Piece 2 'Half B'; see docs/design/single_precision/research_refdelta.md
+sec. 2-3 and ADRs 0001, 0003 in docs/design/single_precision/adr/).
 
 The marginal logL is written as logL(theta) = logL_ref + Delta logL, with logL_ref
 frozen in float64 at a reference covariance Phi_ref and only the small O(1)

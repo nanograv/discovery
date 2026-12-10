@@ -321,6 +321,44 @@ def test_globalgp_curn_block_matches_the_reshaped_diagonal(psrs, metamath_backen
     assert block.conditioner_kind == "curn_inverse_marginal"
 
 
+def test_decenter_separable_conditioner_skips_the_dense_prior(psrs, metamath_backend):
+    def untagged(f, df, log10_A, gamma):
+        return ds.powerlaw(f, df, log10_A, gamma)
+
+    calls = []
+
+    def model(prior):
+        gg = ds.makeglobalgp_fourier(psrs, prior, ds.hd_orf, components=5,
+                                     T=ds.getspan(psrs), name="gw")
+        getN = gg.Phi.getN
+
+        def counted(params):
+            calls.append(prior)
+            return getN(params)
+        counted.params, counted.type = getN.params, getN.type
+        gg.Phi.getN = counted
+        return ds.ArrayLikelihood(
+            [ds.PulsarLikelihood([psr.residuals,
+                                  ds.makenoise_measurement(psr, psr.noisedict),
+                                  ds.makegp_timing(psr, svd=True)])
+             for psr in psrs],
+            commongp=_commongp(psrs), globalgp=gg, decenter=True)
+
+    separable, dense = model(ds.powerlaw).clogL, model(untagged).clogL
+    assert separable.params == dense.params
+
+    rng = np.random.default_rng(0)
+    p0 = ds.sample_uniform([par for par in dense.params if not par.endswith(")")])
+    for par in dense.params:
+        if par.endswith(")"):
+            p0[par] = rng.normal(size=int(par[par.index("(") + 1:-1]))
+
+    got, ref = separable(p0), dense(p0)
+    np.testing.assert_allclose(got[0], ref[0], rtol=1e-10)
+    np.testing.assert_allclose(got[1], ref[1], rtol=1e-10)
+    assert untagged in calls and ds.powerlaw not in calls
+
+
 # ==========================================================================
 # 6. Validation errors (each asserts the message content)
 # ==========================================================================

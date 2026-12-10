@@ -15,8 +15,7 @@ must reproduce, in float64, the trusted direct ``vectorwoodburyjointsolve``
 projected output (any Phi, any Phi_ref -- the decomposition is exact). The inner
 merged logdet sum_i logdet(I + Phi_in,i G_in,i) is cross-checked against numpy.
 
-See research_note_nested_increment.md (sec. 2-4) and
-dev_architecture/single_precision/piece2_fused_refdelta_plan.md (rung 1).
+See docs/design/single_precision/research_nested.md (sec. 2-4).
 """
 import jax
 jax.config.update("jax_enable_x64", True)
