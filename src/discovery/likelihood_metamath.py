@@ -23,6 +23,7 @@ from . import metamatrix
 from . import metamath
 from . import utils as kh
 from . import summary
+from . import classgram
 from . import transport as tr
 
 # Kernel
@@ -183,6 +184,19 @@ class PulsarLikelihood(summary.SummaryMixin):
         global ('gw') one."""
         return [gp for gp in self.signals if isinstance(gp, kh.VariableGP)
                 and getattr(gp, 'gpname', None) != 'gw']
+
+    @property
+    def white_noise_kernel(self):
+        """The measurement-noise kernel, with a fixed ECORR GP folded into
+        Sherman-Morrison form (see `classgram.white_noise_kernel`). `N` is
+        the full kernel, which also carries the marginalized GPs."""
+        return classgram.white_noise_kernel(self)
+
+    @property
+    def measurement_toaerrs(self):
+        """The TOA uncertainties behind the measurement-noise kernel, as
+        recorded by `makenoise_measurement*`."""
+        return self.white_noise_kernel.measurement['toaerrs']
 
     @functools.cached_property
     def sample_conditional(self):
