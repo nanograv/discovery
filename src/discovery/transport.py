@@ -546,6 +546,80 @@ class Transport(_Reparam):
         return out
 
 
+class MarginalTransport(Transport):
+    """Live-kernel transport of one block  xi -> (q, ldJ).
+
+    As `Transport`, with the frozen N0 replaced by the covariance C(params)
+    of `kernel`, a metamath Woodbury stack such as `PulsarLikelihood.N`:
+
+        A(params) = W^T C^-1 W + diag(p(params)),   mu = A^-1 W^T C^-1 y.
+
+    The GPs folded into `kernel` are thereby marginalized, and only the
+    block's coefficients are transported. `y` is a fixed residual.
+    """
+    _schema = "discovery-marginal-transport-v1"
+
+    def __init__(self, kernel, y, block, *, origin="conditional_mode"):
+        _kernels.require_metamath("MarginalTransport")
+
+        if origin not in ORIGINS:
+            raise ValueError(f"MarginalTransport: origin must be one of "
+                             f"{list(ORIGINS)}; got {origin!r}")
+        if not hasattr(kernel, "make_kernelsolve"):
+            raise TypeError(
+                f"MarginalTransport: expected a metamath Woodbury kernel "
+                f"exposing make_kernelsolve, got {type(kernel).__name__}")
+        y = np.asarray(y, dtype=np.float64)
+        if y.shape != block.F.shape[:1]:
+            raise ValueError(f"y has shape {y.shape}; expected "
+                             f"{block.F.shape[:1]}")
+
+        self.origin, self.blocks, self.index = origin, [block], dict(block.index)
+        self.dimension = block.F.shape[1]
+        self._W = _as_bake(block.F)
+        self._kernel = kernel
+        self._reference_description = "live_kernel"
+        self._extsignals, self._softclip = [], []
+
+        # params -> (W^T C^-1 y, W^T C^-1 W), and the live C^-1
+        self._kernelsolve = kernel.make_kernelsolve(
+            _as_bake(y), self._W, working=kh.bake_dtype())
+        self._solve = metamatrix.func(kernel.make_solve, working=kh.bake_dtype())
+        self.params = sorted({*self._kernelsolve.params,
+                              *block.conditioner_precision.params})
+
+    def _system(self, params):
+        b, G = self._kernelsolve(params)
+        pinv = self._precision(params)
+        i1, i2 = kh.jnp.diag_indices(self.dimension)
+        return kh.jsp.linalg.cho_factor(G.at[i1, i2].add(pinv), lower=True), pinv, b
+
+    def _factor(self, params):
+        return self._system(params)[:2]
+
+    def apply(self, params, xi):
+        cf, _, b = self._system(params)
+        q = kh.jsp.linalg.solve_triangular(cf[0], xi, trans=1, lower=cf[1])
+        ldJ = -kh.jnp.sum(kh.jnp.log(kh.jnp.diag(cf[0])))
+        if self.origin == "conditional_mode":
+            q = q + kh.jsp.linalg.cho_solve(cf, b)
+        return q, ldJ
+
+    def live_kernel_quadratic(self, params, vector):
+        """vector^T C(params)^-1 vector under the live kernel."""
+        vector = _as_bake(vector)
+        return float(vector @ self._solve(vector, params=params)[0])
+
+    def live_kernel_standard_deviation(self, params):
+        """sqrt(diag(C(params))), per TOA."""
+        return np.sqrt(_kernel_diagonal(self._kernel, params))
+
+
+def marginal_transport(kernel, y, block, *, origin="conditional_mode"):
+    """Build a `MarginalTransport`."""
+    return MarginalTransport(kernel, y, block, origin=origin)
+
+
 def _array_conditioner(transports):
     """Conditioner precision of all pulsars, `params -> (npsr, k)`.
 
