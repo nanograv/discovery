@@ -541,7 +541,13 @@ class GlobalLikelihood(summary.SummaryMixin):
 
 class ArrayLikelihood(summary.SummaryMixin):
     def __init__(self, psls, *, commongp=None, globalgp=None, transform=None,
-                 decenter=False, extsignals=None, reference=None):
+                 decenter=False, extsignals=None, reference=None, clogl_form="auto"):
+        if clogl_form not in ("auto", "cross", "residual"):
+            raise ValueError(f"unknown clogl_form {clogl_form!r}")
+        # clogL algebra: "cross" forms F^T N^-1 F per pulsar, "residual" solves
+        # for the residual y - F c instead; "auto" resolves to "residual" iff a
+        # per-pulsar noise solve has free parameters (see clogl_form_resolved).
+        self.clogl_form = clogl_form
         self.psls = psls
         self.commongp = commongp
         self.globalgp = globalgp
@@ -586,6 +592,16 @@ class ArrayLikelihood(summary.SummaryMixin):
             getN = Phi.N
         arr = getN(self.reference) if callable(getN) else getN
         return metamath.NoiseMatrix(kh.jnp.asarray(arr))
+
+    @property
+    def clogl_form_resolved(self):
+        """The clogL form in use: "cross" or "residual"."""
+        if self.clogl_form != "auto":
+            return self.clogl_form
+
+        # with constant noise the cross form's F^T N^-1 F folds at trace time
+        varying = any(metamatrix.graph_params(psl.N.make_solve) for psl in self.psls)
+        return "residual" if varying else "cross"
 
     @functools.cached_property
     def conditional(self):
@@ -704,7 +720,10 @@ class ArrayLikelihood(summary.SummaryMixin):
             reparams.extend(self.transform if isinstance(self.transform, (list, tuple))
                             else [self.transform])
 
-        loglike = self.vsm.make_kernelproduct_gpcomponent(
+        make_product = (self.vsm.make_residualproduct
+                        if self.clogl_form_resolved == "residual"
+                        else self.vsm.make_kernelproduct_gpcomponent)
+        loglike = make_product(
             self.ys, transform=reparams, extsignals=self.extsignals)
 
         # metamath.VectorWoodburyKernel returns a graph; matrix.py still
