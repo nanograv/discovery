@@ -612,11 +612,13 @@ class ArrayLikelihood(summary.SummaryMixin):
         inverse) is frozen (ADR 0001), so a non-sampled sub-component
         self-cancels (Delta = 0). theta_ref is consumed entirely here; only the
         frozen leaf reaches the kernels/graphs (hard guardrail).
+
+        A list of common GPs concatenates its priors into a metamath graph, so
+        Phi.N is that graph rather than a callable or an array. Materialize it
+        (constant, or a function of params) before freezing the float64 value.
         """
-        getN = getattr(Phi, 'getN', None)
-        if getN is None:
-            getN = Phi.N
-        arr = getN(self.reference) if callable(getN) else getN
+        const, fn = metamath._materialize(Phi.N)
+        arr = const if fn is None else fn(params=self.reference)
         return metamath.NoiseMatrix(kh.jnp.asarray(arr))
 
     @property
