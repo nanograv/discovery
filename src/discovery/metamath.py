@@ -28,6 +28,8 @@ from .utils import (
     vsmdp_ind,
     smwhiten_ind_correct,
     vsmwhiten_ind_correct,
+    smwhiten_T_ind_correct,
+    vsmwhiten_T_ind_correct,
 )
 
 
@@ -99,7 +101,7 @@ def woodbury(g, y, Nsolve, F, Pinv):
 
 
 @mm.graph
-def woodbury_proj(g, y, Nwhiten, M, F, Pinv):
+def woodbury_proj(g, y, Nwhiten, M, F, Pinv, Nwhiten_T):
     """Marginal logL with the timing model M handled by *projection* instead of
     a huge-variance prior (the float32-safe path; see
     docs/design/single_precision/adr/0004-timing-model-projection.md).
@@ -112,12 +114,16 @@ def woodbury_proj(g, y, Nwhiten, M, F, Pinv):
     that overflows float32.
 
     Inputs
-      y       : residuals (free leaf, applied later).
-      Nwhiten : `N.make_whiten` GraphLeaf, applies W = K^{-1/2} -> (W x, logdet K).
-      M       : timing-model design matrix (n_toa, m_tm) -- projected OUT.
-      F       : Fourier GP basis (n_toa, k)             -- kept.
-      Pinv    : GP prior inverse leaf -> (Phi^-1, logdet Phi) (GP block only,
-                NO timing block).
+      y         : residuals (free leaf, applied later).
+      Nwhiten   : `N.make_whiten` GraphLeaf. Applies a whitener W with
+                  W^T W = K^{-1} -> (W x, logdet K). Symmetric only for
+                  diagonal noise.
+      M         : timing-model design matrix (n_toa, m_tm) -- projected OUT.
+      F         : Fourier GP basis (n_toa, k)             -- kept.
+      Pinv      : GP prior inverse leaf -> (Phi^-1, logdet Phi) (GP block only,
+                  NO timing block).
+      Nwhiten_T : `N.make_whiten_T` GraphLeaf, applies W^T. Equals Nwhiten
+                  when W is symmetric (diagonal noise).
 
     Whiten FIRST (ADR 0004, decision 3): forming M^T K^-1 M by un-whitened sums
     re-introduces large-minus-large cancellation in the low-frequency Fourier
@@ -155,13 +161,14 @@ def woodbury_proj(g, y, Nwhiten, M, F, Pinv):
     ld = g.node(lambda a, b, c, d: a + b + c + d, [lN, ldA, lP, lS],
                 description='logdetK + logdet(MtKmM) + lP + lS')
 
-    # TOA-space output (for make_solve / the fused array path): apply the
-    # timing-projected inverse operator A = W (P_perp - P_perp B (Pinv+B^T B)^-1 B^T P_perp) W
-    # to the input. r_perp = P_perp(Wy), B_perp = P_perp(WF); the kept-GP Woodbury
-    # correction is `B_perp @ mu`, and the trailing whitening W maps back to TOA
-    # space. Applied to the outer commongp/globalgp bases by the fused kernel,
-    # this propagates the timing projection through the whole array for free.
-    solve_w, _ = Nwhiten(r_perp - B_perp @ mu).split()
+    # TOA-space output (for make_solve / the fused array path): the projected
+    # precision is A = W^T (Q - Q B (Pinv + B^T B)^-1 B^T Q) W, with
+    # W^T W = K^{-1}. W is symmetric only for diagonal noise; Sherman-Morrison
+    # ECORR is not, when N varies inside an epoch, so the trailing map is W^T.
+    # r_perp = Q(Wy), B_perp = Q(WF); the kept-GP correction is B_perp @ mu.
+    # Applied to the outer commongp/globalgp bases by the fused kernel, this
+    # propagates the timing projection through the whole array for free.
+    solve_w, _ = Nwhiten_T(r_perp - B_perp @ mu).split()
     solve = g.pair(solve_w, ld, name='solve')
 
     logp = g.combine_logp_f64(ytNmy, g.dot(FtNmy, mu), [lN, ldA, lP, lS])
@@ -1004,11 +1011,12 @@ def smsolve(g, y, N, Uind, P):
 
 
 def _sm_whiten_apply(y, Np, Uind, P):
-    """Apply the whitening W = K^{-1/2} to y for K = diag(N) + F P F^T.
+    """Apply the whitener W (W^T W = K^{-1}) to y for K = diag(N) + F P F^T.
 
     Same exposure-indexed Sherman-Morrison structure and ndim dispatch as
-    ``_sm_apply``, but returns W y (not K^-1 y). Used by the timing-model
-    projection; see adr/0004-timing-model-projection.md.
+    ``_sm_apply``, but returns W y (not K^-1 y). W is not symmetric when the
+    N_i differ inside an epoch; the transpose is ``_sm_whiten_T_apply``.
+    Used by the timing-model projection; see adr/0004-timing-model-projection.md.
     """
     if y.ndim == 1:
         yp = jnp.pad(y, ((1, 0),), constant_values=0.0)
@@ -1020,12 +1028,13 @@ def _sm_whiten_apply(y, Np, Uind, P):
 
 @mm.graph
 def smwhiten(g, y, N, Uind, P):
-    """Whitening `W y` with `W = K^{-1/2}`, `K = diag(N) + F P F^T` (ECORR).
+    """Whitening `W y` for `K = diag(N) + F P F^T` (ECORR).
 
-    Parallel to ``smsolve`` but applies the inverse *square root* instead of the
-    inverse. Same fold structure (``logN``, ``Np``, ``log1pt`` bake when N / P are
-    pinned). Returns (Wy, logdet K). For diagonal-only noise this reduces to
-    ``y / sqrt(N)`` with ``logdet = sum(log N)`` (no epochs).
+    W satisfies W^T W = K^{-1} (and W K W^T = I). It is the symmetric square
+    root only when the N_i match inside each epoch; otherwise use ``smwhiten_T``
+    to apply W^T. Parallel to ``smsolve`` but applies the whitener instead of
+    the inverse. Same fold structure (``logN``, ``Np``, ``log1pt`` bake when
+    N / P are pinned). Returns (Wy, logdet K).
     """
     logN = g.node(lambda N_: jnp.sum(jnp.log(N_)),
                   [N], description='sum(log N)')
@@ -1036,7 +1045,38 @@ def smwhiten(g, y, N, Uind, P):
                     description='sum log1p(P · F^T diag(1/N) F)')
     logdet = logN + log1pt
 
-    Wy = g.node(_sm_whiten_apply, [y, Np, Uind, P], description='K^{-1/2} y')
+    Wy = g.node(_sm_whiten_apply, [y, Np, Uind, P], description='W y')
+    result = g.pair(Wy, logdet)
+
+
+def _sm_whiten_T_apply(y, Np, Uind, P):
+    """Apply W^T to y. Same ndim dispatch and sentinel padding as ``_sm_whiten_apply``."""
+    if y.ndim == 1:
+        yp = jnp.pad(y, ((1, 0),), constant_values=0.0)
+        return smwhiten_T_ind_correct(yp, Np, Uind, P)
+    else:
+        Tp = jnp.pad(y.T, ((0, 0), (1, 0)), constant_values=0.0)
+        return vsmwhiten_T_ind_correct(Tp, Np, Uind, P).T
+
+
+@mm.graph
+def smwhiten_T(g, y, N, Uind, P):
+    """Transpose whitening `W^T y` for `K = diag(N) + F P F^T` (ECORR).
+
+    Same alpha, logdet, and fold structure as ``smwhiten``. The rank-1 term is
+    (1/N_i) alpha_k P_k sum_{j in k} x_j/sqrt(N_j), which equals W x only when
+    N is constant inside the epoch. Returns (W^T y, logdet K).
+    """
+    logN = g.node(lambda N_: jnp.sum(jnp.log(N_)),
+                  [N], description='sum(log N)')
+    Np = g.node(lambda N_: jnp.pad(N_, ((1, 0),), constant_values=jnp.inf),
+                [N], description='pad(N) with +inf at idx 0')
+    log1pt = g.node(lambda Np_, P_, U_: jnp.sum(vsmdp_ind(Np_, P_, U_)),
+                    [Np, P, Uind],
+                    description='sum log1p(P · F^T diag(1/N) F)')
+    logdet = logN + log1pt
+
+    Wy = g.node(_sm_whiten_T_apply, [y, Np, Uind, P], description='W^T y')
     result = g.pair(Wy, logdet)
 
 
@@ -1083,8 +1123,14 @@ class NoiseMatrixSM(Kernel):
 
     @property
     def make_whiten(self):
-        # K^{-1/2} applicator for the timing-model projection (ADR 0004).
+        # Whitener W with W^T W = K^{-1} (ADR 0004). Not symmetric when N
+        # varies inside an epoch; the solve path uses make_whiten_T.
         return smwhiten(None, self.N, self.Uind, self.P)
+
+    @property
+    def make_whiten_T(self):
+        # W^T applicator. Required by WoodburyProjKernel.make_solve.
+        return smwhiten_T(None, self.N, self.Uind, self.P)
 
     @property
     def make_inv(self):
@@ -1150,6 +1196,11 @@ class NoiseMatrix(Kernel):
     @property
     def make_whiten(self):
         # diag(N)^{-1/2} applicator for the timing-model projection (ADR 0004).
+        return dwhiten(None, self.N)
+
+    @property
+    def make_whiten_T(self):
+        # Diagonal W is symmetric, so W^T = W.
         return dwhiten(None, self.N)
 
     @property
@@ -1247,7 +1298,7 @@ class WoodburyProjKernel(Kernel):
     applies it to the outer commongp/globalgp bases the projection propagates
     through the whole likelihood — no 1e40 block is ever formed.
 
-      N : base white-noise kernel (must expose `make_whiten`).
+      N : base white-noise kernel (must expose `make_whiten` and `make_whiten_T`).
       M : timing design matrix (n_toa, m_tm) — projected OUT.
       F : kept GP basis (e.g. ECORR exposure) and P its prior kernel.
     """
@@ -1257,11 +1308,13 @@ class WoodburyProjKernel(Kernel):
     @property
     def make_solve(self):
         return mm.prune_graph(
-            woodbury_proj(None, self.N.make_whiten, self.M, self.F, self.P.make_inv),
+            woodbury_proj(None, self.N.make_whiten, self.M, self.F, self.P.make_inv,
+                          self.N.make_whiten_T),
             output='solve')
 
     def make_kernelproduct(self, y):
-        return woodbury_proj(y, self.N.make_whiten, self.M, self.F, self.P.make_inv)
+        return woodbury_proj(y, self.N.make_whiten, self.M, self.F, self.P.make_inv,
+                             self.N.make_whiten_T)
 
     def make_sample(self):
         # Sampling y under a flat (improper) timing prior is ill-defined; the
