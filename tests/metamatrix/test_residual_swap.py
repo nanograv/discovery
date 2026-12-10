@@ -33,6 +33,18 @@ def _global(psrs, residuals=None):
                                          components=5, T=T, name="gw"))
 
 
+def _array(psrs, residuals=None):
+    residuals = [None] * len(psrs) if residuals is None else residuals
+    T = ds.getspan(psrs)
+    return ds.ArrayLikelihood(
+        [ds.PulsarLikelihood([psr.residuals if r is None else r,
+                              ds.makenoise_measurement(psr, psr.noisedict),
+                              ds.makegp_timing(psr, svd=True)])
+         for psr, r in zip(psrs, residuals)],
+        commongp=ds.makecommongp_fourier(psrs, ds.powerlaw, components=10, T=T,
+                                         name="rednoise"))
+
+
 # frontends touched before the swap: none, the one the old code dropped, the rest
 @pytest.mark.parametrize("touched", [(), ("logL",), ("clogL", "conditional")])
 def test_pulsar(psr, metamath, touched):
@@ -56,6 +68,21 @@ def test_global(psrs, metamath):
 
     model = _global(psrs)
     model.logL, model.conditional
+    model.residuals = new
+
+    assert_close(model.logL(p0), ref.logL(p0), kind="logL")
+    assert_close(model.conditional(p0)[0], ref.conditional(p0)[0], kind="coeffs")
+
+
+@pytest.mark.parametrize("touched", [(), ("logL", "conditional")])
+def test_array(psrs, metamath, touched):
+    new = [0.5 * psr.residuals for psr in psrs]
+    ref = _array(psrs, new)
+    p0 = ds.sample_uniform(ref.logL.params)
+
+    model = _array(psrs)
+    for name in touched:
+        getattr(model, name)
     model.residuals = new
 
     assert_close(model.logL(p0), ref.logL(p0), kind="logL")
