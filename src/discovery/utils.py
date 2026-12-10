@@ -599,9 +599,10 @@ def smwhiten_T_ind(A, l, xdivsqrtA, ind):
     vtAmu = l * jnp.sum(inv_d)              # u_k = P_k sum_{i in k} 1/N_i
     vtAmb = l * jnp.sum(xdivsqrtA[ind])     # P_k sum_{j in k} x_j/sqrt(N_j)
 
-    alpha = jnp.where(vtAmu > 1e-14,
-                      (1.0 / jnp.sqrt(1.0 + vtAmu) - 1.0) / vtAmu,
-                      -0.5)
+    # Same alpha as smwhiten_ind. The rational form is 0/0 at u = 0, and
+    # jnp.where still backprops that NaN.
+    sqrt_1pu = jnp.sqrt(1.0 + vtAmu)
+    alpha = -1.0 / (sqrt_1pu * (1.0 + sqrt_1pu))
     return inv_d * (alpha * vtAmb)
 
 
