@@ -450,8 +450,11 @@ al = ds.ArrayLikelihood(psls, commongp=commongp,
 | `tr.globalgp_curn_block(globalgp, psr_slot, npsr)` | Per-pulsar block for a dense global GP, conditioned on the reciprocal of the diagonal of $\Phi$. (from `gp.separable_prior` when set, without evaluating the dense $\Phi$). |
 | `tr.reference_noise(psr)` | $N_0 = \mathrm{diag}(\mathtt{toaerrs}^2)$: EFAC 1, no EQUAD/ECORR, no parameters. |
 | `tr.reference_noise_frozen(kernel, params0, description=None)` | Freeze a metamath kernel's solve at `params0` (e.g. a noisedict), which must pin every parameter of the kernel. |
-| `tr.Transport(blocks, *, reference_noise, reference_residual=None, origin="conditional_mode", origin_extsignals=None, psr_slot=None)` | One pulsar's map. `apply(params, xi)` returns `(q, ldJ)`; also `params`, `index`, `dimension`, `split(q)`, `validate(params)`, `diagnostics(params=None, noise_solve=None)`, `as_reparam()`. |
-| `tr.ArrayTransport(transports)` | The per-pulsar transports as one reparam on `(npsr, k)` coefficients. Requires equal dimension, a common `origin`, and either no ExtSignal origins or the same ones on every pulsar (each built with `psr_slot=i`). |
+| `tr.Transport(blocks, *, reference_noise, reference_residual=None, origin="conditional_mode", origin_extsignals=None, psr_slot=None, softclip=None)` | One pulsar's map. `apply(params, xi)` returns `(q, ldJ)`; also `params`, `index`, `dimension`, `split(q)`, `validate(params)`, `diagnostics(params=None, noise_solve=None)`, `as_reparam()`. |
+| `tr.ArrayTransport(transports)` | The per-pulsar transports as one reparam on `(npsr, k)` coefficients. Requires equal dimension, a common `origin`, and either no ExtSignal origins or the same ones on every pulsar (each built with `psr_slot=i`). Refuses transports with a `softclip`. |
+| `tr.array_block(F, index, conditioner_precision, name="external")` | Block for a plain constant basis (e.g. a design matrix). `index` is `{coefficient name: slice(0, k)}`; `conditioner_precision` is the prior precision of the coefficients: a scalar, a `(k,)` vector, or a callable `params -> (k,)` that carries `.params`. It has no default and is not checked when the block is built; `Transport.validate(params)` reports a non-finite or negative value. |
+| `tr.MarginalTransport(kernel, y, block, *, origin="conditional_mode")` / `tr.marginal_transport(...)` | One block conditioned on a live kernel instead of a frozen $N_0$ (below). |
+| `t.reference_noise_quadratic(vector)` / `t.reference_noise_standard_deviation()` | On `Transport`: $v^\top N_0^{-1} v$ and $\sqrt{\mathrm{diag}\,N_0}$ per TOA, under its frozen reference noise. The diagonal is available for `reference_noise(psr)` and, with `reference_noise_frozen`, for a `NoiseMatrix`, a `NoiseMatrixSM`, or a Woodbury stack of GPs on either; other kernels raise `NotImplementedError`. |
 
 `origin="zero"` whitens about zero (the prior mean) instead of the conditional
 mode: it needs no `reference_residual` and does not accept `origin_extsignals`.
@@ -475,6 +478,52 @@ Failure semantics:
   diagnostics.
 - `apply` runs under JAX and propagates NaN. No floor or ridge is applied to a
   precision anywhere.
+
+### Bounding the origin: `softclip`
+
+`Transport(..., softclip={block name: zmax})` replaces $\mu$ on the named
+blocks by $z_{\max}\tanh(\mu / z_{\max})$. It is a translation like $\mu$
+itself, so the Jacobian is unchanged and the density stays exact. It requires
+`origin="conditional_mode"`, a known block name and a positive `zmax` (each
+violation raises `ValueError` at construction), and it is reported under
+`"softclip"` in `diagnostics()`. Because blocks are addressed by name, a
+`Transport` whose blocks share a name raises `ValueError`, with or without
+`softclip`. `ArrayTransport` refuses transports that carry a `softclip`.
+
+### Conditioning on a live kernel: `MarginalTransport`
+
+```python
+block = tr.array_block(M, {"psr_timing_coefficients(8)": slice(0, 8)},
+                       conditioner_precision=1.0, name="timing")
+t = tr.marginal_transport(psl.N, psl.y, block)
+```
+
+`MarginalTransport` transports one block with the frozen $N_0$ replaced by
+the covariance $C(\theta)$ of `kernel`, a metamath Woodbury stack such as
+`PulsarLikelihood.N`:
+
+$$
+A(\theta) = W^\top C(\theta)^{-1} W + \mathrm{diag}\,p(\theta), \qquad
+\mu = A^{-1} W^\top C(\theta)^{-1} y .
+$$
+
+The GPs folded into `kernel` are thereby marginalized and only the block's
+coefficients are transported; `y` is a fixed residual. `params` is the union
+of the kernel's and the conditioner's parameters. It is metamath-only
+(`NotImplementedError` otherwise) and raises `TypeError` for a kernel without
+`make_kernelsolve`. Two probes read the live kernel:
+`live_kernel_quadratic(params, vector)` ($v^\top C^{-1} v$) and
+`live_kernel_standard_deviation(params)` ($\sqrt{\mathrm{diag}\,C}$, for a
+`NoiseMatrix`, a `NoiseMatrixSM`, or a Woodbury stack of GPs on either;
+other kernels raise `NotImplementedError`). `MarginalTransport` subclasses
+`Transport` but has no frozen reference noise, so the inherited
+`reference_noise_*` methods are not meaningful on it.
+
+### Which GPs does `clogL` sample: `sampled_gps`
+
+`PulsarLikelihood.sampled_gps` (metamath path) lists the variable GPs among
+the pulsar's signals whose coefficients `clogL` samples, leaving out the
+global one (`gpname == 'gw'`).
 
 ### Baked constants are float64
 
@@ -503,6 +552,15 @@ graph only through the reparam contract `rp(params, c) -> (c_out, ldJ)` with
 - Tests: `tests/metamatrix/test_transport.py` (parity with the former decentering
   closure, Jacobian, error paths, float64 bake) and
   `tests/metamatrix/test_transport_structure.py`.
+- `MarginalTransport` reuses `kernel.make_kernelsolve(y, W, working=...)` for
+  $(W^\top C^{-1} y,\; W^\top C^{-1} W)$ rather than a second copy of that
+  algebra, and materializes it in `utils.bake_dtype()`.
+- `WoodburyKernel.make_kernelsolve(y, T, working=None)` passes `working` on
+  to `metamatrix.func`.
+- A frozen reference noise carries `diagonal()` next to `solve()`;
+  `reference_noise_standard_deviation()` reads it. One walker,
+  `_kernel_diagonal`, serves both it and `live_kernel_standard_deviation`.
+- Tests for these additions: `tests/metamatrix/test_transport_extensions.py`.
 
 ## Single precision (float32) on GPU
 
