@@ -21,7 +21,10 @@ _KERNELS = "matrix"
 _LIKELIHOOD_CLASSES = ("PulsarLikelihood", "GlobalLikelihood", "ArrayLikelihood")
 
 
-def config(kernels=None):
+_BACKEND_KEYS = ("backend", "factor", "working", "regularize_FtNmF")
+
+
+def config(kernels=None, **kwargs):
     """Select the kernel-implementation subsystem the top-level likelihoods use.
 
     Parameters
@@ -38,6 +41,10 @@ def config(kernels=None):
         `_kernels` factory mode (so `signals.py` builds the right kernels)
         and rebinds the top-level likelihood classes.
 
+        `backend`, `factor`, `working`, and `regularize_FtNmF` are forwarded
+        to `utils.config`. This name used to be `matrix.config`, which
+        accepted those arguments directly.
+
         When called, rebinds `discovery.PulsarLikelihood`,
         `discovery.GlobalLikelihood`, and `discovery.ArrayLikelihood` to the
         corresponding classes from the chosen module. Existing class
@@ -48,7 +55,21 @@ def config(kernels=None):
     """
     global _KERNELS
 
+    backend_kwargs = {}
+    for key in _BACKEND_KEYS:
+        if key in kwargs:
+            backend_kwargs[key] = kwargs.pop(key)
+    if kwargs:
+        unexpected = next(iter(kwargs))
+        raise TypeError(f"config() got an unexpected keyword argument {unexpected!r}")
+    if backend_kwargs:
+        from .utils import config as config_backend
+
+        config_backend(**backend_kwargs)
+
     if kernels is None:
+        if backend_kwargs:
+            return None
         return _KERNELS
 
     if kernels not in ("matrix", "metamath"):

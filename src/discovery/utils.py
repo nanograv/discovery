@@ -38,6 +38,33 @@ import jax.tree_util
 # Numerical backend configuration
 # ---------------------------------------------------------------------------
 
+# Names `config()` rebinds. matrix.py imports them by value, and prior.py
+# snapshots `jnp = matrix.jnp`. Both copies have to be written back or the
+# legacy kernels keep the import-time backend.
+_LEGACY_CONFIG_NAMES = (
+    'jnp', 'jsp',
+    'jnparray', 'jnpzeros', 'intarray',
+    'jnpkey', 'jnpsplit', 'jnpnormal',
+    'matrix_factor', 'matrix_solve', 'matrix_norm',
+    'partial', 'SM_algorithm', 'regularize_FtNmF', 'single_precision',
+)
+_LEGACY_CONFIG_MODULES = ('discovery.matrix', 'discovery.prior')
+
+
+def _rebind_legacy_config():
+    import sys
+
+    values = globals()
+    for modname in _LEGACY_CONFIG_MODULES:
+        mod = sys.modules.get(modname)
+        if mod is None:
+            continue
+        namespace = mod.__dict__
+        for name in _LEGACY_CONFIG_NAMES:
+            if name in namespace:
+                namespace[name] = values[name]
+
+
 def config(**kwargs):
     global jnp, jsp, jnparray, jnpzeros, intarray, jnpkey, jnpsplit, jnpnormal
     global matrix_factor, matrix_solve, matrix_norm, partial, SM_algorithm, regularize_FtNmF
@@ -102,6 +129,7 @@ def config(**kwargs):
         matrix_norm   = 1.0
 
     SM_algorithm = 'indexed'
+    _rebind_legacy_config()
 
 config(backend='jax', factor='cholesky')
 
