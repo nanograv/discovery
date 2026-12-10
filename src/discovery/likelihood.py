@@ -98,6 +98,10 @@ class PulsarLikelihood(summary.SummaryMixin):
 
         noise, y = noise[0], y[0]
 
+        if any(getattr(gp, 'project', False) for gp in cgps + vgps):
+            raise NotImplementedError(
+                "project=True (timing-model projection) needs discovery.config(kernels='metamath').")
+
         if cgps:
             if len(cgps) > 1 and concat:
                 cgp = matrix.CompoundGP(cgps)

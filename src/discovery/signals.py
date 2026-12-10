@@ -170,7 +170,12 @@ def makegp_ecorr(psr, noisedict={}, enterprise=False, scale=1.0, selection=selec
 
 def makegp_improper(psr, fmat, constant=1.0e40, name='improperGP', variable=False, project=False):
     """Flat-prior GP on basis ``fmat``. ``project=True`` marginalizes it by projection
-    (float32-safe); unrelated to ``project`` in :func:`makegp_improper_varF`."""
+    (float32-safe); unrelated to ``project`` in :func:`makegp_improper_varF`.
+    Projection needs ``variable=False`` and ``kernels='metamath'``."""
+    if variable and project:
+        raise NotImplementedError(
+            "project=True requires variable=False: only a constant basis is projected out.")
+
     if variable:
         phi = utils.jnparray(constant * np.ones(fmat.shape[1]))
 
