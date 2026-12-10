@@ -1,3 +1,6 @@
+# Local VS Code workspace settings
+/.vscode/
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
