@@ -21,6 +21,7 @@ from .utils import (
     jnpkey, jnpsplit, jnpnormal,
     matrix_factor, matrix_solve, matrix_norm,
     partial, SM_algorithm, regularize_FtNmF, single_precision,
+    stack_gp_means,
     Kernel,
     ConstantKernel,
     VariableKernel,
@@ -187,6 +188,13 @@ def VectorCompoundGP(gplist):
         raise TypeError('VectorCompoundGP works only with VariableGPs so far.')
 
     multigp.index = [dict(g) for g in zip(*[gp.index.items() for gp in gplist])]
+
+    # A list of commongps, or a commongp plus a globalgp, must keep each
+    # block's prior mean. Zeros fill blocks that have none; a flat globalgp
+    # mean is reshaped to (npsr, k) inside stack_gp_means.
+    stacked = stack_gp_means(gplist)
+    if stacked is not None:
+        multigp.means = stacked
 
     return multigp
 

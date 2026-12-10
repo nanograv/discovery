@@ -289,6 +289,59 @@ class GlobalVariableGP:
         return _gp_repr(self, 'GlobalVariableGP')
 
 
+def _per_pulsar_basis(gp):
+    """Per-pulsar design matrices, or None for a single-pulsar basis."""
+    F = getattr(gp, 'F', None)
+    if isinstance(F, (tuple, list)) and F and getattr(F[0], 'ndim', None) == 2:
+        return F
+    Fs = getattr(gp, 'Fs', None)
+    if isinstance(Fs, (tuple, list)) and Fs and getattr(Fs[0], 'ndim', None) == 2:
+        return Fs
+    return None
+
+
+def stack_gp_means(gplist):
+    """Stack per-GP prior means in compound-basis column order.
+
+    A compound of commongps, or of a commongp plus a globalgp, has no single
+    ``means`` of its own. Return a ``params -> (npsr, k_total)`` callable
+    (with ``.params``) that concatenates each block, using zeros where a GP
+    has no mean. A flat global-GP mean of length ``npsr * k`` is reshaped to
+    ``(npsr, k)``. Return None when no GP carries a mean, or when the GPs
+    are not per-pulsar bases.
+    """
+    bases = []
+    for gp in gplist:
+        basis = _per_pulsar_basis(gp)
+        if basis is None:
+            return None
+        bases.append(basis)
+    if not any(getattr(gp, 'means', None) is not None for gp in gplist):
+        return None
+
+    def means(params):
+        rows = []
+        for gp, basis in zip(gplist, bases):
+            npsr, k = len(basis), basis[0].shape[1]
+            mean = getattr(gp, 'means', None)
+            if mean is None:
+                rows.append(jnp.zeros((npsr, k)))
+            else:
+                a0 = jnp.asarray(mean(params))
+                if a0.shape != (npsr, k):
+                    if a0.ndim == 1 and a0.size == npsr * k:
+                        a0 = a0.reshape((npsr, k))
+                    else:
+                        raise ValueError(f"GP mean shape {tuple(a0.shape)} does not match {(npsr, k)}")
+                rows.append(a0)
+        return jnp.concatenate(rows, axis=1)
+
+    means.params = sorted(set().union(*(
+        set(gp.means.params) for gp in gplist if getattr(gp, 'means', None) is not None
+    )))
+    return means
+
+
 class ExtSignal:
     """A deterministic signal carried on its own (non-GP) Fourier-style basis.
 

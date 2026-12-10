@@ -22,6 +22,7 @@ from . import metamatrix as mm
 from .structured import separable_contrib
 from .utils import (
     Kernel,
+    stack_gp_means,
     make_uind,
     smup_ind_correct,
     vsmup_ind_correct,
@@ -1492,6 +1493,15 @@ class CompoundGP:
                         index[var] = slice(cnt, cnt + width)
                         cnt += width
                 self.index = index
+
+        # Same contract as matrix.VectorCompoundGP: once commongps are compounded
+        # (a list, or a commongp plus a globalgp) the prior mean is the
+        # column-stacked per-GP means, not absent.
+        if all(self._is_vector(gp) for gp in gplist):
+            stacked = stack_gp_means(gplist)
+            if stacked is not None:
+                self.means = stacked
+
     def _concat(self, vecmats):
         return functools.reduce(lambda x, y: concat(x, y), vecmats)
     @property
