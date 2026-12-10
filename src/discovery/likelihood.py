@@ -56,6 +56,20 @@ def ffunc(graph):
     return outfunc
 
 
+def _logl_outside_trace(method):
+    """Build a logL closure outside any active JAX trace.
+
+    The legacy precompute (and, on the metamath path, constant folding) runs
+    on first access. Under ``jax.jit`` those values would be tracers cached
+    in the closure.
+    """
+    @functools.wraps(method)
+    def wrapped(self):
+        with jax.ensure_compile_time_eval():
+            return method(self)
+    return wrapped
+
+
 class PulsarLikelihood(summary.SummaryMixin):
     def __init__(self, args, concat=True):
         # retain the original components so the model can describe itself
@@ -219,6 +233,7 @@ class PulsarLikelihood(summary.SummaryMixin):
             return self.N.make_kernelproduct_gpcomponent(self.y)
 
     @functools.cached_property
+    @_logl_outside_trace
     def logL(self):
         return ffunc(self.N.make_kernelproduct(self.y))
 
@@ -331,6 +346,7 @@ class GlobalLikelihood(summary.SummaryMixin):
         return sampler
 
     @functools.cached_property
+    @_logl_outside_trace
     def logL(self):
         if self.globalgp is None:
             logls = [psl.logL for psl in self.psls]
@@ -722,6 +738,7 @@ class ArrayLikelihood(summary.SummaryMixin):
         return ffunc(loglike)
 
     @functools.cached_property
+    @_logl_outside_trace
     def logL(self):
         if self.commongp is None:
             if self.globalgp is None:
