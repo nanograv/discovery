@@ -1106,6 +1106,27 @@ def test_live_residual_matches_the_frozen_array(psr, metamath_backend):
     assert np.isfinite(diag["chol_diag_min"])
 
 
+def test_softclip_bounds_a_live_origin(psr, metamath_backend):
+    """With a live residual the origin is evaluated at theta and then
+    soft-clipped: q(xi=0) = zmax * tanh(mu(theta) / zmax)."""
+    residual = _live_residual(psr)
+    plain = _delay_transport(psr, residual)
+    xi = kh.jnp.zeros(plain.dimension)
+    mus = [np.asarray(plain.apply({"log10_amp": a}, xi)[0]) for a in (-7.0, -6.0)]
+    assert not np.allclose(mus[0], mus[1])
+    zmax = 0.5 * float(np.abs(mus[0]).max())      # the clip bites
+
+    clipped = tr.Transport(
+        [_delay_block(psr)], reference_noise=_diag_ref(psr),
+        reference_residual=residual, softclip={"rednoise": zmax})
+    for a, mu in zip((-7.0, -6.0), mus):
+        q, ldJ = clipped.apply({"log10_amp": a}, xi)
+        np.testing.assert_allclose(q, zmax * np.tanh(mu / zmax), rtol=1e-12)
+        np.testing.assert_allclose(
+            float(ldJ), float(plain.apply({"log10_amp": a}, xi)[1]), rtol=1e-12)
+    assert np.abs(np.asarray(q)).max() < zmax
+
+
 def test_apply_grad_delay_amplitude_is_the_centering_path(psr, metamath_backend):
     """d(apply)/d(log10_amp) is finite, nonzero, and matches a finite difference."""
     t = _delay_transport(psr, _live_residual(psr))
