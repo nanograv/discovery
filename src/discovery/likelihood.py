@@ -592,6 +592,11 @@ class ArrayLikelihood(summary.SummaryMixin):
         if commongp is None and (transform is not None or extsignals is not None):
             raise ValueError(
                 "ArrayLikelihood: extsignals/transform requires a commongp")
+        for es in extsignals or []:
+            if len(es.Fs) != len(psls):
+                raise ValueError(
+                    f"ArrayLikelihood: ExtSignal {es.name!r} has {len(es.Fs)} bases "
+                    f"for {len(psls)} pulsars")
         self.psls = psls
         self.commongp = commongp
         self.globalgp = signals.CompoundGlobalGP(globalgp) if isinstance(globalgp, list) else globalgp

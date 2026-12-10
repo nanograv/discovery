@@ -625,6 +625,11 @@ class ArrayLikelihood(summary.SummaryMixin):
         # for the residual y - F c instead; "auto" resolves to "residual" iff a
         # per-pulsar noise solve has free parameters (see clogl_form_resolved).
         self.clogl_form = clogl_form
+        for es in extsignals or []:
+            if len(es.Fs) != len(psls):
+                raise ValueError(
+                    f"ArrayLikelihood: ExtSignal {es.name!r} has {len(es.Fs)} bases "
+                    f"for {len(psls)} pulsars")
         self.psls = psls
         self.commongp = commongp
         self.globalgp = signals.CompoundGlobalGP(globalgp) if isinstance(globalgp, list) else globalgp
