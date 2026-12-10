@@ -147,9 +147,9 @@ def makelogtransform_uniform(func, priordict={}):
         xs = 0.5 * (b + a + (b - a) * jnp.tanh(ys))
 
         if len(a) != len(func.params):
-            return {par: xs[slice_] for par, slice_ in zip(func.params, slices)}
+            return {par: xs[..., slice_] for par, slice_ in zip(func.params, slices)}
         else:
-            return dict(zip(func.params, xs))
+            return dict(zip(func.params, jnp.moveaxis(xs, -1, 0)))
 
     def to_vec(params):
         xs = jnp.zeros_like(a)
@@ -210,7 +210,7 @@ def makelogtransform_classic(func, priordict={}):
 
     def to_dict(ys):
         xs = 0.5 * (b + a + (b - a) * jnp.tanh(ys))
-        return dict(zip(func.params, xs))
+        return dict(zip(func.params, jnp.moveaxis(xs, -1, 0)))
 
     def to_vec(params):
         xs = matrix.jnparray([params[pname] for pname in func.params])
