@@ -357,7 +357,7 @@ hyperparameters can.
 - **GPU.** The comparison tests run on CPU in `float64`. The graph path is
   JAX-native; it has now been exercised on GPU (GH200) for the single-precision HD
   benchmark below, but broader GPU coverage of the comparison suite is still pending.
-- **Samplers.** The numpyro samplers ride on `logL`/`clogL` (which are checked),
+- **Samplers.** The NumPyro samplers ride on `logL`/`clogL` (which are checked),
   but no end-to-end sampling comparison has been run.
 
 ## Decentering and transport

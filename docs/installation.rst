@@ -4,6 +4,15 @@ Installation
 Discovery requires Python 3.10 or later. The default installation runs on CPU;
 no GPU is needed for the tutorials.
 
+Install with pip
+----------------
+
+In your active Python environment, run:
+
+.. code-block:: bash
+
+   pip install discovery-pulsar
+
 Install from Source
 -------------------
 
@@ -21,7 +30,11 @@ Clone the repository to get both the package and the example data used in
 On Windows PowerShell, activate the environment with
 ``.venv\Scripts\Activate.ps1`` instead of the ``source`` command.
 
-Verify that Discovery imports in the active environment:
+Verify the Installation
+-----------------------
+
+After installing with pip or from source, verify that Discovery imports in
+the active environment:
 
 .. code-block:: bash
 

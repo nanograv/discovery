@@ -27,7 +27,7 @@ for API documentation. Add new pages to the appropriate `toctree` in
 `index.rst` or a section index so they appear in the site navigation. Rebuild
 and preview the HTML after making changes.
 
-### Numpy Docstring Format
+### NumPy Docstring Format
 
 Use numpy-style docstrings with sections like:
 
@@ -73,6 +73,6 @@ The documentation is configured in `conf.py` with:
   - `myst_nb` - Renders Markdown and notebooks (notebooks are not executed during the build)
   - `sphinx.ext.autodoc` - Auto-generate documentation from docstrings
   - `sphinx.ext.napoleon` - Support for numpy-style docstrings
-  - `numpydoc` - Enhanced numpy docstring support
+  - `numpydoc` - Enhanced support for NumPy-style docstrings
   - `sphinx.ext.mathjax` - Math equation rendering
   - `sphinx.ext.intersphinx` - Links to other documentation

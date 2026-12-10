@@ -2,12 +2,10 @@
 orphan: true
 ---
 
-# pypyroject.toml
+# pyproject.toml
 
-The pyproject.toml is the main configuration file used for the Python project.
-It contains configurations for building, linting, testing, and publishing the Python package.
+`pyproject.toml` is the main configuration file for the Python project.
+It contains settings for building, linting, testing, and publishing the Python package.
 
-The pyproject.toml replaces the "setup.py" package. When using 'flit' or 'poetry', only the pyproject.toml is required.
-This project currently uses 'flit', but in the future may also include a 'poetry' example. Both are considered viable options.
-
-When using setuptools, and setup.cfg is still required.
+For this project, `pyproject.toml` replaces the `setup.py` script. With Flit or Poetry, `pyproject.toml` is the only packaging configuration file needed.
+This project uses Flit but may include a Poetry example in the future.

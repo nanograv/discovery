@@ -30,8 +30,8 @@ deterministic delays in general, see :doc:`delays`.
 What is actually being inferred
 -------------------------------
 
-Every chromatic signal in discovery factorizes into a quantity that varies in time and a
-scaling that depends only on radio frequency:
+Every chromatic signal in Discovery factorizes into a quantity that varies in
+time and a scaling factor that depends only on radio frequency:
 
 .. math::
 
@@ -129,9 +129,9 @@ imposes a distinctive annual time structure that neither DM nor scattering noise
 Dispersion measure (DM) noise
 -----------------------------
 
-Cold-plasma dispersion delays the arrival of a pulse by :math:`\propto \mathrm{DM}/\nu^2`,
+The delay in pulse arrival due to cold-plasma dispersion is proportional to :math:`\mathrm{DM}/\nu^2`,
 so DM noise is the :math:`\alpha = 2` case, with :math:`\alpha` held fixed rather than
-fitted. In discovery this is a choice of *basis*: :func:`~discovery.signals.fourierbasis_dm`
+fitted. In Discovery, this is a choice of *basis*: :func:`~discovery.signals.fourierbasis_dm`
 is exactly :func:`~discovery.signals.fourierbasis` with every row multiplied by
 :math:`(f_\mathrm{ref}/\nu)^2`.
 

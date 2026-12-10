@@ -63,7 +63,7 @@ You can update the pulsar object with simulated data:
 
 .. code-block:: python
 
-   # Replace residuals (cast to numpy array)
+   # Replace residuals (cast to a NumPy array)
    psr.residuals = np.array(residuals)
 
    # Create new likelihood with simulated data

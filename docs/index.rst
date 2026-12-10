@@ -4,6 +4,7 @@ Welcome to Discovery's documentation!
 ======================================
 
 Discovery is a next-generation PTA data analysis package built on JAX.
+This documentation is for Discovery |release|.
 
 .. toctree::
    :maxdepth: 1
