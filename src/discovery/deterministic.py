@@ -280,13 +280,6 @@ def makefourier_binary(pulsarterm=True):
     return fourier_binary
 
 
-# Fraction of the data span added on each side of the CW Fourier window.
-# A fixed fraction, not a fixed number of bins: the discontinuity of the
-# periodic extension then sits a growing number of bins away from every TOA
-# as ``components`` increases, and the truncation error at those TOAs falls.
-_CW_WINDOW_PAD_FRAC = 0.1
-
-
 def makecw_extsignal(psrs, components, T=None, *, pulsarterm=True, common=None,
                      name='cw'):
     """Continuous-wave (CW) signal on its OWN Fourier basis.
@@ -300,39 +293,21 @@ def makecw_extsignal(psrs, components, T=None, *, pulsarterm=True, common=None,
     Thin wrapper over ``signals.make_extsignal_fourier`` with the analytic
     monochromatic projection ``makefourier_binary`` as the coefficient map.
 
-    The projection interval is the span extended by ``_CW_WINDOW_PAD_FRAC``
-    (10%) of ``T`` on each side, or of each pulsar's own span when ``T`` is
-    omitted. The basis period is that padded length. Projecting on
-    ``[mintoa, mintoa + T]`` instead leaves every pulsar's first TOA on the
-    window boundary, where the truncated series tends to the average of the
-    two endpoint values and does not improve with more components.
+    The projection window is ``[mintoa, mintoa + T]`` and the series is
+    periodic on it. A CW does not close on that window, so the reconstruction
+    at each pulsar's first and last TOAs tends to the average of the two
+    endpoint values, and adding components does not reduce that error (a few
+    percent of the signal rms over the whole span). Away from the window ends
+    the error falls with ``components``.
     """
     from .signals import make_extsignal_fourier
 
     if common is None:
         common = [f'{name}_{p}' for p in ('log10_h0', 'log10_f0', 'ra',
                   'sindec', 'cosinc', 'psi', 'phi_earth')]
-    inner = makefourier_binary(pulsarterm=pulsarterm)
-    frac = _CW_WINDOW_PAD_FRAC if isinstance(components, (int, np.integer)) else 0.0
-
-    def _padded_start(mintoa, df):
-        # T_basis = T_data * (1 + 2*frac), so each side is frac * T_data.
-        if not frac:
-            return mintoa
-        T_basis = 1.0 / df[0]
-        return mintoa - T_basis * (frac / (1.0 + 2.0 * frac))
-
-    if pulsarterm:
-        def coefffunc(f, df, mintoa, pos, log10_h0, log10_f0, ra, sindec, cosinc, psi, phi_earth, phi_psr):
-            return inner(f, df, _padded_start(mintoa, df), pos, log10_h0, log10_f0,
-                         ra, sindec, cosinc, psi, phi_earth, phi_psr)
-    else:
-        def coefffunc(f, df, mintoa, pos, log10_h0, log10_f0, ra, sindec, cosinc, psi, phi_earth):
-            return inner(f, df, _padded_start(mintoa, df), pos, log10_h0, log10_f0,
-                         ra, sindec, cosinc, psi, phi_earth)
-
+    coefffunc = makefourier_binary(pulsarterm=pulsarterm)
     return make_extsignal_fourier(psrs, coefffunc, components, T=T,
-                                  common=common, name=name, basis_pad_frac=frac)
+                                  common=common, name=name)
 
 def chromatic_exponential(psr, fref=1400.0):
     r"""

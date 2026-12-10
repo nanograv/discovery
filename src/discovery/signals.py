@@ -2467,7 +2467,7 @@ def getresiduals(y):
 
 
 def make_extsignal_fourier(psrs, coefffunc, components, T=None, common=[],
-                           name='extsignal', basis_pad_frac=0.0):
+                           name='extsignal'):
     """Build a deterministic signal carried on its OWN Fourier basis.
 
     Returns a ``utils.ExtSignal`` for use as ``ArrayLikelihood(extsignals=[...])``.
@@ -2496,19 +2496,10 @@ def make_extsignal_fourier(psrs, coefffunc, components, T=None, common=[],
         Parameter names shared across pulsars (e.g. CW earth-term parameters).
     name : str
         Parameter-name prefix and ExtSignal name.
-    basis_pad_frac : float, optional
-        Extend the basis interval by this fraction of ``T`` (or of each pulsar's
-        span, when ``T`` is omitted) on both sides, and place frequencies at
-        ``k / T_padded``. The coefficient function still receives the pulsar's
-        ``mintoa``; it has to start its projection earlier by the same pad.
-        Default 0 keeps the basis period equal to ``T``.
     """
     fs, dfs, Fs = [], [], []
     for psr in psrs:
-        T_psr = getspan(psr) if T is None else T
-        if basis_pad_frac:
-            T_psr = T_psr * (1.0 + 2.0 * basis_pad_frac)
-        f, df, fmat = fourierbasis(psr, components, T_psr)
+        f, df, fmat = fourierbasis(psr, components, T)
         fs.append(np.asarray(f))
         dfs.append(np.asarray(df))
         # keep Fs host-side: TOA-scale, only consumed by host-side trace-time
