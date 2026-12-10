@@ -197,3 +197,16 @@ def test_run_nuts_with_checkpoints_mkdirs_path_and_recovers_to_df(tmp_path, monk
     assert saved["path"] == outdir / "numpyro-samples.feather"
     assert list(df["x"]) == [1, 2]
     assert (outdir / "numpyro-checkpoint.pickle").is_file()
+
+@pytest.mark.parametrize(
+    "transform",
+    [ds_numpyro.prior.makelogtransform_uniform, ds_numpyro.prior.makelogtransform_classic],
+)
+def test_makemodel_transformed_rejects_matrix_parameter(transform):
+    from types import SimpleNamespace
+
+    logl = SimpleNamespace(params=["B1855+09_fgp_variance(6,6)"])
+    with pytest.raises(ValueError, match="matrix-valued.*noisedict="):
+        ds_numpyro.makemodel_transformed(
+            logl, transform=transform, priordict={".*variance.*": [0.0, 1e-12]}
+        )

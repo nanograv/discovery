@@ -4,7 +4,21 @@ import numpy as np
 import pandas as pd
 
 from . import matrix
+from .params import _shape_of
+
 jnp = matrix.jnp
+
+
+def _flat_size(par):
+    """Number of scalar slots for ``par``; scalar and 1-D names only."""
+    shape = _shape_of(par)
+    if len(shape) > 1:
+        raise ValueError(
+            f"{par}: uniform priors are not defined for matrix-valued parameters "
+            "(an elementwise-uniform covariance is almost never positive definite); "
+            "fix it with noisedict=."
+        )
+    return shape[0] if shape else 1
 
 def uniform(par, a, b):
     def logpriorfunc(params):
@@ -104,13 +118,14 @@ def makelogprior_uniform(params, priordict={}):
 
 
 def makelogtransform_uniform(func, priordict={}):
+    """Map unconstrained reals to uniform priors (scalar and 1-D parameters only)."""
     priordict = {**priordict_standard, **priordict}
 
     # figure out slices when there are vector arguments
     slices, offset = [], 0
     for par in func.params:
-        if '(' in par:
-            l = int(par[par.index('(')+1:par.index(')')]) if '(' in par else 1
+        if _shape_of(par):
+            l = _flat_size(par)
             slices.append(slice(offset, offset+l))
             offset = offset + l
         else:
@@ -128,9 +143,9 @@ def makelogtransform_uniform(func, priordict={}):
         else:
             raise KeyError(f"No known prior for {par}.")
 
-        if '(' in par:
+        if _shape_of(par):
             root = par[:par.index('(')]
-            l = int(par[par.index('(')+1:par.index(')')]) if '(' in par else 1
+            l = _flat_size(par)
 
             for i in range(l):
                 columns.append(f'{root}[{i}]')
@@ -248,14 +263,15 @@ def makelogtransform_classic(func, priordict={}):
 
 
 def sample_uniform(params, priordict={}, n=1, fail=True):
+    """Draw uniform prior samples for scalar and 1-D parameter names."""
     priordict = {**priordict_standard, **priordict}
 
     sample = {}
     for par in params:
         for parname, range in priordict.items():
             if parname == par or re.match(parname, par):
-                if par.endswith(")"):
-                    size = int(par[par.index("(") + 1 : -1])
+                if _shape_of(par):
+                    size = _flat_size(par)
                     sample[par] = (
                         np.random.uniform(*range, size=size)
                         if n == 1
