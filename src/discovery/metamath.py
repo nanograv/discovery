@@ -22,6 +22,9 @@ from . import metamatrix as mm
 from .structured import separable_contrib
 from .utils import (
     Kernel,
+    check_extsignal_alignment,
+    check_extsignal_coeff_axis,
+    toa_counts,
     make_uind,
     smup_ind_correct,
     vsmup_ind_correct,
@@ -779,6 +782,29 @@ def gaussian_coefficient_logprior(g, c_for_prior, Pinv):
     logpr = -0.5 * quad - 0.5 * g.sum(ldP)
 
 
+def _checked_ext_sum(x_, B_):
+    check_extsignal_coeff_axis(x_, B_.shape[0])
+    return jnp.sum(x_ * B_)
+
+
+def _checked_ext_cross(c_, A_, x_):
+    # c_ is the GP coefficient matrix, one row per likelihood pulsar.
+    check_extsignal_coeff_axis(x_, c_.shape[0])
+    check_extsignal_coeff_axis(A_, c_.shape[0])
+    return jnp.einsum('ij,ijk,ik->', c_, A_, x_)
+
+
+def _checked_ext_self(x_, A_):
+    check_extsignal_coeff_axis(x_, A_.shape[0])
+    return jnp.einsum('ij,ijk,ik->', x_, A_, x_)
+
+
+def _checked_ext_other(x_, A_, o_):
+    check_extsignal_coeff_axis(x_, A_.shape[0])
+    check_extsignal_coeff_axis(o_, A_.shape[0])
+    return jnp.einsum('ij,ijk,ik->', x_, A_, o_)
+
+
 @mm.graph
 def vectorgpcomponent(g, ys, Nsolves, Fs, prior, coeffs, means, ext_coeffs, ext_Fs):
     """ArrayLikelihood.clogL: log p(y, c) at fixed GP coefficients c.
@@ -844,19 +870,18 @@ def vectorgpcomponent(g, ys, Nsolves, Fs, prior, coeffs, means, ext_coeffs, ext_
         FtNmFcw   = g.array([g.dot(F, NmFcw[0]) for F, NmFcw in zip(Fs, NmFcws)])
         FcwtNmFcw = g.array([g.dot(Fcw_i, NmFcw[0])
                              for Fcw_i, NmFcw in zip(Fcw_list, NmFcws)])
-        cwdata = g.node(lambda x_, B_: jnp.sum(x_ * B_), [ccw, FcwNmy],
+        cwdata = g.node(_checked_ext_sum, [ccw, FcwNmy],
                         description='sum(ccw * FcwNmy)')
-        cross = g.node(lambda c_, A_, x_: jnp.einsum('ij,ijk,ik->', c_, A_, x_),
-                       [c, FtNmFcw, ccw], description='c.T @ FtNmFcw @ ccw')
-        cwself = g.node(lambda x_, A_: jnp.einsum('ij,ijk,ik->', x_, A_, x_),
-                        [ccw, FcwtNmFcw], description='ccw.T @ FcwtNmFcw @ ccw')
+        cross = g.node(_checked_ext_cross, [c, FtNmFcw, ccw],
+                       description='c.T @ FtNmFcw @ ccw')
+        cwself = g.node(_checked_ext_self, [ccw, FcwtNmFcw],
+                        description='ccw.T @ FcwtNmFcw @ ccw')
         logp = logp + cwdata - cross - 0.5 * cwself
 
         for ccw_other, NmFcws_other in folded:
             FcwtNmFother = g.array([g.dot(Fcw_i, NmFother[0])
                                     for Fcw_i, NmFother in zip(Fcw_list, NmFcws_other)])
-            logp = logp - g.node(lambda x_, A_, o_: jnp.einsum('ij,ijk,ik->', x_, A_, o_),
-                                 [ccw, FcwtNmFother, ccw_other],
+            logp = logp - g.node(_checked_ext_other, [ccw, FcwtNmFother, ccw_other],
                                  description='ccw.T @ FcwtNmFother @ ccw_other')
         folded.append((ccw, NmFcws))
 
@@ -1361,6 +1386,8 @@ class VectorWoodburyKernel(Kernel):
         - ``self.means``: callable ``params -> a0``; centers the GP prior.
         - ``extsignals``: list of ``ExtSignal`` (each with .coeffs, .Fs).
         """
+        check_extsignal_alignment(extsignals, len(self.Ns), toa_counts(ys))
+
         if transform is None:
             reparams = []
         elif isinstance(transform, (list, tuple)):
