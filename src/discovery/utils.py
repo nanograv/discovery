@@ -370,6 +370,60 @@ def stack_gp_means(gplist):
     return means
 
 
+def _n_pulsars(gp):
+    bases = gp.F if hasattr(gp, 'F') else getattr(gp, 'Fs', None)
+    if isinstance(bases, (list, tuple)):
+        return len(bases)
+    return None
+
+
+def _index_groups(gp):
+    """One dict of coefficient name to slice for each pulsar in ``gp``."""
+    index = gp.index
+    if isinstance(index, list):
+        return [dict(group) for group in index]
+
+    items = list(index.items())
+    npsr = _n_pulsars(gp)
+    if npsr is None or len(items) == npsr:
+        return [{name: sl} for name, sl in items]
+    if npsr <= 0 or len(items) % npsr != 0:
+        raise ValueError(
+            f"GP index has {len(items)} entries, which is not a multiple of {npsr} pulsars")
+    # CompoundGlobalGP stores k consecutive entries per pulsar (one per member GP).
+    k = len(items) // npsr
+    return [dict(items[i * k:(i + 1) * k]) for i in range(npsr)]
+
+
+def group_index_by_pulsar(gplist):
+    """Merge vector-GP indexes into one dict per pulsar.
+
+    A common or global GP has one coefficient vector per pulsar. A
+    CompoundGlobalGP flattens several into ``k * npsr`` entries, ``k``
+    consecutive ones for each pulsar. Zipping those flat lists pairs the
+    wrong pulsars and drops the tail.
+    """
+    groups = [_index_groups(gp) for gp in gplist]
+    counts = {len(group) for group in groups}
+    if len(counts) != 1:
+        raise ValueError(
+            "GP indexes cover different numbers of pulsars: "
+            + ", ".join(str(len(group)) for group in groups))
+    merged = []
+    for chunks in zip(*groups):
+        combined = {}
+        for chunk in chunks:
+            combined.update(chunk)
+        merged.append(combined)
+    return merged
+
+
+def index_width_per_pulsar(gp):
+    """Coefficient width of one pulsar: the sum of that pulsar's index slices."""
+    group = _index_groups(gp)[0]
+    return sum(sl.stop - sl.start for sl in group.values())
+
+
 class ExtSignal:
     """A deterministic signal carried on its own (non-GP) Fourier-style basis.
 

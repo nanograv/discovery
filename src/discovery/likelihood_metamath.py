@@ -617,7 +617,7 @@ class ArrayLikelihood(summary.SummaryMixin):
         self.clogl_form = clogl_form
         self.psls = psls
         self.commongp = commongp
-        self.globalgp = globalgp
+        self.globalgp = signals.CompoundGlobalGP(globalgp) if isinstance(globalgp, list) else globalgp
         self.transform = transform
         self.decenter = decenter
         # reference+delta (single-precision Half B, ADR 0001/0003): an optional
