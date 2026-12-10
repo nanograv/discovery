@@ -210,7 +210,7 @@ See :func:`~discovery.signals.fourierbasis`.
 DM Fourier Basis
 ~~~~~~~~~~~~~~~~
 
-For dispersion measure variations (chromatic index :math:`\\alpha = 2`):
+For dispersion measure variations (chromatic index :math:`\alpha = 2`):
 
 .. code-block:: python
 
@@ -233,7 +233,7 @@ For general chromatic noise with arbitrary spectral index:
    F = fmat_func(alpha)  # Returns basis scaled by (fref / psr.freqs)**alpha
 
 The function returns a closure ``fmat_func(alpha)`` that generates the basis matrix
-scaled by ``(fref / psr.freqs)**alpha`` for any chromatic index :math:`\\alpha`.
+scaled by ``(fref / psr.freqs)**alpha`` for any chromatic index :math:`\alpha`.
 This allows the chromatic index to be a free parameter in the model.
 
 **Example usage:**
