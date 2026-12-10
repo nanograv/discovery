@@ -63,6 +63,22 @@ Nested Woodbury: per-pulsar GPs marginalized into effective noise that an outer
 | [research_refdelta.md](research_refdelta.md) | Single-level reference+delta analytic increments |
 | [research_nested.md](research_nested.md) | Nested / fused HD increment (verified exact in f64) |
 
+## Validating posterior agreement
+
+Absolute log-likelihood error alone does not tell you whether a precision
+change biases posterior inference. In the NANOGrav 15-year CURN experiment
+(67 pulsars), a float32 run with timing-model projection was compared with a
+long float64 reference chain. With only 200 float32 draws, histogram-based
+Jensen–Shannon divergence was dominated by finite-sample noise: the median
+was 0.062, versus 0.059 when comparing equally sized float64 subsamples with
+the reference chain. The median excess over this baseline was about 0.004.
+
+For similar comparisons, match the sample count in the control before
+interpreting the divergence. This short run did not resolve every marginal
+difference and did not test Hellings–Downs models or Bayesian evidence.
+The experiment script remains at
+`dev_architecture/single_precision/posterior_regression.py`.
+
 ## Deferred work
 
 [future.md](future.md) — e.g. configurable pin sets; not started.

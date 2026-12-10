@@ -94,6 +94,22 @@ one expression. Folding decides what runs at trace time vs runtime.
 This is why metamatrix's `mh.WoodburyKernel` doesn't have suffixes. There is
 no `_var*` — there is just `WoodburyKernel`. The graph adapts.
 
+## Combining different GP prior structures
+
+A `CompoundGP` can combine a per-pulsar diagonal prior (for example,
+intrinsic red noise) with a dense cross-pulsar prior (for example, a
+Hellings–Downs-correlated background). For the explicit-coefficient
+`clogL` path, the GP components have independent priors, so the compound
+log-prior is the sum of the component log-priors. The backend evaluates
+each term with its own covariance representation instead of building one
+large combined covariance. The dense term still accounts for correlations
+between pulsars within that GP.
+
+This applies to indexed, vectorized components whose coefficients are
+sampled explicitly. A compound of marginalized GPs instead needs a combined
+covariance for the marginal likelihood. Both cases are implemented in
+`src/discovery/metamath.py` in `CompoundGP`.
+
 ## Graph primitives
 
 `metamatrix.py` defines:
