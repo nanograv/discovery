@@ -14,7 +14,7 @@ from numpy.linalg import slogdet, solve
 from scipy.linalg import block_diag
 
 _mock = importlib.util.spec_from_file_location(
-    "_aaron_mockpulsar",
+    "_measurement_noise_mockpulsar",
     Path(__file__).with_name("test_measurement_noise.py"),
 )
 _mock_mod = importlib.util.module_from_spec(_mock)
