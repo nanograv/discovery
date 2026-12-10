@@ -1448,3 +1448,139 @@ class TestNormaliseTmBasis:
         raw = np.asarray(real_psr.Mmat, dtype=np.float64)
         nonzero = int((np.sqrt(np.sum(raw ** 2, axis=0)) > 0).sum())
         assert M.shape[1] == nonzero
+
+
+# Epoch-averaged covariance GPs for several pulsars
+
+_AVGCOV_FIXTURES = ['single_backend', 'multi_backend', 'empty_epoch']
+_AVGCOV_POS = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.6, 0.0, 0.8]]
+
+
+def _se_kernel(tau, log10_sigma, log10_ell):
+    return 10**(2 * log10_sigma) * jnp.exp(-0.5 * (tau / 10**log10_ell)**2)
+
+
+@pytest.fixture(scope='module')
+def avgcov_psrs():
+    """Three fake pulsars with 20, 15 and 58 epochs and distinct sky positions."""
+    data = Path(__file__).parent / 'data'
+    psrs = [ds.Pulsar.read_feather(data / f'{n}_pulsar.feather') for n in _AVGCOV_FIXTURES]
+    for i, (psr, pos) in enumerate(zip(psrs, _AVGCOV_POS)):
+        psr.name = f'FAKE{i}'
+        psr.pos = np.array(pos) / np.linalg.norm(pos)
+    return psrs
+
+
+def _white(psr):
+    return matrix.NoiseMatrix1D_novar(psr.toaerrs**2)
+
+
+def _single_logL(psr, tm=False, **kwargs):
+    gp = ds.makegp_avgcov(psr, _se_kernel, **kwargs)
+    tm_gp = [ds.makegp_timing(psr, constant=1e-12)] if tm else []
+    return ds.PulsarLikelihood([psr.residuals, _white(psr)] + tm_gp + [gp]).logL
+
+
+# Hyperparameters; ell in seconds. The fixtures span about 30 minutes, with epochs
+# 90 s, 120 s and 5 s apart. Each ell is below its pulsar's epoch spacing so that the
+# kernel matrices are well conditioned (smallest/largest eigenvalue > 0.08); longer
+# ell make them numerically singular. The common ell of 4 s still correlates the
+# pulsars' coincident epochs (t = 0, 90, 120, 180, 240 s).
+_AVGCOV_SIGMA = [-6.0, -6.2, -5.9]
+_AVGCOV_ELL = [1.7, 1.8, 0.5]
+_AVGCOV_COMMON = {'log10_sigma': -6.1, 'log10_ell': 0.6}
+
+
+@pytest.mark.parametrize('mode', ['per_pulsar', 'common', 'vector'])
+def test_commongp_avgcov_matches_single_pulsars(avgcov_psrs, mode):
+    psrs = avgcov_psrs
+    name = 'avgcovCommonGP'
+
+    if mode == 'per_pulsar':
+        cgp = ds.makecommongp_avgcov(psrs, _se_kernel)
+        params = {}
+        for psr, s, l in zip(psrs, _AVGCOV_SIGMA, _AVGCOV_ELL):
+            params[f'{psr.name}_{name}_log10_sigma'] = s
+            params[f'{psr.name}_{name}_log10_ell'] = l
+        expected = sum(_single_logL(psr, name=name)(params) for psr in psrs)
+    elif mode == 'common':
+        common = ['log10_sigma', 'log10_ell']
+        cgp = ds.makecommongp_avgcov(psrs, _se_kernel, common=common)
+        params = dict(_AVGCOV_COMMON)
+        expected = sum(_single_logL(psr, name=name, common=common)(params) for psr in psrs)
+    else:
+        cgp = ds.makecommongp_avgcov(psrs, _se_kernel, vector=True)
+        params = {f'{name}_log10_sigma(3)': np.array(_AVGCOV_SIGMA), f'{name}_log10_ell(3)': np.array(_AVGCOV_ELL)}
+        expected = 0.0
+        for i, psr in enumerate(psrs):
+            single = {f'{psr.name}_{name}_log10_sigma': _AVGCOV_SIGMA[i], f'{psr.name}_{name}_log10_ell': _AVGCOV_ELL[i]}
+            expected = expected + _single_logL(psr, name=name)(single)
+
+    logL = ds.ArrayLikelihood([ds.PulsarLikelihood([psr.residuals, _white(psr)]) for psr in psrs], commongp=cgp).logL
+    assert sorted(logL.params) == sorted(params)
+
+    # two exact evaluations of the same Gaussian likelihood: agreement to roundoff
+    np.testing.assert_allclose(float(logL(params)), float(expected), rtol=1e-10)
+
+
+def test_globalgp_avgcov_matches_dense(avgcov_psrs):
+    import scipy.linalg as sl
+    import scipy.stats as ss
+
+    psrs = avgcov_psrs
+    gp = ds.makeglobalgp_avgcov(psrs, _se_kernel, ds.hd_orf, name='gw')
+    params = {f'gw_{k}': v for k, v in _AVGCOV_COMMON.items()}
+    assert sorted(gp.Phi.params) == sorted(params)
+
+    # GlobalLikelihood needs each pulsar's noise to be a Woodbury kernel, so add a constant timing GP.
+    tms = [ds.makegp_timing(psr, constant=1e-12) for psr in psrs]
+    logL = ds.GlobalLikelihood([ds.PulsarLikelihood([psr.residuals, _white(psr), tm]) for psr, tm in zip(psrs, tms)],
+                               globalgp=gp).logL
+
+    # dense reference: y ~ N(0, N + U Phi U^T), Phi_ab = HD(a, b) K(t_a, t_b)
+    ts, Us = zip(*[(t, U) for t, _, U in (ds.signals.epochavgbasis(psr, 0) for psr in psrs)])
+    tall = np.concatenate(ts)
+    sizes = [len(t) for t in ts]
+    orf = np.array([[float(ds.hd_orf(p1.pos, p2.pos)) for p2 in psrs] for p1 in psrs])
+    pidx = np.repeat(np.arange(len(psrs)), sizes)
+    sigma, ell = 10**_AVGCOV_COMMON['log10_sigma'], 10**_AVGCOV_COMMON['log10_ell']
+    K = sigma**2 * np.exp(-0.5 * ((tall[:, None] - tall[None, :]) / ell)**2)
+    Phi = orf[pidx][:, pidx] * K
+    U = sl.block_diag(*Us)
+    M = sl.block_diag(*[np.asarray(tm.F) for tm in tms])
+    C = np.diag(np.concatenate([psr.toaerrs**2 for psr in psrs])) + 1e-12 * M @ M.T + U @ Phi @ U.T
+    y = np.concatenate([psr.residuals for psr in psrs])
+    # discovery's logL omits the constant -n/2 log(2 pi)
+    expected = ss.multivariate_normal(mean=np.zeros(len(y)), cov=C).logpdf(y) + 0.5 * len(y) * np.log(2 * np.pi)
+
+    np.testing.assert_allclose(float(logL(params)), expected, rtol=1e-10)
+
+
+def test_globalgp_avgcov_diagonal_orf(avgcov_psrs):
+    psrs = avgcov_psrs
+
+    gp = ds.makeglobalgp_avgcov(psrs, _se_kernel, ds.uncorrelated_orf, name='gw')
+    logL = ds.GlobalLikelihood(
+        [ds.PulsarLikelihood([psr.residuals, _white(psr), ds.makegp_timing(psr, constant=1e-12)]) for psr in psrs],
+        globalgp=gp,
+    ).logL
+
+    params = {f'gw_{k}': v for k, v in _AVGCOV_COMMON.items()}
+    common = ['gw_log10_sigma', 'gw_log10_ell']
+    expected = sum(_single_logL(psr, tm=True, name='gw', common=common)(params) for psr in psrs)
+
+    np.testing.assert_allclose(float(logL(params)), float(expected), rtol=1e-10)
+
+
+def test_avgcov_index(avgcov_psrs):
+    psrs = avgcov_psrs
+    sizes = [20, 15, 58]
+
+    ggp = ds.makeglobalgp_avgcov(psrs, _se_kernel, ds.hd_orf)
+    gslices = [ggp.index[f'{psr.name}_avgcovGlobalGP_coefficients({n})'] for psr, n in zip(psrs, sizes)]
+    assert [(s.start, s.stop) for s in gslices] == [(0, 20), (20, 35), (35, 93)]
+    assert ggp.pos == [psr.pos for psr in psrs] and ggp.name == [psr.name for psr in psrs]
+
+    cgp = ds.makecommongp_avgcov(psrs, _se_kernel)
+    cslices = [cgp.index[f'{psr.name}_avgcovCommonGP_coefficients({n})'] for psr, n in zip(psrs, sizes)]
+    assert [(s.start, s.stop) for s in cslices] == [(0, 20), (58, 73), (116, 174)]
