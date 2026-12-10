@@ -156,6 +156,18 @@ and the checked models are the same objects.
 A real-scale check (5 pulsars, CW + HD global + decentered common RN) agrees
 between the two kernel paths to ~1e-9 relative.
 
+**Decentering with an ExtSignal is compared at equal coefficients.** With
+`decenter=True` and `extsignals=[...]` the two paths use different whitened
+coordinates: the `matrix.py` closure whitens about `A⁻¹FᵀN⁻¹y`, the metamath
+transport about `A⁻¹FᵀN⁻¹(y − F_ext c_ext)`, the conditional mode given the
+ExtSignal. Both are exact charts of the same density over the coefficients `c`,
+so `logL` agrees, but `clogL` at the same whitened `xi` does not; the tests
+compare `clogL` where both paths reach the same `c`
+(`test_clogL_decenter_extsignal_equal_coefficients`). The real-scale `clogL`
+figure above predates the transport and was taken at equal `xi`. Whitened
+samples from one path cannot be replayed on the other; `c` and the
+hyperparameters can.
+
 ### Not yet cross-checked
 
 - **`cglogL`** — the conjugate-gradient log-likelihood for very large arrays
