@@ -33,6 +33,11 @@ def cholesky_backend(metamath_backend):
     yield
 
 
+def _decenter_transport(model):
+    """The transport `decenter=True` builds for `model`."""
+    return tr.decenter(model.psls, model.commongp, model.globalgp, model.extsignals)
+
+
 # ==========================================================================
 # 1. Parity with the decenter closure that the transport replaced
 # ==========================================================================
@@ -76,7 +81,7 @@ def test_transport_matches_the_decenter_closure(psrs, cholesky_backend, recipe):
     tolerance, and the floor covers NumPy-vs-JAX Cholesky roundoff."""
     model = getattr(R, recipe)(psrs)
     legacy = _legacy_decenter_transform(model)
-    transport = model._decenter_transport()
+    transport = _decenter_transport(model)
     rp = transport.as_reparam()
 
     hyper = [p for p in sorted(model.clogL.params) if "_coefficients(" not in p]
@@ -769,7 +774,7 @@ def test_transport_rejects_1d_extsignal_basis(psr, metamath_backend):
 
 def test_decenter_sugar_centers_extsignals(psrs, metamath_backend):
     model = R.decenter_extsignal_cw(psrs)
-    at = model._decenter_transport()
+    at = _decenter_transport(model)
     cw_names = set(model.extsignals[0].params)  # includes {psr}_cw_phi_psr
     assert cw_names
     assert cw_names <= set(at.params)
@@ -780,7 +785,7 @@ def test_decenter_sugar_centers_extsignals(psrs, metamath_backend):
 def test_decenter_sugar_without_extsignals_unchanged_params(psrs, metamath_backend):
     """No ExtSignal names appear on a GP-only decenter transport."""
     model = R.decenter_intrinsic_rn(psrs)
-    at = model._decenter_transport()
+    at = _decenter_transport(model)
     assert "origin_extsignals" not in at.diagnostics()
     cw_names = set(R.decenter_extsignal_cw(psrs).extsignals[0].params)
     assert cw_names.isdisjoint(at.params)
@@ -823,7 +828,7 @@ def test_explicit_transport_does_not_absorb_likelihood_extsignals(psrs, metamath
 def test_apply_grad_log10_h0_is_the_centering_path(psrs, metamath_backend):
     """d(apply)/d(cw_log10_h0) is finite, matches FD, and is absent without centering."""
     model = R.decenter_extsignal_cw(psrs)
-    at = model._decenter_transport()
+    at = _decenter_transport(model)
     name = "cw_log10_h0"
     assert name in at.params
     np.random.seed(0)
@@ -876,7 +881,7 @@ def test_apply_grad_log10_h0_is_the_centering_path(psrs, metamath_backend):
 
 @pytest.mark.parametrize("recipe", DECENTER_RECIPES)
 def test_array_conditioner_equals_the_per_pulsar_rows(psrs, metamath_backend, recipe):
-    transport = getattr(R, recipe)(psrs)._decenter_transport()
+    transport = _decenter_transport(getattr(R, recipe)(psrs))
     for _ in range(5):
         params = ds.sample_uniform(transport.params)
         np.testing.assert_array_equal(
@@ -951,10 +956,10 @@ def test_bake_is_float64_under_float32_working(psrs, cholesky_backend):
     left G0 indefinite (lambda_min ~ -1e-5 lambda_max), so G0 + diag(p) went
     indefinite for legal hyperparameters and NUTS saw NaN log-densities."""
     m64 = R.decenter_intrinsic_rn_global_hd(psrs)
-    t64 = m64._decenter_transport()
+    t64 = _decenter_transport(m64)
 
     def build():
-        return R.decenter_intrinsic_rn_global_hd(psrs)._decenter_transport()
+        return _decenter_transport(R.decenter_intrinsic_rn_global_hd(psrs))
     t32 = _with_float32_working(build)
 
     assert t32._G0.dtype == jax.numpy.float64

@@ -153,3 +153,48 @@ def test_signal_object_reprs(psr, psrs, _matrix_backend):
 
     g = R.intrinsic_rn_plus_global_hd(psrs)
     assert "GlobalVariableGP" in repr(g.globalgp) and "hd_orf" in repr(g.globalgp)
+
+
+def _coefficients(model):
+    frame = S.summary_frame(model)
+    return dict(zip(zip(frame.collection, frame.signal), frame.coefficients))
+
+
+def test_coefficients_column_follows_the_assembled_index(psr, backend):
+    """Chained (`concat=False`) variable GPs: clogL samples only the last one."""
+    args = [psr.residuals,
+            ds.makenoise_measurement(psr, psr.noisedict),
+            ds.makegp_timing(psr, svd=True),
+            ds.makegp_fourier(psr, ds.powerlaw, components=10, name="rednoise"),
+            ds.makegp_fourier(psr, ds.powerlaw, components=5, name="crn")]
+
+    fused = _coefficients(ds.PulsarLikelihood(args))
+    chained = _coefficients(ds.PulsarLikelihood(args, concat=False))
+
+    assert fused[psr.name, "rednoise"] == fused[psr.name, "crn"] == "sampled"
+    assert chained[psr.name, "rednoise"] == "marginalized"
+    assert chained[psr.name, "crn"] == "sampled"
+    assert fused[psr.name, "timingmodel"] == "marginalized"
+    assert fused[psr.name, "measurement"] == "-"
+
+
+def test_coefficients_column_of_an_array(psrs, backend):
+    """A commongp is sampled in place of the pulsars' own GPs."""
+    psls = [ds.PulsarLikelihood([
+        p.residuals,
+        ds.makenoise_measurement(p, p.noisedict),
+        ds.makegp_fourier(p, ds.powerlaw, components=10, name="dmgp")]) for p in psrs]
+    commongp = ds.makecommongp_fourier(psrs, ds.powerlaw, components=10,
+                                       T=ds.getspan(psrs), name="rednoise")
+
+    alone = _coefficients(ds.ArrayLikelihood(psls))
+    model = ds.ArrayLikelihood(psls, commongp=commongp)
+    common = _coefficients(model)
+
+    for p in psrs:
+        assert alone[p.name, "dmgp"] == "sampled"
+        assert common[p.name, "dmgp"] == "marginalized"
+    assert common["(shared)", "rednoise"] == "sampled"
+
+    assert "coefficients" in model.summary()
+    assert "<th>coefficients</th>" in S.summary_html(model)

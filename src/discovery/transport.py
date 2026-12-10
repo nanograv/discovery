@@ -751,3 +751,32 @@ class ArrayTransport(_Reparam):
         if self._extsignals:
             out["origin_extsignals"] = [name for *_, name in self._extsignals]
         return out
+
+
+def decenter(psls, commongp, globalgp=None, extsignals=None):
+    """The `ArrayLikelihood(decenter=True)` transport, as an `ArrayTransport`.
+
+    Per pulsar: one block per commongp (plus the CURN view of `globalgp`),
+    the pulsar's own kernel `psl.N` frozen as reference noise, and the
+    conditional mode given its residuals minus any `extsignals` as origin.
+
+    A per-pulsar kernel with free parameters cannot be frozen and raises;
+    build the `Transport`s by hand with a pinned reference noise instead.
+    """
+    cgps = commongp if isinstance(commongp, list) else [commongp]
+    npsr = len(psls)
+
+    transports = []
+    for i, psl in enumerate(psls):
+        blocks = [gp_block(gp, psr_slot=i) for gp in cgps]
+        if globalgp is not None:
+            blocks.append(globalgp_curn_block(globalgp, i, npsr))
+        transports.append(Transport(
+            blocks,
+            reference_noise=reference_noise_frozen(
+                psl.N, {}, description=f"frozen per-pulsar kernel "
+                                       f"({getattr(psl, 'name', i)})"),
+            reference_residual=psl.y,
+            origin_extsignals=extsignals, psr_slot=i))
+
+    return ArrayTransport(transports)

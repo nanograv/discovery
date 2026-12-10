@@ -1426,6 +1426,21 @@ class VectorWoodburyKernel(Kernel):
         return self._coefficientproduct(vectorresidualcomponent, ys, transform, extsignals)
 
 
+def dense_coefficient_logprior(c, Phi):
+    """One-factor dense Gaussian log-density (LU + log|diag|)."""
+    cf = jsp.linalg.lu_factor(Phi)
+    flat = c.reshape(-1)
+    solved = jsp.linalg.lu_solve(cf, flat)
+    logabsdet = jnp.sum(jnp.log(jnp.abs(jnp.diag(cf[0]))))
+    return -0.5 * (flat @ solved + logabsdet)
+
+
+def inverse_coefficient_logprior(c, inverse, logabsdet):
+    """Gaussian log-density from an analytic ``(Phi^{-1}, log|Phi|)`` pair."""
+    flat = c.reshape(-1)
+    return -0.5 * (flat @ inverse @ flat + logabsdet)
+
+
 class CompoundGP:
     def __new__(cls, x):
         if not isinstance(x, (list, tuple)):
@@ -1508,6 +1523,8 @@ class CompoundGP:
             matches gp.index slice ordering).
           - `gp.separable_prior` (one ORF, diagonal spectrum): the same
             density from `structured.separable_contrib`, without the dense Phi.
+          - dense Phi with an analytic `(inverse, logabsdet)` (`gp.Phi_inv` or
+            `gp.Phi.inv`): the same density without factorising Phi.
         """
         b = mm.GraphBuilder()
         c_for_prior = b.leaf(None, name='c_for_prior')
@@ -1521,11 +1538,6 @@ class CompoundGP:
 
         def _slice_op(s, e):
             return lambda c: c[:, s:e]
-
-        def _dense_contrib(c_, Phi_):
-            cf = c_.reshape(-1)
-            return (-0.5 * cf @ jnp.linalg.solve(Phi_, cf)
-                    - 0.5 * jnp.linalg.slogdet(Phi_)[1])
 
         def _diag_contrib(c_, Phi_):
             return (-0.5 * jnp.sum(c_ * c_ / Phi_)
@@ -1546,9 +1558,16 @@ class CompoundGP:
                      b.leaf(separable.orf_logdet, name=f'gp{i}_orf_logdet')],
                     description=f'gp{i} separable logprior'))
                 continue
+            inv_fn = getattr(gp, 'Phi_inv', None) or getattr(gp.Phi, 'inv', None)
+            if isinstance(gp.Phi, NoiseMatrix2D) and inv_fn is not None:
+                inverse, logabsdet = b.leaf(inv_fn, name=f'gp{i}_analytic_inverse').split()
+                contribs.append(b.node(
+                    inverse_coefficient_logprior, [c_slice, inverse, logabsdet],
+                    description=f'gp{i} analytic-inverse logprior'))
+                continue
             phi_n_leaf = b.leaf(gp.Phi.N, name=f'gp{i}_phiN')
             if isinstance(gp.Phi, NoiseMatrix2D):
-                contrib = b.node(_dense_contrib, [c_slice, phi_n_leaf],
+                contrib = b.node(dense_coefficient_logprior, [c_slice, phi_n_leaf],
                                  description=f'gp{i} dense logprior')
             else:
                 contrib = b.node(_diag_contrib, [c_slice, phi_n_leaf],

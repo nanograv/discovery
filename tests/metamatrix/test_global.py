@@ -13,7 +13,7 @@ import jax
 
 import discovery as ds
 
-from ._comparison import assert_close, assert_params_equal
+from ._comparison import assert_cho_close, assert_close, assert_params_equal
 from ._routes import build_routes
 import discovery.recipes as R
 
@@ -82,11 +82,7 @@ def test_conditional(psrs, build):
         mu, cf = r[route].conditional(p0)
         assert_close(np.asarray(mu), np.asarray(mu_ref), kind="coeffs",
                      name=f"{build.__name__}[{route}].mu")
-        # rtol 1e-6, not assert_close's 1e-8: at some draws (global_hd, seed 0)
-        # float64 roundoff in this Cholesky factor reaches ~1e-7 relative.
-        np.testing.assert_allclose(np.asarray(cf[0]), np.asarray(cf_ref[0]), rtol=1e-6,
-                                   atol=1e-10 * np.max(np.abs(cf_ref[0])),
-                                   err_msg=f"{build.__name__}[{route}].cf matrix diverged")
+        assert_cho_close(cf, cf_ref, name=f"{build.__name__}[{route}].cf")
 
 
 SAMPLE_ROWS = [
