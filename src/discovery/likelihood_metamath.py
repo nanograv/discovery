@@ -111,26 +111,21 @@ class PulsarLikelihood(summary.SummaryMixin):
 
         noise, y = noise[0], y[0]
 
-        # Timing-model projection (float32-safe, ADR 0004): any GP marked
-        # `project=True` (via makegp_timing(..., project=True)), constant or
-        # variable, is projected OUT rather than given a 1e40 prior. The
-        # remaining constant GPs stay the kept Woodbury block; remaining
-        # variable GPs are layered on top. Off by default → byte-identical.
-        proj_vgps = [g for g in vgps if getattr(g, 'project', False)]
-        vgps_keep = [g for g in vgps if not getattr(g, 'project', False)]
-
-        if cgps or proj_vgps:
+        if cgps:
+            # Timing-model projection (float32-safe, ADR 0004): any GP marked
+            # `project=True` (via makegp_timing(..., project=True)) is projected
+            # OUT rather than given a 1e40 prior; the remaining cgps stay ordinary
+            # Woodbury blocks. Off by default → byte-identical to the branch below.
             proj_cgps = [g for g in cgps if getattr(g, 'project', False)]
             keep_cgps = [g for g in cgps if not getattr(g, 'project', False)]
-            proj_gps = proj_cgps + proj_vgps
 
-            if proj_gps:
+            if proj_cgps:
                 if not keep_cgps:
                     raise NotImplementedError(
                         "timing-model projection currently requires at least one "
                         "non-projected GP (e.g. ECORR) as the kept Woodbury block.")
                 # M = timing basis (concatenate if several projected GPs).
-                Mbases = [g.F for g in proj_gps]
+                Mbases = [g.F for g in proj_cgps]
                 M = (Mbases[0] if len(Mbases) == 1
                      else jax.numpy.concatenate([jax.numpy.asarray(b) for b in Mbases], axis=1))
                 kc = (metamath.CompoundGP(keep_cgps)
@@ -146,19 +141,19 @@ class PulsarLikelihood(summary.SummaryMixin):
         else:
             csm = noise
 
-        for vgp in vgps:
-            if hasattr(vgp, 'gpname') and vgp.gpname == 'gw':
-                self.gw = vgp
+        if vgps:
+            for vgp in vgps:
+                if hasattr(vgp, 'gpname') and vgp.gpname == 'gw':
+                    self.gw = vgp
 
-        if vgps_keep:
-            if len(vgps_keep) > 1 and concat:
-                vgp = metamath.CompoundGP(vgps_keep)
+            if len(vgps) > 1 and concat:
+                vgp = metamath.CompoundGP(vgps)
                 vsm = metamath.WoodburyKernel(csm, vgp.F, vgp.Phi)
                 vsm.index = getattr(vgp, 'index', None)
                 vsm.mean = getattr(vgp, 'mean', None)
             else:
                 vsm = csm
-                for vgp in vgps_keep:
+                for vgp in vgps:
                     vsm = metamath.WoodburyKernel(vsm, vgp.F, vgp.Phi)
                     vsm.index = getattr(vgp, 'index', None)
                     vsm.mean = getattr(vgp, 'mean', None)
