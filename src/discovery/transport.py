@@ -27,6 +27,8 @@ density is exact however well A approximates the posterior precision.
 Failure semantics: construction raises, `validate` raises, and `apply` is
 NaN-propagating JAX.
 """
+import hashlib
+import json
 from dataclasses import dataclass, replace
 
 import numpy as np
@@ -279,6 +281,14 @@ class _Reparam:
         rp.params = list(self.params)
         return rp
 
+    def fingerprint(self):
+        """Stable digest of the structure reported by `diagnostics()`; it does
+        not depend on parameter values."""
+        payload = json.dumps(
+            {"schema": self._schema, "structure": self.diagnostics()},
+            sort_keys=True, separators=(",", ":"))
+        return "sha256:" + hashlib.sha256(payload.encode()).hexdigest()
+
 
 class Transport(_Reparam):
     """Per-pulsar frozen-reference transport  xi -> (q, ldJ).
@@ -294,6 +304,7 @@ class Transport(_Reparam):
     `softclip` (`{block name: zmax}`) bounds mu on those blocks to
     `zmax * tanh(mu / zmax)`; like any translation it leaves ldJ unchanged.
     """
+    _schema = "discovery-transport-v1"
 
     def __init__(self, blocks, *, reference_noise, reference_residual=None,
                  origin="conditional_mode", origin_extsignals=None,
@@ -569,6 +580,7 @@ class ArrayTransport(_Reparam):
     contract is rectangular), a common origin, no softclip, and either no
     ExtSignal origins or the same ones on every pulsar.
     """
+    _schema = "discovery-array-transport-v1"
 
     def __init__(self, transports):
         self.transports = transports = list(transports)
