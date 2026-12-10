@@ -424,7 +424,7 @@ class OS:
             N = getN(params)
             ks = [k(params) for k in kernelsolves]
 
-            if sN.ndim == 2:
+            if N.ndim == 2:
                 raise NotImplementedError("Complex rhosigma not defined for 2D Phi.")
 
             sN = matrix.jnp.sqrt(N)
