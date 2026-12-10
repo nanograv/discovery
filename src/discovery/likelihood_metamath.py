@@ -617,7 +617,9 @@ class ArrayLikelihood(summary.SummaryMixin):
         # for signals needing higher frequencies than the GP bases reach (e.g. a
         # CW); see discovery.deterministic.makecw_extsignal. For same-basis
         # deterministic Fourier signals, use makecommongp_fourier(..., means=...)
-        # instead.
+        # instead. logL and conditional subtract F @ coeffs(params) from the
+        # residuals before the Woodbury; clogL folds the same signal in as
+        # cross-terms.
         self.extsignals = extsignals
         # transport: a caller-built `transport.ArrayTransport` applied to the
         # sampled coefficients in `clogL`, e.g. one whose reference noise is
@@ -700,8 +702,12 @@ class ArrayLikelihood(summary.SummaryMixin):
         self.vsm.index = getattr(commongp, 'index', None)
         self.vsm.means = getattr(commongp, 'means', None)
 
+        # Always from psl.y, not self.ys: logL may have run first and the two
+        # cached properties must not subtract the signal twice.
+        raw_ys = tuple(psl.y for psl in self.psls)
+        ys = kh.residuals_minus_extsignals(raw_ys, self.extsignals)
         if hasattr(self.vsm, 'make_conditional'):
-            return ffunc(self.vsm.make_conditional(self.ys))
+            return ffunc(self.vsm.make_conditional(ys))
         else:
             raise NotImplementedError('No ArrayLikelihood.conditional with this setup so far.')
 
@@ -800,6 +806,7 @@ class ArrayLikelihood(summary.SummaryMixin):
         commongp = metamath.CompoundGP(self.commongp)
 
         Ns, self.ys = zip(*[(psl.N, psl.y) for psl in self.psls])
+        ys = kh.residuals_minus_extsignals(self.ys, self.extsignals)
         self.vsm = metamath.VectorWoodburyKernel(Ns, commongp.F, commongp.Phi)
         self.vsm.index = getattr(commongp, 'index', None)
         self.vsm.means = getattr(commongp, 'means', None)
@@ -810,10 +817,11 @@ class ArrayLikelihood(summary.SummaryMixin):
             self.vsm.P_ref = self._freeze_reference(commongp.Phi)
 
         if self.globalgp is None:
-            loglike = ffunc(self.vsm.make_kernelproduct(self.ys))
+            loglike = ffunc(self.vsm.make_kernelproduct(ys))
         else:
             if isinstance(self.globalgp.Phi, metamath.NoiseMatrix):
                 Ns, self.ys = zip(*[(psl.N, psl.y) for psl in self.psls])
+                ys = kh.residuals_minus_extsignals(self.ys, self.extsignals)
                 self.gsm = metamath.GlobalWoodburyKernel(self.vsm, self.globalgp.Fs, self.globalgp.Phi)
                 self.gsm.means = getattr(self.globalgp, 'means', None)
 
@@ -823,10 +831,10 @@ class ArrayLikelihood(summary.SummaryMixin):
                 if self.reference is not None:
                     self.gsm.P_ref = self._freeze_reference(self.globalgp.Phi)
 
-                loglike = ffunc(self.gsm.make_kernelproduct(self.ys))
+                loglike = ffunc(self.gsm.make_kernelproduct(ys))
             else:
                 P_var_inv = self.globalgp.Phi_inv or self.globalgp.Phi.make_inv()
-                kterms = self.vsm.make_kernelterms(self.ys, self.globalgp.Fs)
+                kterms = self.vsm.make_kernelterms(ys, self.globalgp.Fs)
 
                 npsr = len(self.globalgp.Fs)
                 ngp = self.globalgp.Fs[0].shape[1]

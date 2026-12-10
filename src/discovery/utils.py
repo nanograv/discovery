@@ -378,9 +378,11 @@ class ExtSignal:
     its coefficients are a deterministic function of a handful of physical
     parameters, supplied by ``coeffs``.
 
-    The object is purely declarative and noise-free; all noise-dependent
-    linear algebra (cross-terms with the GP basis and the data) lives in
-    the kernelproduct_gpcomponent path of whichever backend is in use.
+    The object is purely declarative and noise-free. Marginal ``logL`` and
+    ``conditional`` subtract ``F @ coeffs(params)`` from each pulsar's
+    residuals before the Woodbury (``residuals_minus_extsignals``). ``clogL``
+    adds the same signal as cross-terms with the GP basis: no prior and no
+    Jacobian.
 
     Parameters
     ----------
@@ -408,6 +410,37 @@ class ExtSignal:
         if pars:
             bits.append('params: ' + ', '.join(pars[:4]) + (', …' if len(pars) > 4 else ''))
         return '<' + ' | '.join(bits) + '>'
+
+
+def residuals_minus_extsignals(ys, extsignals):
+    """Per-pulsar residuals with deterministic ExtSignals removed.
+
+    Returns ``ys`` unchanged when ``extsignals`` is empty. Otherwise each
+    entry is a delay-like callable ``params -> y_i - sum_e F_e,i @ c_e(params)[i]``
+    whose ``.params`` lists the ExtSignal parameters (plus any parameters of a
+    callable residual). A Woodbury that already accepts a delay-like residual
+    then marginalises ``y - F_ext c_ext`` and exposes those parameters.
+    """
+    if not extsignals:
+        return ys
+
+    signals = tuple(extsignals)
+    ext_params = [p for es in signals for p in (getattr(es, "params", None) or [])]
+    out = []
+    for i, y in enumerate(ys):
+        y_params = list(getattr(y, "params", None) or []) if callable(y) else []
+
+        def residual(params, y=y, i=i, signals=signals):
+            base = y(params=params) if callable(y) else y
+            acc = None
+            for es in signals:
+                piece = jnp.asarray(es.Fs[i]) @ jnp.asarray(es.coeffs(params)[i])
+                acc = piece if acc is None else acc + piece
+            return base - acc
+
+        residual.params = sorted(set(y_params + ext_params))
+        out.append(residual)
+    return tuple(out)
 
 
 def make_uind(U):
