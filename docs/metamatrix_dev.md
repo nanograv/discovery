@@ -25,7 +25,7 @@ transition, not a second product line.
   topologies the recipes and example notebooks use.
 - **Not yet done:** delete `matrix.py` / legacy `likelihood.py`, collapse the
   factory to metamath-only, replace route-vs-route parity with goldens. See
-  section 11.
+  section 12.
 
 Motivation in one sentence: `matrix.py` enumerates const/var combinations of
 $N$, $F$, $P$ as sibling classes (~4–6 copies of each method); the graph path
@@ -46,6 +46,7 @@ writes the math once and lets **constant folding** specialise.
 | `src/discovery/signals.py` / `deterministic.py` | Model builders; kernels via factory + utils markers. |
 | `src/discovery/likelihood.py` | Legacy likelihoods on `matrix.py` (oracle). |
 | `src/discovery/likelihood_metamath.py` | Graph-native `PulsarLikelihood` / `GlobalLikelihood` / `ArrayLikelihood`. |
+| `src/discovery/transport.py` | Decentering as a free-standing reparameterization (`Transport`, `ArrayTransport`, `decenter`); a boundary module, see section 8. |
 | `src/discovery/structured.py` | Separable Fourier prior for global GPs (`SeparableFourierPrior`, `diagonal_fourier_covariance`). |
 | `src/discovery/summary.py` | Model tables and kernel trees, shared by both likelihood families through `SummaryMixin`. |
 | `src/discovery/recipes/` | Importable model zoo shared by tests and the cookbook. |
@@ -191,6 +192,7 @@ Graph folding dissolves const/var and most 1D/2D/vector splits:
 | (ad hoc) | `GlobalWoodburyKernel` | first-class HD kernel |
 | `NoiseMatrix1D_{novar,var}` | `NoiseMatrix1D` | array or callable |
 | `NoiseMatrix2D_{novar,var}` | `NoiseMatrix2D` | |
+| `NoiseMatrix12D_var` | `NoiseMatrix12D` | ndim dispatch retained |
 | `NoiseMatrixSM_{novar,var}` | `NoiseMatrixSM` | indexed SM |
 | `VectorNoiseMatrix{1D,12D}_var` | `NoiseMatrix1D/12D` | vector distinction dissolved |
 | `CompoundGP`, `VectorCompoundGP` | `CompoundGP` | mixed-Φ marginal path supported |
@@ -209,9 +211,10 @@ test monkeypatch still works.
 
 `logL`, `clogL`, `conditional`, `sample` and `sample_conditional` are
 `functools.cached_property` attributes that build a graph and materialise it
-with `ffunc`. Assigning `residuals` on a `PulsarLikelihood` or
-`GlobalLikelihood` drops every cached frontend (`_invalidate`), so each is
-rebuilt on next access.
+with `ffunc`. Assigning `residuals` on a `PulsarLikelihood`,
+`GlobalLikelihood` or `ArrayLikelihood` drops every cached frontend
+(`_invalidate`), so each is rebuilt on next access; the two multi-pulsar
+classes first forward the new residuals to their `PulsarLikelihood`s.
 
 ### 7.2 `clogL`
 
@@ -229,7 +232,7 @@ graphs from it, chosen by `clogl_form_resolved`:
 Both go through `VectorWoodburyKernel._coefficientproduct`, which wires the
 prior, reparams, means and ExtSignal leaves; the two graphs take the same
 leaves and name the same outputs. Reparameterizations of the coefficients
-(`decenter=True`, then `transform=`) and per-GP `means` enter as leaves; their
+(the transport, then `transform=`) and per-GP `means` enter as leaves; their
 Jacobians compose.
 
 `clogl_form="auto"` is resolved by `metamatrix.graph_params(graph)`: the sorted
@@ -238,15 +241,23 @@ and into graphs attached to a leaf callable as `.graph`. It is pure inspection;
 nothing is folded or evaluated. `ArrayLikelihood.clogl_form_resolved` applies
 it to each `psl.N.make_solve` and picks `"residual"` if any has parameters.
 
-`decenter=True` builds its whitening transform as a closure inside `clogL`,
-precomputing $F^\top N^{-1} F$ and $F^\top N^{-1} y$ under the assumption that
-each pulsar's noise and basis are constant.
+`decenter=True` does not build anything inside the likelihood: when `clogL`
+is built it calls `transport.decenter(psls, commongp, globalgp, extsignals)`
+and uses the returned `ArrayTransport` exactly as it would a caller's
+`transport=` (section 8). The in-likelihood decentering closure survives only
+in `likelihood.py`.
 
 **Coefficient prior.** With a `commongp` and a `globalgp`,
-`CompoundGP._build_mixed_logprior` sums one prior node per GP: a diagonal
-node for a per-pulsar-diagonal $\Phi$; for a dense $\Phi$, the separable
-node if `gp.separable_prior` is set, else the dense node (solve plus
-`slogdet` of the full matrix).
+`CompoundGP._build_mixed_logprior` sums one prior node per GP, taking the
+first that applies:
+
+1. **separable** (`separable_contrib`) if `gp.separable_prior` is set;
+2. **analytic inverse** (`inverse_coefficient_logprior`) for a dense $\Phi$
+   (`NoiseMatrix2D`) whose GP carries an `(inverse, logabsdet)` callable as
+   `gp.Phi_inv` or `gp.Phi.inv`; $\Phi$ is not factorized;
+3. **one LU factor** (`dense_coefficient_logprior`) for any other dense
+   $\Phi$: one `lu_factor`, used for both the solve and the log-determinant;
+4. **diagonal** for a per-pulsar-diagonal $\Phi$.
 
 - `discovery.structured.SeparableFourierPrior` holds `orf_cholesky`,
   `orf_logdet` and the `spectrum(params)` callable.
@@ -260,7 +271,8 @@ node if `gp.separable_prior` is set, else the dense node (solve plus
   variance per Fourier coefficient; `makeglobalgp_fourier` attaches the
   separable prior only for a single tagged prior with a single ORF.
 - Tests: `tests/metamatrix/test_structured_prior.py` (separable against the
-  dense log-prior, factory attachment rules, node selection, `clogL` with and
+  dense log-prior, factory attachment rules, node selection, the LU and
+  analytic-inverse priors against the dense reference, `clogL` with and
   without the tag), `tests/metamatrix/test_residual_clogl.py` and
   `tests/metamatrix/test_graph_params.py`.
 
@@ -269,27 +281,68 @@ node if `gp.separable_prior` is set, else the dense node (solve plus
 `ArrayLikelihood(reference=...)` is read by `logL` only. `_freeze_reference`
 evaluates a GP level's prior covariance at the reference parameters once and
 attaches it to the kernel as `P_ref`; a kernel with a `P_ref` routes to its
-reference+delta twin (see section 9).
+reference+delta twin (see section 10).
 
 ### 7.4 `cglogL`
 
-`ArrayLikelihood.cglogL` is not covered by the parity suite. It depends on the
-optional `jaxopt` and `matfree` packages (imported in `utils.py` under a
-`try`; not declared in `pyproject.toml`), and with a `globalgp` it calls
-`VectorWoodburyKernel.make_kernelterms`, which `metamath.py` does not define.
+`likelihood_metamath.ArrayLikelihood.cglogL` raises `NotImplementedError` on
+entry (`tests/metamatrix/test_housekeeping.py`): the body below the `raise`
+needs `VectorWoodburyKernel.make_kernelterms`, which `metamath.py` does not
+define. The `likelihood.py` version is not covered by the parity suite and
+depends on the optional `jaxopt` and `matfree` packages (imported in
+`utils.py` under a `try`; not declared in `pyproject.toml`).
 
 ---
 
-## 8. Factory and test routes
+## 8. Transport (`transport.py`)
 
-### 8.1 `_kernels.py`
+The user-facing description (the map, `decenter=True`, the explicit API,
+failure semantics) is in the [user guide](metamatrix), section *Decentering
+and transport*.
+
+`transport.py` is a boundary module like `likelihood_metamath.py`: it may call
+`metamatrix.func` at construction to bake constants, and it enters the `clogL`
+graph only through the reparam contract `rp(params, c) -> (c_out, ldJ)` with
+`rp.params` (`as_reparam()`). Kernel methods in `metamath.py` stay graph-pure.
+
+- `transport.decenter(psls, commongp, globalgp=None, extsignals=None)` is the
+  `decenter=True` builder. Per pulsar it makes one `gp_block` per `commongp`,
+  a `globalgp_curn_block` when a `globalgp` is present, freezes `psl.N` with
+  `reference_noise_frozen(psl.N, {})`, and takes `psl.y` as reference
+  residual with the `extsignals` as origin.
+- `ArrayLikelihood.clogL` checks the transport's per-pulsar coefficient keys
+  against the kernel index, then puts it first in the reparam list, ahead of
+  `transform=`; Jacobians compose.
+- `ArrayTransport` evaluates a GP prior once for all pulsars when a block
+  position reads rows `0..npsr-1` of the same prior; otherwise it stacks the
+  per-pulsar precisions.
+- The factorization of $A$ calls `cho_factor` directly rather than the
+  `utils.config(factor=...)` alias, so that setting cannot change the map.
+- Constants ($G_0$, $b_0$, the ExtSignal products, the conditioner
+  precisions) are baked in `utils.bake_dtype()`; `Transport` refuses a baked
+  $G_0$ whose smallest eigenvalue is below $-10^{-9}$ times its largest.
+- `Transport` calls `_kernels.require_metamath`, so it cannot be built in
+  matrix mode.
+- With `decenter=True` and `extsignals=`, the transport whitens about the
+  conditional mode given the ExtSignal, the `likelihood.py` closure about the
+  mode without it. Parity is therefore checked at equal coefficients; see
+  [parity_coverage](design/metamatrix/parity_coverage).
+- Tests: `tests/metamatrix/test_transport.py` (parity with the `likelihood.py`
+  decentering closure, Jacobian, error paths, float64 bake) and
+  `tests/metamatrix/test_transport_structure.py`.
+
+---
+
+## 9. Factory and test routes
+
+### 9.1 `_kernels.py`
 
 ```text
 set_mode("metamath")  → constructors resolve via _METAMATH
 set_mode("matrix")    → fall through to matrix.* (monkeypatch still flows)
 ```
 
-### 8.2 Three parity routes (`tests/metamatrix/_routes.py`)
+### 9.2 Three parity routes (`tests/metamatrix/_routes.py`)
 
 | Route | Likelihood | Kernels |
 |---|---|---|
@@ -304,14 +357,15 @@ matrix route is built without setting the mode: it relies on the default being
 default flip must make the matrix route set its mode explicitly, or every
 comparison becomes a self-comparison under metamath.
 
-### 8.3 Coverage
+### 9.3 Coverage
 
 Parity rows exercise, at minimum:
 
 - Single pulsar: white noise, ECORR GP and SM, timing (fixed/variable), power-law
   RN, multi-VGP, fftcov 2D, fixed Fourier variance, delays.
 - Global: independent, HD, monopole, compound HD+monopole.
-- Array: IRN, combined CRN, HD, decenter, means, CW ExtSignal.
+- Array: IRN, combined CRN, HD, decenter, means, CW ExtSignal, decenter + CW
+  ExtSignal (at equal coefficients).
 
 `discovery.recipes` is the shared catalogue with the cookbook. The
 constructor → test map is in
@@ -319,11 +373,11 @@ constructor → test map is in
 
 ---
 
-## 9. Single precision / reference+delta (internals)
+## 10. Single precision / reference+delta (internals)
 
 Opt-in only; float64 path unchanged when off.
 
-### 9.1 Design points
+### 10.1 Design points
 
 1. **Reference is a frozen covariance set**, not merely a parameter point.
    Increment math consumes $\{N_{\mathrm{ref}},\Phi_{\mathrm{ref},k}\}$; a
@@ -336,21 +390,21 @@ Opt-in only; float64 path unchanged when off.
 4. **Timing projection** — `makegp_timing(..., project=True)` is the float32-safe
    improper-prior replacement (`woodbury_proj`).
 
-### 9.2 Half A / Half B
+### 10.2 Half A / Half B
 
 - **Half A:** `combine_f64` / `pin_f64` on final quadratic and log-det assembly.
 - **Half B:** resolvent-style increment, not current−reference subtraction of two
   large log$L$s. The single-level twins are `woodbury_refdelta` and
   `vectorwoodbury_refdelta`; the fused HD twins are named above.
 
-### 9.3 Tests
+### 10.3 Tests
 
 `tests/single_precision/` — config, graph precision, woodbury/vector/global
 refdelta twins, projection, PSD characterisation, reference wiring.
 
 Tutorial: [Single precision](advanced/single_precision).
 
-### 9.4 Design notes
+### 10.4 Design notes
 
 Durable ADRs and research math:
 
@@ -365,7 +419,7 @@ Durable ADRs and research math:
 
 ---
 
-## 10. Extending the stack (checklist)
+## 11. Extending the stack (checklist)
 
 1. **New kernel math** → `metamath.py` as `@mm.graph`, return graph; compose leaves.
 2. **New factory name** → add to `_kernels._METAMATH` (and matrix fallthrough if
@@ -379,7 +433,7 @@ Durable ADRs and research math:
 
 ---
 
-## 11. Deleting the legacy path (follow-up)
+## 12. Deleting the legacy path (follow-up)
 
 When maintainers sign off, follow the ordered cutover in the
 [deletion checklist](design/metamatrix/deletion_checklist) (goldens, drop
@@ -391,7 +445,7 @@ happened.
 
 ---
 
-## 12. Pointers
+## 13. Pointers
 
 - User guide: [Metamatrix](metamatrix)
 - Design notes index: [design/](design/README)
