@@ -24,10 +24,10 @@ repos:
         args: ["-a", "from __future__ import annotations"]
 
   - repo: https://github.com/asottile/pyupgrade
-    rev: v2.31.0
+    rev: v3.20.0
     hooks:
       - id: pyupgrade
-        args: [--py37-plus]
+        args: [--py312-plus]
 
   - repo: https://github.com/hadialqattan/pycln
     rev: v1.2.5
