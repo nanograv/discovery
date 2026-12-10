@@ -328,6 +328,7 @@ class GlobalLikelihood(summary.SummaryMixin):
                 Ns, self.ys = zip(*[(psl.N, psl.y) for psl in self.psls])
                 self.globalgp.Phi.inv = getattr(self.globalgp, 'Phi_inv', None)
                 self.gsm = metamath.GlobalWoodburyKernel(Ns, self.globalgp.Fs, self.globalgp.Phi)
+                self.gsm.means = getattr(self.globalgp, 'means', None)
 
                 loglike = ffunc(self.gsm.make_kernelproduct(self.ys))
             else:
@@ -756,6 +757,7 @@ class ArrayLikelihood(summary.SummaryMixin):
             if isinstance(self.globalgp.Phi, metamath.NoiseMatrix):
                 Ns, self.ys = zip(*[(psl.N, psl.y) for psl in self.psls])
                 self.gsm = metamath.GlobalWoodburyKernel(self.vsm, self.globalgp.Fs, self.globalgp.Phi)
+                self.gsm.means = getattr(self.globalgp, 'means', None)
 
                 # reference+delta opt-in: freeze the outer (globalgp) prior too.
                 # With both inner (self.vsm.P_ref) and outer references present the

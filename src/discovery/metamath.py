@@ -31,6 +31,79 @@ from .utils import (
 )
 
 
+def _shift_by_mean(ys, Fs, means):
+    """Subtract ``F a0`` from each residual inside an ``@mm.graph`` factory.
+
+    ``means`` is ``None`` or a list of per-pulsar Syms (``params -> a0_i``).
+    Omitting it leaves the zero-mean graph unchanged. ``y - F a0`` is the
+    marginal likelihood of a GP whose prior mean is ``a0``.
+    """
+    if means is None:
+        return ys
+    return [y - F @ a0 for y, F, a0 in zip(ys, Fs, means)]
+
+
+def _mean_rows(means, npsr):
+    """Per-pulsar slices of a commongp mean ``params -> (npsr, k)``."""
+    pieces = []
+    for i in range(npsr):
+        def piece(params, i=i):
+            return means(params)[i]
+        piece.params = list(getattr(means, 'params', ()))
+        pieces.append(piece)
+    return pieces
+
+
+def _mean_slices(means, widths):
+    """Per-pulsar slices of a flat globalgp mean ``params -> concat_i a0_i``."""
+    offsets = [0]
+    for width in widths:
+        offsets.append(offsets[-1] + int(width))
+    pieces = []
+    for i in range(len(widths)):
+        start, stop = offsets[i], offsets[i + 1]
+
+        def piece(params, start=start, stop=stop):
+            return means(params)[start:stop]
+        piece.params = list(getattr(means, 'params', ()))
+        pieces.append(piece)
+    return pieces
+
+
+def _zero_means(widths):
+    """Parameter-free zeros, so a one-sided mean can still fill both slots."""
+    pieces = []
+    for width in widths:
+        def piece(params, width=int(width)):
+            return jnp.zeros(width, dtype=jnp.float64)
+        piece.params = []
+        pieces.append(piece)
+    return pieces
+
+
+def _mean_leaves(means, Fs, layout):
+    """Per-pulsar mean callables, or ``None`` when this GP has no mean."""
+    if means is None:
+        return None
+    if layout == 'rows':
+        return _mean_rows(means, len(Fs))
+    return _mean_slices(means, [int(F.shape[1]) for F in Fs])
+
+
+def _pair_means(inner, inner_Fs, outer, outer_Fs):
+    """Inner (commongp) and outer (globalgp) means for a fused marginal.
+
+    Neither set returns ``(None, None)`` so the caller can omit the arguments
+    and keep today's graph. One side set passes a zero on the other.
+    """
+    if inner is None and outer is None:
+        return None, None
+    inner_leaves = (_mean_leaves(inner, inner_Fs, 'rows') if inner is not None
+                    else _zero_means([int(F.shape[1]) for F in inner_Fs]))
+    outer_leaves = (_mean_leaves(outer, outer_Fs, 'flat') if outer is not None
+                    else _zero_means([int(F.shape[1]) for F in outer_Fs]))
+    return inner_leaves, outer_leaves
+
 
 @mm.graph
 def noisesolve(graph, y, N):
@@ -57,7 +130,10 @@ def normal(g, y, Nsolve):
 stacksolve = False
 
 @mm.graph
-def woodbury(g, y, Nsolve, F, Pinv):
+def woodbury(g, y, Nsolve, F, Pinv, mean=None):
+    # Prior mean a0: y ~ N(F a0, C) is the zero-mean likelihood of y - F a0.
+    if mean is not None:
+        y = y - F @ mean
     if stacksolve:
         (Nmy, NmF), lN = g.stacksolve(Nsolve, y, F)
     else:
@@ -283,7 +359,8 @@ def woodburylatent(g, y, Nsolve, F, Psolve, getc):
 
 
 @mm.graph
-def globalwoodbury(g, ys, Nsolves, Fs, Pinv):
+def globalwoodbury(g, ys, Nsolves, Fs, Pinv, means=None):
+    ys = _shift_by_mean(ys, Fs, means)
     ytNmys, FtNmys, FtNmFs = [], [], []
 
     if isinstance(Nsolves, (tuple, list)):
@@ -471,8 +548,11 @@ def globalwoodbury_fused_refdelta(g, refconst, refincr, Pinv, Pinv_ref):
 
 
 @mm.graph
-def vectorwoodburyjointsolve(g, ys, Fs_outer, Nsolves, Fs_inner, Pinv):
+def vectorwoodburyjointsolve(g, ys, Fs_outer, Nsolves, Fs_inner, Pinv,
+                             means_inner=None, means_outer=None):
     """Jointly solve — provides both TOA-space and projected outputs."""
+    ys = _shift_by_mean(ys, Fs_inner, means_inner)
+    ys = _shift_by_mean(ys, Fs_outer, means_outer)
     Nmys, NmFs_out, NmFs_in = [], [], []
     FtNmys_in, FtNmFs_in = [], []
     lNs = []
@@ -534,7 +614,8 @@ def vectorwoodburyjointsolve(g, ys, Fs_outer, Nsolves, Fs_inner, Pinv):
 
 
 @mm.graph
-def vectorwoodburyjointsolve_refdelta(g, ys, Fs_outer, Nsolves, Fs_inner, Pinv, Pinv_ref):
+def vectorwoodburyjointsolve_refdelta(g, ys, Fs_outer, Nsolves, Fs_inner, Pinv, Pinv_ref,
+                                      means_inner=None, means_outer=None):
     """Reference+delta twin of ``vectorwoodburyjointsolve`` -- the INNER half of the
     fused two-level reference+delta (Piece 2 'Half B'; HD / CURN-with-IRN). See
     docs/design/single_precision/research_nested.md (sec. 2-3).
@@ -558,6 +639,8 @@ def vectorwoodburyjointsolve_refdelta(g, ys, Fs_outer, Nsolves, Fs_inner, Pinv, 
     Inputs mirror ``vectorwoodburyjointsolve`` plus ``Pinv_ref`` (frozen inner
     reference Phi_ref,in^-1 leaf -> folds to float64 constants).
     """
+    ys = _shift_by_mean(ys, Fs_inner, means_inner)
+    ys = _shift_by_mean(ys, Fs_outer, means_outer)
     Nmys, NmFs_out, NmFs_in = [], [], []
     FtNmys_in, FtNmFs_in = [], []
     lNs = []
@@ -655,7 +738,8 @@ def vectorwoodburyjointsolve_refdelta(g, ys, Fs_outer, Nsolves, Fs_inner, Pinv, 
 
 
 @mm.graph
-def vectorwoodbury(g, ys, Nsolves, Fs, Pinv):
+def vectorwoodbury(g, ys, Nsolves, Fs, Pinv, means=None):
+    ys = _shift_by_mean(ys, Fs, means)
     ytNmys, FtNmys, FtNmFs = [], [], []
 
     for y, F, Nsolve in zip(ys, Fs, Nsolves):
@@ -683,7 +767,7 @@ def vectorwoodbury(g, ys, Nsolves, Fs, Pinv):
 
 
 @mm.graph
-def vectorwoodbury_refdelta(g, ys, Nsolves, Fs, Pinv, Pinv_ref):
+def vectorwoodbury_refdelta(g, ys, Nsolves, Fs, Pinv, Pinv_ref, means=None):
     """Reference+delta twin of ``vectorwoodbury`` -- single GP level, batched over
     pulsars (Piece 2 'Half B'). The production form of the validated scalar
     ``woodbury_refdelta`` for **no-Hellings-Downs array analyses** (per-pulsar IRN,
@@ -704,6 +788,7 @@ def vectorwoodbury_refdelta(g, ys, Nsolves, Fs, Pinv, Pinv_ref):
     research_refdelta.md (sec. 2-3), ADRs 0001, 0003 there, and the HD/coupled case in
     ``vectorwoodburyjointsolve_refdelta`` + ``globalwoodbury_fused_refdelta``.
     """
+    ys = _shift_by_mean(ys, Fs, means)
     ytNmys, FtNmys, FtNmFs = [], [], []
     for y, F, Nsolve in zip(ys, Fs, Nsolves):
         Nmy, lN = Nsolve(y)
@@ -1208,7 +1293,11 @@ class WoodburyKernel(Kernel):
         return mm.prune_graph(woodbury(None, self.N.make_solve, self.F, self.P.make_inv), output='solve')
 
     def make_kernelproduct(self, y):
-        return woodbury(y, self.N.make_solve, self.F, self.P.make_inv)
+        mean = getattr(self, 'mean', None)
+        args = (y, self.N.make_solve, self.F, self.P.make_inv)
+        if mean is None:
+            return woodbury(*args)
+        return woodbury(*args, mean)
 
     def make_kernelsolve(self, y, T, working=None):
         """Callable returning (T^T Σ^-1 y, T^T Σ^-1 T) for Σ = N + F P F^T.
@@ -1276,10 +1365,25 @@ class GlobalWoodburyKernel(Kernel):
     def __init__(self, Ns, Fs, P):
         self.Ns, self.Fs, self.P = Ns, Fs, P
 
+    def _joint(self, fn, ys, *tail):
+        """Fused inner solve, with commongp and globalgp means when either is set."""
+        base = (ys, self.Fs, [N.make_solve for N in self.Ns.Ns],
+                self.Ns.Fs, self.Ns.P.make_inv)
+        inner, outer = _pair_means(
+            getattr(self.Ns, 'means', None), self.Ns.Fs,
+            getattr(self, 'means', None), self.Fs)
+        if inner is None:
+            return fn(*base, *tail)
+        return fn(*base, *tail, inner, outer)
+
     def make_kernelproduct(self, ys):
+        means = getattr(self, 'means', None)
         if isinstance(self.Ns, (tuple, list)):
             # old path: list of per-pulsar noise kernels
-            return globalwoodbury(ys, [N.make_solve for N in self.Ns], self.Fs, self.P.make_inv)
+            args = (ys, [N.make_solve for N in self.Ns], self.Fs, self.P.make_inv)
+            if means is None:
+                return globalwoodbury(*args)
+            return globalwoodbury(*args, _mean_leaves(means, self.Fs, 'flat'))
         elif hasattr(self.Ns, 'Ns'):
             # compound kernel: vectorized fused two-level path.
             # Reference+delta (single-precision Half B) opt-in (ADR 0003): when
@@ -1291,9 +1395,7 @@ class GlobalWoodburyKernel(Kernel):
             P_ref_in = getattr(self.Ns, 'P_ref', None)
             P_ref_out = getattr(self, 'P_ref', None)
             if P_ref_in is not None and P_ref_out is not None:
-                joint_graph = vectorwoodburyjointsolve_refdelta(
-                    ys, self.Fs, [N.make_solve for N in self.Ns.Ns],
-                    self.Ns.Fs, self.Ns.P.make_inv, P_ref_in.make_inv)
+                joint_graph = self._joint(vectorwoodburyjointsolve_refdelta, ys, P_ref_in.make_inv)
                 # Two separate prunes: the reference graph has only constant
                 # outputs (folds wholesale -> the outer reference solve folds), the
                 # increment graph is live. Bundling them would keep the constant
@@ -1302,14 +1404,15 @@ class GlobalWoodburyKernel(Kernel):
                 refincr_graph = mm.prune_graph(joint_graph, output='refincr')
                 return globalwoodbury_fused_refdelta(
                     refconst_graph, refincr_graph, self.P.make_inv, P_ref_out.make_inv)
-            joint_graph = vectorwoodburyjointsolve(
-                ys, self.Fs, [N.make_solve for N in self.Ns.Ns],
-                self.Ns.Fs, self.Ns.P.make_inv)
+            joint_graph = self._joint(vectorwoodburyjointsolve, ys)
             proj_graph = mm.prune_graph(joint_graph, output='projected')
             return globalwoodbury_fused(proj_graph, self.P.make_inv)
         else:
             # single noise matrix
-            return globalwoodbury(ys, self.Ns.make_solve, self.Fs, self.P.make_inv)
+            args = (ys, self.Ns.make_solve, self.Fs, self.P.make_inv)
+            if means is None:
+                return globalwoodbury(*args)
+            return globalwoodbury(*args, _mean_leaves(means, self.Fs, 'flat'))
 
 
 class VectorWoodburyKernel(Kernel):
@@ -1327,10 +1430,17 @@ class VectorWoodburyKernel(Kernel):
         # self.P_ref routes to the batched single-level refdelta twin (CURN/IRN,
         # no Hellings-Downs). Absent -> today's vectorwoodbury, byte-identical.
         P_ref = getattr(self, 'P_ref', None)
+        solves = [N.make_solve for N in self.Ns]
+        means = _mean_leaves(getattr(self, 'means', None), self.Fs, 'rows')
         if P_ref is not None:
-            return vectorwoodbury_refdelta(ys, [N.make_solve for N in self.Ns],
-                                           self.Fs, self.P.make_inv, P_ref.make_inv)
-        return vectorwoodbury(ys, [N.make_solve for N in self.Ns], self.Fs, self.P.make_inv)
+            args = (ys, solves, self.Fs, self.P.make_inv, P_ref.make_inv)
+            if means is None:
+                return vectorwoodbury_refdelta(*args)
+            return vectorwoodbury_refdelta(*args, means)
+        args = (ys, solves, self.Fs, self.P.make_inv)
+        if means is None:
+            return vectorwoodbury(*args)
+        return vectorwoodbury(*args, means)
 
     def make_conditional(self, ys):
         return mm.prune_graph(vectorwoodbury(ys, [N.make_solve for N in self.Ns], self.Fs, self.P.make_inv), output='cond')
