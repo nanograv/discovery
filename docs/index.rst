@@ -33,6 +33,7 @@ Discovery is a next-generation PTA data analysis package built on JAX.
    components/noise_signals
    components/chromatic_noise
    components/priors_spectra
+   components/orf
    components/delays
 
 .. toctree::
