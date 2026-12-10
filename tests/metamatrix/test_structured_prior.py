@@ -23,10 +23,15 @@ def _spd_orf(npsr, seed=0):
     return a @ a.T + npsr * np.eye(npsr)
 
 
-def _dense_logprior(c, orf, phi):
-    """Reference: solve + slogdet on the dense pulsar-major covariance."""
-    Phi, flat = jnp.kron(jnp.asarray(orf), jnp.diag(phi)), c.reshape(-1)
+def _dense_logprior(c, Phi):
+    """Reference: solve + slogdet on a dense covariance."""
+    flat = c.reshape(-1)
     return -0.5 * flat @ jnp.linalg.solve(Phi, flat) - 0.5 * jnp.linalg.slogdet(Phi)[1]
+
+
+def _kron_logprior(c, orf, phi):
+    """The dense reference on the pulsar-major covariance `orf kron diag(phi)`."""
+    return _dense_logprior(c, jnp.kron(jnp.asarray(orf), jnp.diag(phi)))
 
 
 def _untagged(f, df, log10_A, gamma):
@@ -65,7 +70,7 @@ def test_separable_matches_dense(npsr, width):
         return separable_contrib(c, jnp.exp(logphi), prior.orf_cholesky, prior.orf_logdet)
 
     def dense(c, logphi):
-        return _dense_logprior(c, orf, jnp.exp(logphi))
+        return _kron_logprior(c, orf, jnp.exp(logphi))
 
     np.testing.assert_allclose(separable(c, logphi), dense(c, logphi), rtol=2e-12)
     for got, ref in zip(jax.grad(separable, argnums=(0, 1))(c, logphi),
@@ -100,8 +105,29 @@ def test_mixed_logprior_node_selection(psrs, metamath_backend):
     assert not any("dense logprior" in text for text in nodes)
 
     nodes = _prior_nodes(_hd_model(psrs, _untagged))
-    assert any("dense logprior" in text for text in nodes)
+    assert any("analytic-inverse logprior" in text for text in nodes)
     assert not any("separable logprior" in text for text in nodes)
+
+
+def test_one_factor_lu_matches_dense():
+    rng = np.random.default_rng(8)
+    a = rng.normal(size=(12, 12))
+    phi = a @ a.T + 0.1 * np.eye(12)
+    phi[0, 1] += 0.2    # nonsingular, not symmetric
+    c = jnp.asarray(rng.normal(size=(3, 4)))
+    np.testing.assert_allclose(metamath.dense_coefficient_logprior(c, jnp.asarray(phi)),
+                               _dense_logprior(c, jnp.asarray(phi)),
+                               rtol=2e-12)
+
+
+def test_analytic_inverse_matches_dense():
+    orf, phi = _spd_orf(3, seed=9), jnp.exp(jnp.linspace(-1.0, 0.5, 6))
+    cov = np.kron(orf, np.diag(phi))
+    c = jnp.asarray(np.random.default_rng(10).normal(size=(3, 6)))
+    np.testing.assert_allclose(
+        metamath.inverse_coefficient_logprior(c, jnp.asarray(np.linalg.inv(cov)),
+                                              np.linalg.slogdet(cov)[1]),
+        _kron_logprior(c, orf, phi), rtol=2e-12)
 
 
 def test_clogL_separable_matches_dense(psrs, metamath_backend):

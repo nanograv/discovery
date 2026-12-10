@@ -587,6 +587,15 @@ class ArrayLikelihood(summary.SummaryMixin):
         # exact; only the conditioning degrades). Rebuild it after a swap.
         self.transport = transport
 
+    # allow replacement of residuals
+    def __setattr__(self, name, value):
+        if name == 'residuals':
+            for psl, y in zip(self.psls, value):
+                psl.residuals = y
+            _invalidate(self)
+        else:
+            self.__dict__[name] = value
+
     def _freeze_reference(self, Phi):
         """Thin top layer: evaluate a GP level's prior covariance Phi at the
         reference params self.reference (theta_ref) ONCE, in float64, and return
@@ -619,12 +628,11 @@ class ArrayLikelihood(summary.SummaryMixin):
         if self.commongp is None or self.globalgp is not None:
             raise ValueError("ArrayLikelihood.conditional currently only works with commongp.")
 
-        if not hasattr(self, 'vsm'):
-            commongp = metamath.CompoundGP(self.commongp)
-            Ns, self.ys = zip(*[(psl.N, psl.y) for psl in self.psls])
-            self.vsm = metamath.VectorWoodburyKernel(Ns, commongp.F, commongp.Phi)
-            self.vsm.index = getattr(commongp, 'index', None)
-            self.vsm.means = getattr(commongp, 'means', None)
+        commongp = metamath.CompoundGP(self.commongp)
+        Ns, self.ys = zip(*[(psl.N, psl.y) for psl in self.psls])
+        self.vsm = metamath.VectorWoodburyKernel(Ns, commongp.F, commongp.Phi)
+        self.vsm.index = getattr(commongp, 'index', None)
+        self.vsm.means = getattr(commongp, 'means', None)
 
         if hasattr(self.vsm, 'make_conditional'):
             return ffunc(self.vsm.make_conditional(self.ys))
@@ -797,6 +805,10 @@ class ArrayLikelihood(summary.SummaryMixin):
         return loglike
 
     def cglogL(self, cgmaxiter=100, make_logdet='CG-MDL', detmatvecs=5, detsamples=200, clip=None):
+        raise NotImplementedError(
+            "ArrayLikelihood.cglogL is not available with metamath kernels: "
+            "they do not implement make_kernelterms.")
+
         commongp = metamath.CompoundGP(self.commongp)
 
         Ns, self.ys = zip(*[(psl.N, psl.y) for psl in self.psls])

@@ -49,6 +49,7 @@ class SignalInfo:
     fixed: list = field(default_factory=list)      # pinned parameter names
     handle: str | None = None              # accessor, e.g. 'signals[4]' / 'commongp'
     slices: dict | None = None             # label -> slice, for stacked bases
+    coefficients: str = '-'                # how clogL treats a GP's coefficients
 
 
 # --------------------------------------------------------------------------
@@ -115,7 +116,13 @@ def _prior_params(gp):
     return out
 
 
-def describe_component(obj):
+def _coefficients_label(keys, sampled):
+    """How ``clogL`` treats the GP with coefficient-index *keys*, given the set
+    of keys it samples; ``logL`` marginalizes every GP."""
+    return 'sampled' if keys and set(keys) <= sampled else 'marginalized'
+
+
+def describe_component(obj, sampled=frozenset()):
     """Map one input component to a :class:`SignalInfo` (or ``None`` to skip).
 
     Recognizes: the residual vector (data), deterministic delays, the
@@ -145,7 +152,9 @@ def describe_component(obj):
         constant = type(obj).__name__ == 'ConstantGP' or not varying
         kind = 'GP, fixed prior' if constant else 'GP, variable prior'
         return SignalInfo(_signal_name(obj), kind, basis_shape=_basis_shape(obj),
-                          varying=varying)
+                          varying=varying,
+                          coefficients=_coefficients_label(
+                              getattr(obj, 'index', None), sampled))
 
     # deterministic delay (a plain callable carrying .params)
     if callable(obj):
@@ -156,7 +165,7 @@ def describe_component(obj):
     return None
 
 
-def describe_global(gp, scope='global'):
+def describe_global(gp, scope='global', sampled=frozenset()):
     """Describe a correlated common/global GP (or a compound of them).
 
     These fan a single process out over every pulsar, so identity is read from
@@ -166,7 +175,7 @@ def describe_global(gp, scope='global'):
     if isinstance(gp, list):
         out = []
         for g in gp:
-            out.extend(describe_global(g, scope))
+            out.extend(describe_global(g, scope, sampled))
         return out
 
     idx = getattr(gp, 'index', None) or {}
@@ -179,9 +188,10 @@ def describe_global(gp, scope='global'):
             continue
         sig = m.group('sig')
         n = int(m.group('n'))
-        entry = sigs.setdefault(sig, {'npsr': 0, 'n': n, 'slices': {}})
+        entry = sigs.setdefault(sig, {'npsr': 0, 'n': n, 'slices': {}, 'keys': []})
         entry['npsr'] += 1
         entry['slices'][m.group('psr')] = sli
+        entry['keys'].append(key)
 
     allpars = _prior_params(gp)            # prior params + any common mean params
     orfnames = getattr(gp, 'orfnames', None)
@@ -205,7 +215,8 @@ def describe_global(gp, scope='global'):
         out.append(SignalInfo(
             sig, kind, scope=scope,
             basis_shape=(meta['npsr'], meta['n']),
-            varying=pars, slices=meta['slices']))
+            varying=pars, slices=meta['slices'],
+            coefficients=_coefficients_label(meta['keys'], sampled)))
     # restore index order (we sorted by length for attribution)
     out.sort(key=lambda s: list(sigs).index(s.name))
     # any leftover params (e.g. a combined-CRN's gw_* terms, or non-zero-mean
@@ -217,7 +228,8 @@ def describe_global(gp, scope='global'):
         else:
             out.append(SignalInfo(_signal_name(gp),
                                   'correlated GP' if scope == 'global' else 'common GP',
-                                  scope=scope, varying=leftover))
+                                  scope=scope, varying=leftover,
+                                  coefficients='marginalized'))
     return out
 
 
@@ -236,14 +248,14 @@ def describe_extsignal(ext):
 # collecting a whole model into signal collections
 # --------------------------------------------------------------------------
 
-def _pulsar_signals(psl):
+def _pulsar_signals(psl, sampled=frozenset()):
     """[SignalInfo] for one PulsarLikelihood, from its retained components.
 
     Each row carries its ``signals[i]`` handle — the i is the position in the
     pulsar's own ``signals`` list, so it is a live, zero-copy accessor."""
     sigs = []
     for i, obj in enumerate(getattr(psl, 'signals', [])):
-        info = describe_component(obj)
+        info = describe_component(obj, sampled)
         if info is not None and info.scope != 'data':
             info.handle = f'signals[{i}]'
             sigs.append(info)
@@ -267,6 +279,28 @@ def _psl_name(psl):
     return 'pulsar'
 
 
+def _sampled_keys(model):
+    """The coefficient-index keys ``model.clogL`` samples: one set per pulsar
+    (its own kernel's index) and one for the common/global GPs. With a commongp
+    the common coefficients are sampled and each pulsar's GPs are marginalized."""
+    def own(psl):
+        return set(getattr(psl.N, 'index', None) or {})
+
+    psls = getattr(model, 'psls', None)
+    if psls is None:
+        return [own(model)], set()
+    if not hasattr(type(model), 'clogL'):
+        return [set()] * len(psls), set()
+
+    cgp = getattr(model, 'commongp', None)
+    gps = [g for g in (cgp if isinstance(cgp, list) else [cgp]) + [model.globalgp]
+           if g is not None]
+    if not gps:
+        return [own(psl) for psl in psls], set()
+    return ([set()] * len(psls),
+            {key for g in gps for key in getattr(g, 'index', None) or {}})
+
+
 def _collect(model):
     """Return (collections, commons) where *collections* is a list of
     (label, ntoa, [SignalInfo]) per pulsar and *commons* is a list of
@@ -274,24 +308,22 @@ def _collect(model):
     collections, commons = [], []
 
     psls = getattr(model, 'psls', None)
-    if psls is None:                       # single PulsarLikelihood
-        collections.append((_psl_name(model), _ntoa(model), _pulsar_signals(model)))
-    else:
-        for psl in psls:
-            collections.append((_psl_name(psl), _ntoa(psl), _pulsar_signals(psl)))
+    own, outer = _sampled_keys(model)
+    for psl, sampled in zip([model] if psls is None else psls, own):
+        collections.append((_psl_name(psl), _ntoa(psl), _pulsar_signals(psl, sampled)))
 
     commongp = getattr(model, 'commongp', None)
     if commongp is not None:
         cg = commongp if isinstance(commongp, list) else [commongp]
         for j, g in enumerate(cg):
             handle = f'commongp[{j}]' if isinstance(commongp, list) else 'commongp'
-            for info in describe_global(g, scope='common'):
+            for info in describe_global(g, scope='common', sampled=outer):
                 info.handle = handle
                 commons.append(info)
 
     globalgp = getattr(model, 'globalgp', None)
     if globalgp is not None:
-        for info in describe_global(globalgp, scope='global'):
+        for info in describe_global(globalgp, scope='global', sampled=outer):
             info.handle = 'globalgp'
             commons.append(info)
 
@@ -391,7 +423,7 @@ def summary(model, include_params=None, *, show_free=True, show_fixed=True,
     collections, commons = _collect(model)
     tot = _totals(collections, commons)
 
-    W = 78 + (20 if show_access else 0)
+    W = 92 + (20 if show_access else 0)
     lines = []
     title = type(model).__name__
     lines.append(f'discovery model summary   ({_backend_label()})')
@@ -407,13 +439,14 @@ def summary(model, include_params=None, *, show_free=True, show_fixed=True,
     def _emit(sigs, header, handle_prefix=''):
         lines.append(header)
         lines.append('-' * W)
-        head = f'{"signal":<22}{"kind":<34}{"basis":<14}{"free":>6}'
+        head = f'{"signal":<22}{"kind":<34}{"basis":<14}{"free":>6}  {"coefficients":<12}'
         if show_access:
             head += f'  {"access":<20}'
         lines.append(head)
         lines.append('-' * W)            # F1: rule under the column header
         for s in sigs:
-            row = f'{s.name:<22}{s.kind:<34}{_shape(s):<14}{len(s.varying):>6}'
+            row = (f'{s.name:<22}{s.kind:<34}{_shape(s):<14}{len(s.varying):>6}'
+                   f'  {s.coefficients:<12}')
             if show_access:
                 acc = (handle_prefix + s.handle) if s.handle else ''
                 row += f'  {acc:<20}'
@@ -442,6 +475,7 @@ def summary(model, include_params=None, *, show_free=True, show_fixed=True,
                  f'fixed: {len(tot["fixed"])}   '
                  f'common: {len(tot["common"])}')
     lines.append(f'total basis dimension: {tot["basis"]}')
+    lines.append('coefficients: as treated by clogL (logL marginalizes every GP)')
 
     text = '\n'.join(lines)
     if to_stdout:
@@ -463,6 +497,7 @@ def summary_frame(model):
             rows.append(dict(collection=label, signal=s.name, kind=s.kind,
                              scope=s.scope, basis=s.basis_shape,
                              n_free=len(s.varying), n_fixed=len(s.fixed),
+                             coefficients=s.coefficients,
                              access=(prefix + s.handle) if s.handle else '',
                              free_params=', '.join(s.varying),
                              fixed_params=', '.join(s.fixed)))
@@ -470,11 +505,12 @@ def summary_frame(model):
         rows.append(dict(collection='(shared)', signal=s.name, kind=s.kind,
                          scope=s.scope, basis=s.basis_shape,
                          n_free=len(s.varying), n_fixed=len(s.fixed),
+                         coefficients=s.coefficients,
                          access=s.handle or '',
                          free_params=', '.join(s.varying), fixed_params=''))
     return pd.DataFrame(rows, columns=['collection', 'signal', 'kind', 'scope',
-                                       'basis', 'n_free', 'n_fixed', 'access',
-                                       'free_params', 'fixed_params'])
+                                       'basis', 'n_free', 'n_fixed', 'coefficients',
+                                       'access', 'free_params', 'fixed_params'])
 
 
 def summary_html(model):
@@ -497,12 +533,14 @@ def summary_html(model):
                 f'<tr><td><code>{s.name}</code></td><td>{s.kind}</td>'
                 f'<td style="text-align:right">{_shape(s)}</td>'
                 f'<td style="text-align:right">{len(s.varying)}</td>'
+                f'<td>{s.coefficients}</td>'
                 f'<td style="font-size:90%;color:#555">{params}</td></tr>')
         return ''.join(out)
 
     head = ('<tr style="text-align:left"><th>signal</th><th>kind</th>'
             '<th style="text-align:right">basis</th>'
-            '<th style="text-align:right">free</th><th>free parameters</th></tr>')
+            '<th style="text-align:right">free</th><th>coefficients</th>'
+            '<th>free parameters</th></tr>')
     blocks = [f'<b>discovery {type(model).__name__}</b> '
               f'<span style="color:#777">({_backend_label()})</span>']
     for label, ntoa, sigs in collections:
