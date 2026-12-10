@@ -25,6 +25,7 @@ Discovery is a next-generation PTA data analysis package built on JAX.
    tutorials/simulations
    tutorials/cookbook_models
    tutorials/cw_extsignal_example
+   More examples <examples>
 
 .. toctree::
    :maxdepth: 1
@@ -76,12 +77,6 @@ Discovery is a next-generation PTA data analysis package built on JAX.
    :caption: API Reference
 
    api/index
-
-.. toctree::
-   :maxdepth: 1
-   :caption: Examples
-
-   examples
 
 Overview
 ========
