@@ -35,3 +35,27 @@ To install the documentation build dependencies, use `pip install -e ".[docs]"`.
 
 See the [Discovery documentation](https://nanograv.github.io/discovery/) for
 guides, tutorials, and the API reference.
+
+## Citing _Discovery_
+
+If you use _Discovery_ in your research, please cite it. This entry uses the Zenodo DOI that covers all versions of _Discovery_:
+
+```bibtex
+@software{discovery_pulsar,
+  author    = {Vallisneri, Michele and
+               Meyers, Patrick M. and
+               Wright, David and
+               Johnson, Aaron D. and
+               Baier, Jeremy G. and
+               van Haasteren, Rutger},
+  title     = {nanograv/discovery},
+  year      = 2025,
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.17711453},
+  url       = {https://doi.org/10.5281/zenodo.17711453},
+}
+```
+
+Each release also has its own DOI. To cite the exact version you used, find it on the [Zenodo page](https://doi.org/10.5281/zenodo.17711453). 
+If your bibliography style does not recognize `@software`, change it to `@misc`.
+
