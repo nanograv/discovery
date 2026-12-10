@@ -55,14 +55,25 @@ def ffunc(graph):
     return outfunc
 
 
-def _reject_foreign_kernels(args, kernel_base, *, own):
+def _installed(module, cls):
+    """True when ``cls`` is an object currently stored on ``module``.
+
+    Read at call time. ``patched_kernels()`` installs metamath classes onto
+    ``discovery.matrix`` under the matrix names, and the matrix likelihood
+    assembles those instances on purpose.
+    """
+    return any(value is cls for value in vars(module).values())
+
+
+def _reject_foreign_kernels(args, kernel_base, *, own, home):
     """Raise if a component was built for the other kernel family.
 
     Pieces are a residual, a noise kernel, GP wrappers (the kernel sits on
     ``Phi``), and delay callables. Both families share ``utils.Kernel``, so
-    the family is the class's defining module. A mismatch used to surface
-    later as ``UnboundLocalError: multigp`` or ``TypeError: N and P must be
-    ConstantKernel or VariableKernel``.
+    the family is the class's defining module. A class the receiving module
+    currently holds (the ``mh_patched`` route) is not foreign. A mismatch
+    used to surface later as ``UnboundLocalError: multigp`` or
+    ``TypeError: N and P must be ConstantKernel or VariableKernel``.
     """
     other = "metamath" if own == "matrix" else "matrix"
     for arg in args:
@@ -70,7 +81,7 @@ def _reject_foreign_kernels(args, kernel_base, *, own):
         if not isinstance(kernel, kernel_base):
             continue
         family = type(kernel).__module__.rsplit(".", 1)[-1]
-        if family == other:
+        if family == other and not _installed(home, type(kernel)):
             raise TypeError(
                 f"kernel family mismatch: {own} PulsarLikelihood does not accept "
                 f"{other} kernels ({type(kernel).__module__}.{type(kernel).__name__}). "
@@ -84,7 +95,7 @@ class PulsarLikelihood(summary.SummaryMixin):
         # (see discovery.summary); the math path uses only y, delay, N below.
         # `concat` is kept too so the kernel-tree view knows whether GPs were
         # fused into one Woodbury layer or chained.
-        _reject_foreign_kernels(args, matrix.Kernel, own="matrix")
+        _reject_foreign_kernels(args, matrix.Kernel, own="matrix", home=matrix)
         self.signals = list(args)
         self.concat = concat
 

@@ -94,3 +94,14 @@ def test_metamath_pulsar_likelihood_rejects_matrix_kernel():
     gp = VariableGP(matrix.NoiseMatrix1D_var(phi), np.ones((4, 2)))
     with pytest.raises(TypeError, match="does not accept matrix"):
         likelihood_metamath.PulsarLikelihood([np.zeros(4), noise, gp])
+
+
+def test_patched_matrix_names_still_build_pulsar_likelihood():
+    from discovery._kernel_switch import patched_kernels
+
+    values, phi = _variable_pair()
+    with patched_kernels():
+        noise = matrix.NoiseMatrix1D_var(values)
+        gp = VariableGP(matrix.NoiseMatrix1D_var(phi), np.ones((4, 2)))
+        psrl = likelihood.PulsarLikelihood([np.zeros(4), noise, gp])
+    assert type(psrl) is likelihood.PulsarLikelihood
