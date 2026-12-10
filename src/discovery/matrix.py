@@ -13,6 +13,8 @@ import jax.tree_util
 # Backend configuration and shared kernel primitives now live in `utils.py`.
 # They are re-exported here so legacy callers (signals.py, likelihood.py) that
 # reach them as `matrix.<name>` keep working until those modules are migrated.
+# `utils.config` writes the configuration-dependent names back into this module
+# after each call; this import only supplies the initial values.
 from .utils import (
     config,
     rngkey,
