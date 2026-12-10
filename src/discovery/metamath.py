@@ -12,6 +12,7 @@ conventions and porting guidance before adding new methods.
 """
 
 import functools
+from collections import OrderedDict
 
 import jax
 import jax.numpy as jnp
@@ -1758,6 +1759,39 @@ def inverse_coefficient_logprior(c, inverse, logabsdet):
     return -0.5 * (flat @ inverse @ flat + logabsdet)
 
 
+def _as_pulsar_rows(phi_n, npsr):
+    """Reshape a flat 1-D global prior ``(npsr * k,)`` to ``(npsr, k)``.
+
+    A prior that is already one row per pulsar is unchanged. ``phi_n`` is a
+    ``Phi.N`` leaf: a callable, a metamatrix graph, or an array.
+    """
+
+    def reshape(x, n=npsr):
+        return jnp.reshape(x, (n, -1)) if x.ndim == 1 else x
+
+    if isinstance(phi_n, dict):
+        graph = phi_n if isinstance(phi_n, OrderedDict) else OrderedDict(phi_n)
+
+        @mm.graph
+        def rows(g, phi):
+            g.node(reshape, [phi])
+
+        return rows(graph)
+
+    if callable(phi_n):
+
+        def wrapped(params):
+            return reshape(phi_n(params))
+
+        wrapped.params = list(getattr(phi_n, "params", []) or [])
+        for attr in ("args", "type"):
+            if hasattr(phi_n, attr):
+                setattr(wrapped, attr, getattr(phi_n, attr))
+        return wrapped
+
+    return reshape(jnp.asarray(phi_n))
+
+
 class CompoundGP:
     def __new__(cls, x):
         if not isinstance(x, (list, tuple)):
@@ -1823,6 +1857,18 @@ class CompoundGP:
 
     def _concat(self, vecmats):
         return functools.reduce(lambda x, y: concat(x, y), vecmats)
+
+    @staticmethod
+    def _batched_phi_n(gp):
+        # makegp_fourier_allpsr carries Fs and a flat 1-D Phi of length npsr*k.
+        # A per-pulsar commongp Phi is already (npsr, k). Reshape only the flat
+        # global prior so the two hstack along the component axis.
+        phi_n = gp.Phi.N
+        bases = getattr(gp, "Fs", None)
+        if isinstance(bases, (list, tuple)) and not isinstance(gp.Phi, NoiseMatrix2D):
+            return _as_pulsar_rows(phi_n, len(bases))
+        return phi_n
+
     @property
     def F(self):
         # for VectorWoodburyKernel: each gp exposes either F (tuple of per-pulsar
@@ -1946,10 +1992,17 @@ class CompoundGP:
             # Any dense member, marginalized (not the vector/decentered prior):
             # block-diagonal Phi. hstack below is only valid for all-1D priors.
             return self._mixed_dense_Phi()
-        N = self._concat([gp.Phi.N for gp in self.gplist])
-        # A stack of per-pulsar diagonal priors is still (npsr, k_total).
+        N = self._concat([self._batched_phi_n(gp) for gp in self.gplist])
+        # A stack of per-pulsar diagonal priors is still (npsr, k_total),
+        # including a flat global prior reshaped onto pulsar rows.
         # A plain NoiseMatrix would invert a square table as one dense matrix.
-        if all(isinstance(gp.Phi, VectorNoiseMatrix1D) for gp in self.gplist):
+        def _row_prior(gp):
+            if isinstance(gp.Phi, VectorNoiseMatrix1D):
+                return True
+            bases = getattr(gp, "Fs", None)
+            return isinstance(bases, (list, tuple)) and not isinstance(gp.Phi, NoiseMatrix2D)
+
+        if all(_row_prior(gp) for gp in self.gplist):
             nm = VectorNoiseMatrix1D(N)
         else:
             nm = NoiseMatrix(N)
