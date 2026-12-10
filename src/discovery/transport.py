@@ -12,7 +12,7 @@ and an optional reference residual r0:
 
     W  = [W_1 | ... | W_B]                        (n_toa, k)
     G0 = W^T N0^-1 W                              baked once
-    b0 = W^T N0^-1 r0                             baked once
+    b0 = W^T N0^-1 r0                             baked, or live in r(theta)
     A(params) = G0 + diag(p(params)) = L L^T
     q   = mu + L^-T xi
     mu  = A^-1 b0                                 0 if origin="zero"
@@ -20,9 +20,12 @@ and an optional reference residual r0:
 
 `origin` only chooses the point the map whitens about: the conditional mode
 `A^-1 b0`, or zero (the prior mean). Either way the map is the non-centered
-one. mu is a translation and never enters ldJ. For any positive-definite
-A(params) the map is a bijection with a tracked Jacobian, so the transformed
-density is exact however well A approximates the posterior precision.
+one. mu is a translation and never enters ldJ. When the reference residual
+depends on parameters, b0 is `W^T N0^-1 r(theta)` at apply time and only
+`N0^-1 W` is baked; a parameter-free residual function is folded and baked
+like an array. For any positive-definite A(params) the map is a bijection
+with a tracked Jacobian, so the transformed density is exact however well A
+approximates the posterior precision.
 
 Failure semantics: construction raises, `validate` raises, and `apply` is
 NaN-propagating JAX.
@@ -33,6 +36,7 @@ import numpy as np
 
 from . import metamatrix
 from . import metamath
+from . import classgram
 from . import utils as kh
 from . import _kernels
 
@@ -280,6 +284,62 @@ def reference_noise_frozen(kernel, params0, description=None):
                         lambda: _kernel_diagonal(kernel, params0))
 
 
+class ClassTracking(_FrozenSolve):
+    """Reference noise frozen at `params0` whose Gram also follows the
+    white-noise parameters. Build it with `class_tracking`."""
+    def __init__(self, solve, description, diagonal, struct, params0,
+                 toa_class, validate):
+        super().__init__(solve, description, diagonal)
+        self._layout = struct, params0, toa_class
+        self._validate = validate
+
+    def bake(self, W, r0):
+        """The `classgram.ClassGram` of the basis W and the residual r0."""
+        struct, params0, toa_class = self._layout
+        gram = classgram.ClassGram(W, r0, struct, params0, toa_class)
+        if self._validate:
+            N0mW = np.asarray(self.solve(_as_bake(W))[0], dtype=np.float64)
+            for got, exact in zip(gram.gram(params0), (W.T @ N0mW, N0mW.T @ r0)):
+                if not np.allclose(got, exact, rtol=0.0,
+                                   atol=1e-9 * np.abs(exact).max()):
+                    raise ValueError(
+                        f"class_tracking: the class Gram does not reproduce "
+                        f"the kernel at params0 ({self.description})")
+        return gram
+
+
+def class_tracking(kernel, params0, *, toaerrs, sigma_bin_dex=0.2,
+                   dense_threshold=16, validate=True, description=None):
+    """Reference noise that follows the white-noise parameters.
+
+    As `reference_noise_frozen(kernel, params0)`, but the transport's Gram
+    and projection become those of a class-quantized copy of `kernel` (see
+    `classgram`): exact at `params0` and under EFAC moves, exact in ECORR, and
+    positive semi-definite everywhere. EQUAD is followed to the spread of
+    `toaerrs` inside a class.
+
+    `kernel` is a white-noise kernel (`PulsarLikelihood.white_noise_kernel`)
+    and `params0` pins all of its parameters. Per backend, TOAs are binned in
+    log10 toaerr^2 with width `sigma_bin_dex`; a bin of at least
+    `dense_threshold` TOAs shares one precision ratio, and every other TOA is
+    kept exactly. `validate` checks the class Gram against the kernel at
+    `params0` when a transport is built.
+    """
+    params0 = dict(params0)
+    frozen = reference_noise_frozen(kernel, params0)
+    struct = classgram.measurement_structure(kernel, params0)
+    toa_class = classgram.build_layout(
+        struct, params0, toaerrs, sigma_bin_dex=sigma_bin_dex,
+        dense_threshold=dense_threshold)
+    description = description or (
+        f"class-tracked white noise at {sorted(params0)} "
+        f"({toa_class.max(initial=-1) + 1} classes, "
+        f"{np.count_nonzero(toa_class < 0)} dense TOAs, "
+        f"{struct.n_epoch} epochs)")
+    return ClassTracking(frozen.solve, description, frozen.diagonal,
+                         struct, params0, toa_class, validate)
+
+
 def _require_psd_gram(G0, description):
     """G0 = W^T N0^-1 W is a Gram matrix and must be PSD up to roundoff.
 
@@ -311,6 +371,25 @@ class _Reparam:
         return rp
 
 
+def _resolve_residual(reference_residual):
+    """Return `(const_array, None)` or `(None, fn)`.
+
+    An array stays NumPy float64, so the baked `b0` is not rounded by JAX's
+    default dtype. A callable or a metamath graph goes through
+    `metamath._materialize`; `fn` has `.params` and is called as
+    `fn(params=params)`. A parameter-free function is evaluated once and
+    returned as a constant array.
+    """
+    if not callable(reference_residual) and not isinstance(reference_residual, dict):
+        return np.asarray(reference_residual, dtype=np.float64), None
+    const, fn = metamath._materialize(reference_residual)
+    if fn is not None and not (getattr(fn, "params", None) or getattr(fn, "args", None)):
+        return np.asarray(fn(params={}), dtype=np.float64), None
+    if const is not None:
+        return np.asarray(const, dtype=np.float64), None
+    return None, fn
+
+
 class Transport(_Reparam):
     """Per-pulsar frozen-reference transport  xi -> (q, ldJ).
 
@@ -322,9 +401,19 @@ class Transport(_Reparam):
     this pulsar's row) subtracts those deterministic signals from the
     reference residual, so mu follows their parameters; ldJ is unchanged.
 
+    A reference residual that depends on parameters (a pulsar delay) is
+    evaluated at apply time; only `N0^-1 W` is baked, in the bake dtype.
+    A parameter-free residual function is folded to a constant and baked
+    like an array. ldJ does not depend on the residual.
+
     `softclip` (`{block name: zmax}`) bounds mu on those blocks to
     `zmax * tanh(mu / zmax)`; like any translation it leaves ldJ unchanged.
+
+    With a `class_tracking` reference noise, G0 and b0 are replaced at each
+    evaluation by their class-quantized values at `params`.
     """
+
+    _tracking = None
 
     def __init__(self, blocks, *, reference_noise, reference_residual=None,
                  origin="conditional_mode", origin_extsignals=None,
@@ -402,15 +491,36 @@ class Transport(_Reparam):
         self._G0 = _as_bake(G0)
 
         self._b0 = None
+        self._residual_fn = None
         if origin == "conditional_mode":
             if reference_residual is None:
                 raise ValueError(
                     'origin="conditional_mode" requires reference_residual')
-            r0 = np.asarray(reference_residual, dtype=np.float64)
-            if r0.shape != (self._ntoa,):
-                raise ValueError(f"reference_residual has shape {r0.shape}; "
-                                 f"expected ({self._ntoa},)")
-            self._b0 = _as_bake(N0mW.T @ r0)
+            r0, fn = _resolve_residual(reference_residual)
+            if fn is None:
+                if r0.shape != (self._ntoa,):
+                    raise ValueError(f"reference_residual has shape {r0.shape}; "
+                                     f"expected ({self._ntoa},)")
+                self._b0 = _as_bake(N0mW.T @ r0)
+            else:
+                # N0^-1 W does not depend on the residual. TOA counts differ
+                # across pulsars, so the operator stays per pulsar and the
+                # residual is applied at `apply` time.
+                self._residual_fn = fn
+                self._N0mW = _as_bake(N0mW)
+
+        if isinstance(reference_noise, ClassTracking):
+            if origin_extsignals:
+                raise NotImplementedError(
+                    "class_tracking does not support origin_extsignals: "
+                    "their products W^T N0^-1 Fext would stay frozen while "
+                    "the projection of the residual follows the noise")
+            if self._residual_fn is not None:
+                raise NotImplementedError(
+                    "class_tracking does not support a reference residual "
+                    "that depends on parameters")
+            self._tracking = reference_noise.bake(
+                W, np.zeros(self._ntoa) if self._b0 is None else r0)
 
         # (E0, coeffs, slot, name) with E0 = W^T N0^-1 Fext, shape (k, k_ext)
         self._extsignals = []
@@ -430,27 +540,42 @@ class Transport(_Reparam):
 
         self.params = sorted(set().union(
             *(b.conditioner_precision.params for b in blocks),
-            *(coeffs.params for _, coeffs, _, _ in self._extsignals)))
+            *(coeffs.params for _, coeffs, _, _ in self._extsignals),
+            getattr(self._residual_fn, "params", ()) or (),
+            self._tracking.struct.params if self._tracking else []))
 
     def _precision(self, params):
         return kh.jnp.concatenate(
             [b.conditioner_precision(params) for b in self.blocks])
 
-    def _factor(self, params):
+    def _system(self, params):
+        G, b = self._G0, self._b0
+        if self._tracking is not None:
+            G, b = self._tracking.gram(params, kh.jnp)
         pinv = self._precision(params)
         i1, i2 = kh.jnp.diag_indices(self.dimension)
-        cf = kh.jsp.linalg.cho_factor(self._G0.at[i1, i2].add(pinv), lower=True)
-        return cf, pinv
+        return kh.jsp.linalg.cho_factor(G.at[i1, i2].add(pinv), lower=True), pinv, b
+
+    def _factor(self, params):
+        return self._system(params)[:2]
+
+    def _origin_rhs(self, params, b0):
+        """Right-hand side `W^T N0^-1 (r - F_ext c_ext)`, shape `(k,)`; `b0`
+        is the constant-residual term from `_system`."""
+        if self._residual_fn is None:
+            rhs = b0
+        else:
+            rhs = self._N0mW.T @ kh.jnp.asarray(self._residual_fn(params=params))
+        for E0, coeffs, slot, _ in self._extsignals:
+            rhs = rhs - E0 @ kh.jnp.asarray(coeffs(params))[slot]
+        return rhs
 
     def apply(self, params, xi):
-        cf, _ = self._factor(params)
+        cf, _, b0 = self._system(params)
         q = kh.jsp.linalg.solve_triangular(cf[0], xi, trans=1, lower=cf[1])
         ldJ = -kh.jnp.sum(kh.jnp.log(kh.jnp.diag(cf[0])))
-        if self._b0 is not None:
-            rhs = self._b0
-            for E0, coeffs, slot, _ in self._extsignals:
-                rhs = rhs - E0 @ kh.jnp.asarray(coeffs(params))[slot]
-            mu = kh.jsp.linalg.cho_solve(cf, rhs)
+        if self.origin == "conditional_mode":
+            mu = kh.jsp.linalg.cho_solve(cf, self._origin_rhs(params, b0))
             for _, sli, zmax in self._softclip:
                 mu = mu.at[sli].set(zmax * kh.jnp.tanh(mu[sli] / zmax))
             q = q + mu
@@ -518,6 +643,12 @@ class Transport(_Reparam):
             out["origin_extsignals"] = [name for *_, name in self._extsignals]
         if self._softclip:
             out["softclip"] = {name: zmax for name, _, zmax in self._softclip}
+        if self._tracking is not None:
+            gram = self._tracking
+            out["tracking"] = {
+                "params": gram.struct.params, "params0": gram.params0,
+                "n_classes": gram.n_class, "n_dense": gram.n_dense,
+                "n_epoch": gram.n_epoch}
         if params is None:
             if noise_solve is not None:
                 raise ValueError("diagnostics(noise_solve=...) requires params")
@@ -587,9 +718,6 @@ class MarginalTransport(Transport):
         pinv = self._precision(params)
         i1, i2 = kh.jnp.diag_indices(self.dimension)
         return kh.jsp.linalg.cho_factor(G.at[i1, i2].add(pinv), lower=True), pinv, b
-
-    def _factor(self, params):
-        return self._system(params)[:2]
 
     def apply(self, params, xi):
         cf, _, b = self._system(params)
@@ -681,7 +809,8 @@ class ArrayTransport(_Reparam):
 
     The transports must have equal dimension k (the array coefficient
     contract is rectangular), a common origin, no softclip, and either no
-    ExtSignal origins or the same ones on every pulsar.
+    ExtSignal origins or the same ones on every pulsar. A `class_tracking`
+    reference noise is not supported.
     """
 
     def __init__(self, transports):
@@ -699,6 +828,9 @@ class ArrayTransport(_Reparam):
                 "would shift some pulsars and not others)")
         if any(t._softclip for t in transports):
             raise ValueError("ArrayTransport does not support softclip")
+        if any(t._tracking for t in transports):
+            raise NotImplementedError(
+                "ArrayTransport does not support class_tracking")
 
         self.npsr, self.dimension = len(transports), dims[0]
         self.origin = transports[0].origin
@@ -706,8 +838,17 @@ class ArrayTransport(_Reparam):
         self._conditioner_precision = _array_conditioner(transports)
         self._extsignals = _batched_extsignals(transports)
         self._G0 = kh.jnparray([t._G0 for t in transports])
-        self._b0 = (kh.jnparray([t._b0 for t in transports])
-                    if self.origin == "conditional_mode" else None)
+        # Constant rows are the baked b0. A live residual has a different
+        # TOA count on every pulsar, so those rows are filled in `apply`.
+        self._live = [i for i, t in enumerate(transports) if t._residual_fn is not None]
+        if self.origin != "conditional_mode":
+            self._b0 = None
+        elif self._live:
+            self._b0 = kh.jnparray([
+                t._b0 if t._residual_fn is None else np.zeros(self.dimension)
+                for t in transports])
+        else:
+            self._b0 = kh.jnparray([t._b0 for t in transports])
 
     def apply(self, params, c):
         if c.shape != (self.npsr, self.dimension):        # at trace time
@@ -722,6 +863,10 @@ class ArrayTransport(_Reparam):
         ldJ = -kh.jnp.logdet(cf[0][:, i1, i2])            # summed over pulsars
         if self._b0 is not None:
             rhs = self._b0
+            for i in self._live:
+                t = self.transports[i]
+                rhs = rhs.at[i].set(
+                    t._N0mW.T @ kh.jnp.asarray(t._residual_fn(params=params)))
             for E0, coeffs, _ in self._extsignals:
                 rhs = rhs - kh.jnp.einsum("ijk,ik->ij", E0,
                                           kh.jnp.asarray(coeffs(params)))
@@ -765,6 +910,8 @@ def decenter(psls, commongp, globalgp=None, extsignals=None):
     Per pulsar: one block per commongp (plus the CURN view of `globalgp`),
     the pulsar's own kernel `psl.N` frozen as reference noise, and the
     conditional mode given its residuals minus any `extsignals` as origin.
+    A residual that depends on parameters (a pulsar delay) is evaluated at
+    apply time, so the mean follows those parameters.
 
     A per-pulsar kernel with free parameters cannot be frozen and raises;
     build the `Transport`s by hand with a pinned reference noise instead.
