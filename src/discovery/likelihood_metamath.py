@@ -730,6 +730,23 @@ class ArrayLikelihood(summary.SummaryMixin):
     def sample_conditional(self):
         cond = self.conditional
         index = self.vsm.index
+        # Same index normalisation as clogL: one {coeff-name: slice} per pulsar.
+        # Slice starts address the concatenated coefficient vector; clogL uses
+        # only their widths, in row order. Rebase onto each pulsar row so the
+        # draw is keyed by the names clogL takes and split per GP.
+        if isinstance(index, list):
+            index_rows = index
+        else:
+            index_rows = [{par: sli} for par, sli in index.items()]
+        rows = []
+        for row in index_rows:
+            start = 0
+            rel = {}
+            for par, sli in row.items():
+                width = sli.stop - sli.start
+                rel[par] = slice(start, start + width)
+                start += width
+            rows.append(rel)
 
         def sample_cond(key, params):
             mu, cf = cond(params)
@@ -738,8 +755,7 @@ class ArrayLikelihood(summary.SummaryMixin):
             c = mu + kh.jsp.linalg.solve_triangular(jax.numpy.transpose(cf[0], axes=(0,2,1)),
                                                         kh.jnpnormal(subkey, mu.shape), lower=False)
 
-            # TODO: handling of indices is not consistent with GlobalLikelihood, returning only pulsars here
-            return key, {psl.name: ci for psl, ci in zip(self.psls, c)}
+            return key, {par: c[i, sli] for i, row in enumerate(rows) for par, sli in row.items()}
 
         sample_cond.params = cond.params
 
