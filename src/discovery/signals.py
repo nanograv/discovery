@@ -1769,12 +1769,130 @@ def makegp_avgcov(psr, prior, epochavgbasis=epochavgbasis, common=[], name='avgc
                           common=common, exclude=['t1', 't2', 'tau'], name=name)
 
 def makecommongp_avgcov(psrs, prior, epochavgbasis=epochavgbasis, common=[], vector=False, name='avgcovCommonGP'):
-    return makecommongp_fourier(psr, cov2cov(prior), components=0, T=1.0, fourierbasis=epochavgbasis,
-                                common=common, exclude=['t1', 't2', 'tau'], name=name)
+    """Independent epoch-averaged covariance GPs, one per pulsar, for ``ArrayLikelihood(commongp=...)``.
 
-def makeglobalgp_avgcov(psrs, prior, epochavgbasis=epochavgbasis, common=[], vector=False, name='avgcovCommonGP'):
-    return makeglobalgp_fourier(psr, cov2cov(prior), components=0, T=1.0, fourierbasis=epochavgbasis,
-                                exclude=['t1', 't2', 'tau'], name=name)
+    Parameters
+    ----------
+    psrs : list of Pulsar
+    prior : callable
+        ``prior(tau, *args)`` or ``prior(t1, t2, *args)``, returning the covariance matrix
+        of the GP at the epoch times.
+    epochavgbasis : callable, optional
+        Returns ``(t_avg, None, U)`` for a pulsar: epoch times and the TOA-to-epoch matrix.
+    common : list of str, optional
+        Hyperparameters shared by all pulsars, named ``{arg}`` or ``{name}_{arg}``. The others
+        are named ``{psrname}_{name}_{arg}``.
+    vector : bool, optional
+        If True, each hyperparameter not in ``common`` is one vector parameter
+        ``{name}_{arg}({npsr})``.
+    name : str, optional
+
+    Returns
+    -------
+    VariableGP
+        Each pulsar's basis is padded with zero columns, and its prior with an identity block,
+        up to the largest number of epochs. Padded coefficients have unit variance and no data,
+        so they add exactly zero to the log-likelihood. ``index`` maps
+        ``{psrname}_{name}_coefficients({n})`` to the unpadded slice of each pulsar.
+    """
+    covmat = cov2cov(prior)
+    args = [arg for arg in inspect.getfullargspec(prior).args if arg not in ['t1', 't2', 'tau']]
+
+    def argname(arg, psr):
+        return arg if arg in common else f'{name}_{arg}' if f'{name}_{arg}' in common else f'{psr.name}_{name}_{arg}'
+
+    if vector:
+        argmap = [arg if arg in common else f'{name}_{arg}' if f'{name}_{arg}' in common else
+                  f'{name}_{arg}({len(psrs)})' for arg in args]
+    else:
+        argmaps = [[argname(arg, psr) for psr in psrs] for arg in args]
+
+    ts, _, umats = zip(*[epochavgbasis(psr, 0) for psr in psrs])
+    sizes = [len(t) for t in ts]
+    nmax = max(sizes)
+
+    tpad = utils.jnparray(np.array([np.pad(t, (0, nmax - len(t)), mode='edge') for t in ts]))
+    mask = np.arange(nmax)[np.newaxis, :] < np.array(sizes)[:, np.newaxis]
+    mask2d = utils.jnparray(mask[:, :, np.newaxis] & mask[:, np.newaxis, :])
+    eye = utils.jnparray(np.eye(nmax))
+    umats = [np.pad(U, ((0, 0), (0, nmax - U.shape[1]))) for U in umats]
+
+    if vector:
+        vcov = jax.vmap(lambda t, *a: covmat(t, None, *a),
+                        in_axes=[0] + [0 if f'({len(psrs)})' in arg else None for arg in argmap])
+
+        def priorfunc(params):
+            return utils.jnp.where(mask2d, vcov(tpad, *[params[arg] for arg in argmap]), eye)
+
+        priorfunc.params = sorted(set(argmap))
+    else:
+        vcov = jax.vmap(lambda t, *a: covmat(t, None, *a), in_axes=[0] * (len(argmaps) + 1))
+
+        def priorfunc(params):
+            vpars = [utils.jnparray([params[arg] for arg in argmap]) for argmap in argmaps]
+            return utils.jnp.where(mask2d, vcov(tpad, *vpars), eye)
+
+        priorfunc.params = sorted({arg for argmap in argmaps for arg in argmap})
+    priorfunc.type = jax.Array
+
+    gp = utils.VariableGP(kernels.VectorNoiseMatrix12D_var(priorfunc), umats)
+    gp.index = {f'{psr.name}_{name}_coefficients({n})': slice(nmax * i, nmax * i + n)
+                for i, (psr, n) in enumerate(zip(psrs, sizes))}
+
+    return gp
+
+def makeglobalgp_avgcov(psrs, prior, orf, epochavgbasis=epochavgbasis, name='avgcovGlobalGP'):
+    """Correlated epoch-averaged covariance GP for ``GlobalLikelihood(globalgp=...)``.
+
+    The joint prior has blocks ``Phi[a, b] = orf(pos_a, pos_b) * K(t_a, t_b)``, where ``t_a`` are
+    the epoch times of pulsar ``a``. Its size is the total number of epochs, and each likelihood
+    call factorizes it once.
+
+    Parameters
+    ----------
+    psrs : list of Pulsar
+    prior : callable
+        ``prior(tau, *args)`` or ``prior(t1, t2, *args)``, returning the covariance matrix
+        ``K`` between two sets of times. All its hyperparameters are common, named
+        ``{name}_{arg}``.
+    orf : callable
+        ``orf(pos1, pos2)``, the overlap reduction function (e.g., ``hd_orf``).
+    epochavgbasis : callable, optional
+        Returns ``(t_avg, None, U)`` for a pulsar: epoch times and the TOA-to-epoch matrix.
+    name : str, optional
+
+    Returns
+    -------
+    GlobalVariableGP
+        ``index`` maps ``{psrname}_{name}_coefficients({n})`` to each pulsar's slice.
+    """
+    covmat = cov2cov(prior)
+    argmap = [f'{name}_{arg}' for arg in inspect.getfullargspec(prior).args if arg not in ['t1', 't2', 'tau']]
+
+    ts, _, umats = zip(*[epochavgbasis(psr, 0) for psr in psrs])
+    sizes = [len(t) for t in ts]
+
+    # covmat(t, t) on the concatenated epochs gives every block K(t_a, t_b) at once
+    tall = utils.jnparray(np.concatenate(ts))
+    orfmat = np.array([[orf(p1.pos, p2.pos) for p2 in psrs] for p1 in psrs], dtype='d')
+    pidx = np.repeat(np.arange(len(psrs)), sizes)
+    orfall = utils.jnparray(orfmat[pidx][:, pidx])
+
+    def priorfunc(params):
+        return orfall * covmat(tall, None, *[params[arg] for arg in argmap])
+    priorfunc.params = argmap
+    priorfunc.type = jax.Array
+
+    gp = utils.GlobalVariableGP(kernels.NoiseMatrix12D_var(priorfunc), list(umats))
+    gp.Phi_inv, gp.factors = None, None
+
+    offsets = np.concatenate([[0], np.cumsum(sizes)])
+    gp.index = {f'{psr.name}_{name}_coefficients({n})': slice(int(offsets[i]), int(offsets[i + 1]))
+                for i, (psr, n) in enumerate(zip(psrs, sizes))}
+    gp.pos = [psr.pos for psr in psrs]
+    gp.name = [psr.name for psr in psrs]
+
+    return gp
 
 
 # time-interpolated covariance matrix from FFT
