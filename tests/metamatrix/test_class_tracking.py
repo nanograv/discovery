@@ -247,6 +247,12 @@ def test_class_tracking_refusals():
     with pytest.raises(NotImplementedError, match="origin_extsignals"):
         _transports(psr, kernel, params0, params0, origin_extsignals=[ext])
 
+    def live(params):
+        return jnp.asarray(psr.residuals) * params["scale"]
+    live.params = ["scale"]
+    with pytest.raises(NotImplementedError, match="depends on parameters"):
+        _transports(psr, kernel, params0, params0, reference_residual=live)
+
     tracked, frozen = _transports(psr, kernel, params0, params0)
     with pytest.raises(NotImplementedError, match="class_tracking"):
         tr.ArrayTransport([tracked, frozen])

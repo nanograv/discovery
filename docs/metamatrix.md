@@ -379,8 +379,9 @@ stays exact. The white-noise parameters join `Transport.params`.
 - `diagnostics()` gains a `"tracking"` entry: the tracked `params`, their
   values `params0`, and the `n_classes`, `n_dense` and `n_epoch` counts.
 - Not supported (`NotImplementedError`): `origin_extsignals`, whose baked
-  products would stay frozen, and `ArrayTransport`. `decenter=True` therefore
-  still requires parameter-free per-pulsar kernels.
+  products would stay frozen; a `reference_residual` that depends on
+  parameters; and `ArrayTransport`. `decenter=True` therefore still requires
+  parameter-free per-pulsar kernels.
 
 ### Conditioning on a live kernel: `MarginalTransport`
 
