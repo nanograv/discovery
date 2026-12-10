@@ -33,16 +33,22 @@ $$
   white noise, optionally with ECORR ($F_{\rm ec}$ the $0/1$ epoch indicators, $\mathbf P$
   per-epoch variances). Without ECORR, $K=\operatorname{diag}(\mathbf N)$.
 
-Whitened quantities use the map $W = K^{-1/2}$ (so $WKW^{\mathsf T}=I$):
+Whitened quantities use a factor $W$ with $W^{\mathsf T}W = K^{-1}$
+(equivalently $WKW^{\mathsf T}=I$):
 
 $$
 \mathbf y_w = W\mathbf y,\qquad A = WM,\qquad B = WF.
 $$
 
-## 1. Whitening: applying $K^{-1/2}$
+For diagonal noise $W$ is the symmetric square root. With ECORR, $W$ is the
+factor in §1 and is **not** symmetric when the $N_i$ differ inside an epoch.
+The projected precision is $W^{\mathsf T}QW$, so the TOA-space solve applies
+$W^{\mathsf T}$, not $W$.
+
+## 1. Whitening: applying $W$ ($W^{\mathsf T}W = K^{-1}$)
 
 For diagonal $K=\operatorname{diag}(\mathbf N)$ this is just $W=\operatorname{diag}(\mathbf N^{-1/2})$,
-$\operatorname{logdet}K=\sum_i\log N_i$.
+$\operatorname{logdet}K=\sum_i\log N_i$. That factor is symmetric, so $W^{\mathsf T}=W$.
 
 With ECORR, $K = D + F_{\rm ec}\Lambda F_{\rm ec}^{\mathsf T}$ with
 $D=\operatorname{diag}(\mathbf N)$, $\Lambda=\operatorname{diag}(\mathbf P)$. The ECORR
@@ -53,10 +59,10 @@ $$
 u_k = \mathbf P_k\!\!\sum_{i\in\text{epoch }k}\!\frac{1}{N_i},
 $$
 
-and $K$ decouples per epoch. Its inverse square root has the closed form
+and $K$ decouples per epoch. A whitening factor — not the symmetric square root — is
 
 $$
-K^{-1/2} = D^{-1/2} + D^{-1}F_{\rm ec}\,\operatorname{diag}(\alpha_k)\,F_{\rm ec}^{\mathsf T}D^{-1/2},
+W = D^{-1/2} + D^{-1/2}F_{\rm ec}\,\operatorname{diag}(\alpha_k P_k)\,F_{\rm ec}^{\mathsf T}D^{-1},
 \qquad
 \alpha_k = \frac{(1+u_k)^{-1/2}-1}{u_k},
 $$
@@ -67,12 +73,18 @@ a vector $\mathbf x$, with $b_k=\mathbf P_k\sum_{i\in k}x_i/N_i$,
 $$
 (W\mathbf x)_i = \frac{x_i}{\sqrt{N_i}} + \frac{1}{\sqrt{N_i}}\sum_{k\ni i}\alpha_k b_k,
 \qquad
+(W^{\mathsf T}\mathbf x)_i = \frac{x_i}{\sqrt{N_i}} + \frac{1}{N_i}\sum_{k\ni i}\alpha_k P_k\sum_{j\in k}\frac{x_j}{\sqrt{N_j}},
+$$
+
+$$
 \operatorname{logdet}K = \sum_i\log N_i + \sum_k\log(1+u_k).
 $$
 
-This is exactly `SM_whiten_1d_fused` / `SM_whiten_2d_fused` (the $\log\!1p$ form keeps
-$\operatorname{logdet}K$ accurate). The same $W$ whitens every column of $M$ and $F$; the
-$\operatorname{logdet}K$ is computed once and shared.
+This is exactly `smwhiten` / `SM_whiten_1d_fused` / `SM_whiten_2d_fused`, and
+`smwhiten_T` is the transpose (the $\log\!1p$ form keeps $\operatorname{logdet}K$
+accurate). The same $W$ whitens every column of $M$ and $F$; the
+$\operatorname{logdet}K$ is computed once and shared. `make_solve` maps the
+whitened residual back with $W^{\mathsf T}$.
 
 ## 2. Projection is the $\sigma_\varepsilon^2\to\infty$ limit, exactly
 

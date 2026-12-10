@@ -382,15 +382,17 @@ def smup_ind_correct(yp, Np, Uind, P):
 vsmup_ind_correct = jax.vmap(smup_ind_correct, in_axes=(0, None, None, None))
 
 
-# --- Sherman-Morrison whitening (apply K^{-1/2}, parallel to the solve above) ---
-# These give W x with W = K^{-1/2} for K = diag(N) + F_ec diag(P) F_ec^T (ECORR).
-# The ECORR indicators are orthogonal (one TOA per epoch), so K decouples per
-# epoch and K^{-1/2} has the closed form with per-epoch factor alpha_k below.
+# --- Sherman-Morrison whitening (apply W, parallel to the solve above) ---
+# These give W x for K = diag(N) + F_ec diag(P) F_ec^T (ECORR), where W is a
+# whitener with W^T W = K^{-1} (and W K W^T = I). It is the symmetric square
+# root only when the N_i are equal inside an epoch. The ECORR indicators are
+# orthogonal (one TOA per epoch), so K decouples per epoch and W has the
+# closed form with per-epoch factor alpha_k below. smwhiten_T_ind is W^T.
 # Used by the timing-model projection (float32-safe); see
 # docs/design/single_precision/adr/0004-timing-model-projection.md.
 
 def smwhiten_ind(A, l, xdivA, ind):
-    """Per-epoch whitening correction: the rank-1 part of (K^{-1/2} x) for one epoch."""
+    """Per-epoch whitening correction: the rank-1 part of (W x) for one epoch."""
     inv_d = 1.0 / A[ind]
     inv_sqrt_d = 1.0 / jnp.sqrt(A[ind])
 
@@ -413,3 +415,34 @@ def smwhiten_ind_correct(xp, Np, Uind, P):
 
 
 vsmwhiten_ind_correct = jax.vmap(smwhiten_ind_correct, in_axes=(0, None, None, None))
+
+
+def smwhiten_T_ind(A, l, xdivsqrtA, ind):
+    """Per-epoch rank-1 part of (W^T x) for one epoch.
+
+    With c_k = alpha_k P_k and the same alpha as ``smwhiten_ind``,
+    (W^T x)_i = x_i/sqrt(N_i) + (1/N_i) c_k sum_{j in k} x_j/sqrt(N_j).
+    ``xdivsqrtA`` is the sentinel-padded x/sqrt(N).
+    """
+    inv_d = 1.0 / A[ind]
+
+    vtAmu = l * jnp.sum(inv_d)              # u_k = P_k sum_{i in k} 1/N_i
+    vtAmb = l * jnp.sum(xdivsqrtA[ind])     # P_k sum_{j in k} x_j/sqrt(N_j)
+
+    alpha = jnp.where(vtAmu > 1e-14,
+                      (1.0 / jnp.sqrt(1.0 + vtAmu) - 1.0) / vtAmu,
+                      -0.5)
+    return inv_d * (alpha * vtAmb)
+
+
+vsmwhiten_T_ind = jax.vmap(smwhiten_T_ind, in_axes=(None, 0, None, 0))
+
+
+def smwhiten_T_ind_correct(xp, Np, Uind, P):
+    """W^T x for a single vector. xp/Np are sentinel-padded; drop index 0 with [1:]."""
+    xdivsqrt = xp / jnp.sqrt(Np)
+    corrections = vsmwhiten_T_ind(Np, P, xdivsqrt, Uind)
+    return xdivsqrt.at[Uind.reshape(-1)].add(corrections.reshape(-1))[1:]
+
+
+vsmwhiten_T_ind_correct = jax.vmap(smwhiten_T_ind_correct, in_axes=(0, None, None, None))

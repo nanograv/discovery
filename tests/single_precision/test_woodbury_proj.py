@@ -85,7 +85,8 @@ def _woodbury_logL(y, N, Fc, P_full):
 
 
 def _proj_logL(y, N, M, Fgp, P_gp):
-    return float(mm.func(mh.woodbury_proj(y, N.make_whiten, M, Fgp, P_gp.make_inv))(params={}))
+    return float(mm.func(mh.woodbury_proj(
+        y, N.make_whiten, M, Fgp, P_gp.make_inv, N.make_whiten_T))(params={}))
 
 
 class TestProjectionEquivalence:
@@ -139,7 +140,7 @@ def _proj_graph_varN(model):
 
     N_sm = mh.NoiseMatrixSM(getN, src.F, src.P)   # rebuild with param-dependent N
     return mh.woodbury_proj(m["y"], N_sm.make_whiten, m["M"], m["Fgp"],
-                            m["P_gp"].make_inv)
+                            m["P_gp"].make_inv, N_sm.make_whiten_T)
 
 
 class TestProjectionFloat32:
