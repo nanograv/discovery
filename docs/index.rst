@@ -9,17 +9,17 @@ Discovery is a next-generation PTA data analysis package built on JAX.
    :maxdepth: 1
    :caption: User Guide
 
-   tutorials/curn_example
+   installation
+   quickstart
    guide/overview
    guide/model_summary
-   installation
 
 .. toctree::
    :maxdepth: 1
    :caption: Tutorials
 
-   quickstart
    tutorials/basic_likelihood
+   tutorials/curn_example
    tutorials/params_example
    tutorials/optimal_statistic
    tutorials/simulations
@@ -53,6 +53,7 @@ Discovery is a next-generation PTA data analysis package built on JAX.
    :maxdepth: 1
    :caption: Development
 
+   Build the documentation <README>
    metamatrix
    metamatrix_dev
    design/README
@@ -94,10 +95,11 @@ Discovery provides advanced tools for pulsar timing array analysis, including:
 Getting Started
 ===============
 
-New users should start with the :doc:`guide/overview` to understand Discovery's philosophy,
-then proceed to :doc:`quickstart` for hands-on examples.
+Start with :doc:`installation`, then run your first likelihood on the bundled
+pulsar data in the :doc:`quickstart`. The :doc:`tutorials/basic_likelihood`
+tutorial extends that model to multiple pulsars.
 
-For detailed API documentation, see :doc:`api/index`.
+For function signatures and options, see the :doc:`api/index`.
 
 Quick Links
 ===========

@@ -1,7 +1,9 @@
 Basic Likelihood
 ================
 
-This tutorial demonstrates how to build likelihoods in Discovery, from single pulsars to pulsar timing arrays.
+This tutorial develops the model from :doc:`/quickstart` and extends it to
+multiple pulsars. Run the code from the repository root so the example
+``data/`` paths resolve.
 
 Single Pulsar Likelihood
 -------------------------
@@ -25,12 +27,11 @@ A basic likelihood combines residuals, noise, and signal components:
 .. code-block:: python
 
    signals = [
-       psr.residuals,                                  # Data vector
-       ds.makenoise_measurement(psr, psr.noisedict),  # White noise (EFAC/EQUAD)
-       ds.makegp_ecorr(psr, psr.noisedict),           # ECORR noise
-       ds.makegp_timing(psr, svd=True),               # Timing model
-       ds.makegp_fourier(psr, ds.powerlaw, 30,        # Red noise
-                        name='rednoise')
+       psr.residuals,
+       ds.makenoise_measurement(psr, psr.noisedict),
+       ds.makegp_ecorr(psr, psr.noisedict),
+       ds.makegp_timing(psr, svd=True),
+       ds.makegp_fourier(psr, ds.powerlaw, components=30, name='rednoise'),
    ]
 
    psl = ds.PulsarLikelihood(signals)
@@ -46,18 +47,12 @@ The likelihood automatically names parameters based on pulsar name and component
 .. code-block:: python
 
    print(psl.logL.params)
-   # ['B1855+09_rednoise_log10_A', 'B1855+09_rednoise_gamma']
+   # ['B1855+09_rednoise_gamma', 'B1855+09_rednoise_log10_A']
 
-Parameters in ``noisedict`` are **fixed** and excluded from the parameter list:
-
-.. code-block:: python
-
-   # These are fixed (in psr.noisedict):
-   # - B1855+09_430_ASP_efac, B1855+09_430_ASP_equad, etc.
-
-   # These are free (not in noisedict):
-   # - B1855+09_rednoise_log10_A
-   # - B1855+09_rednoise_gamma
+We pass ``psr.noisedict`` to the measurement-noise and ECORR constructors,
+so they use the stored values and do not add free parameters for this pulsar.
+We do not pass it to the Fourier GP constructor, so the red-noise amplitude
+and spectral index remain free.
 
 Evaluating the Likelihood
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -104,10 +99,12 @@ Loading Multiple Pulsars
 
    import glob
 
-   psrs = [ds.Pulsar.read_feather(f)
-           for f in glob.glob('data/v1p1_de440_pint_bipm2019-*.feather')]
-
+   paths = sorted(glob.glob('data/v1p1_de440_pint_bipm2019-*.feather'))
+   psrs = [ds.Pulsar.read_feather(path) for path in paths[:5]]
    Tspan = ds.getspan(psrs)
+
+This example uses five pulsars to keep the computation small. ``Tspan`` sets
+the common time span used to construct the Fourier frequency grid.
 
 Building Individual Likelihoods
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -150,10 +147,10 @@ Parameters now include both pulsar-specific and common terms:
 .. code-block:: python
 
    print(gbl.logL.params)
-   # ['B1855+09_rednoise_log10_A', 'B1855+09_rednoise_gamma',
-   #  'B1937+21_rednoise_log10_A', 'B1937+21_rednoise_gamma',
+   # ['B1855+09_rednoise_gamma', 'B1855+09_rednoise_log10_A',
+   #  'B1937+21_rednoise_gamma', 'B1937+21_rednoise_log10_A',
    #  ...,
-   #  'gw_log10_A', 'gw_gamma']
+   #  'gw_gamma', 'gw_log10_A']
 
 Multi-Pulsar Analysis: ArrayLikelihood
 ---------------------------------------
@@ -174,7 +171,7 @@ First, create likelihoods with identical noise model structures:
            psr.residuals,
            ds.makenoise_measurement(psr, psr.noisedict),
            ds.makegp_ecorr(psr, psr.noisedict),
-           ds.makegp_timing(psr, svd=True, constant=1e-6)
+           ds.makegp_timing(psr, svd=True),
        ]) for psr in psrs
    ]
 
@@ -228,15 +225,15 @@ Define priors for free parameters:
    # Use Discovery's default priors
    logprior = ds.makelogprior_uniform(logl.params)
 
-   # Or specify custom priors
-   priordict = {
-       'gw_log10_A': [-18, -11],
-       'gw_gamma': [0, 7]
-   }
+   # Or override the standard pattern for the GW log-amplitude prior
+   priordict = {'gw_(.*_)?log10_A': [-17, -12]}
    logprior = ds.makelogprior_uniform(logl.params, priordict)
-
-   # JIT-compile
    logp = jax.jit(logprior)
+
+The helper uses the first matching regular expression for each parameter.
+Override a built-in range by reusing its pattern from
+``ds.priordict_standard``. The resulting function returns zero inside the
+bounds and negative infinity outside, up to a constant normalization.
 
 Complete Example
 ----------------
@@ -250,8 +247,8 @@ Here's a complete multi-pulsar HD analysis:
    import glob
 
    # Load data
-   psrs = [ds.Pulsar.read_feather(f)
-           for f in glob.glob('data/v1p1_de440_pint_bipm2019-*.feather')[:5]]
+   paths = sorted(glob.glob('data/v1p1_de440_pint_bipm2019-*.feather'))
+   psrs = [ds.Pulsar.read_feather(path) for path in paths[:5]]
    Tspan = ds.getspan(psrs)
 
    # Build global likelihood with HD correlation
@@ -291,4 +288,5 @@ Next Steps
 - :doc:`simulations` - Generating synthetic data
 - :doc:`optimal_statistic` - Optimal statistic analysis
 - :doc:`/components/noise_signals` - Available signal components
-- :doc:`/advanced/batched_interface` - ArrayLikelihood details
+- :doc:`curn_example` - A worked common uncorrelated red-noise analysis
+- :doc:`/api/likelihood` - Likelihood API reference

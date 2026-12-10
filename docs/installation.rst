@@ -1,17 +1,46 @@
 Installation
 ============
 
-For installation instructions, please see the main `README <https://github.com/nanograv/discovery/blob/main/README.md>`_.
+Discovery requires Python 3.10 or later. The default installation runs on CPU;
+no GPU is needed for the tutorials.
 
-Documentation Dependencies
---------------------------
+Install from Source
+-------------------
 
-To build this documentation locally:
+Clone the repository to get both the package and the example data used in
+:doc:`quickstart`:
 
 .. code-block:: bash
 
-   pip install -e ".[docs]"
-   cd docs
-   make html
+   git clone https://github.com/nanograv/discovery.git
+   cd discovery
+   python3 -m venv .venv
+   source .venv/bin/activate
+   python -m pip install -e .
 
-The built documentation will be in ``docs/_build/html/``.
+On Windows PowerShell, activate the environment with
+``.venv\Scripts\Activate.ps1`` instead of the ``source`` command.
+
+Verify that Discovery imports in the active environment:
+
+.. code-block:: bash
+
+   python -c "import discovery; print(discovery.__version__)"
+
+Optional Dependencies
+---------------------
+
+On a compatible NVIDIA system, install the ``cuda`` extra to request the
+CUDA 12 build of JAX:
+
+.. code-block:: bash
+
+   python -m pip install -e ".[cuda]"
+   python -c "import jax; print(jax.devices())"
+
+Check the `JAX installation guide <https://docs.jax.dev/en/latest/installation.html>`_
+for supported platforms and driver requirements. Other extras include ``flow``
+for normalizing flows and ``mpi`` for MPI support. To build the Sphinx site,
+see :doc:`README`.
+
+Once the import check succeeds, try the :doc:`quickstart`.
