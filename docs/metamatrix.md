@@ -224,6 +224,52 @@ and routing reference+delta for the single-level (CURN/IRN) `vectorwoodbury` pat
 [`dev_architecture/single_precision/`](https://github.com/meyers-academic/discovery/blob/metamatrix-meyers/dev_architecture/single_precision/)
 (README, research notes, and ADRs 0001–0004).
 
+## Separable Fourier prior for a global GP
+
+A global GP with one ORF and a diagonal Fourier spectrum has the coefficient
+covariance $\Gamma \otimes \mathrm{diag}(\phi)$ ($\Gamma$ the constant ORF
+matrix, $\phi(\theta)$ the spectrum). `makeglobalgp_fourier` records that
+structure on the GP as `gp.separable_prior`, and on the metamath path
+`ArrayLikelihood.clogL` then evaluates the coefficient prior from the Cholesky
+factor of $\Gamma$, computed once, without building or factorizing the dense
+$(n_{\rm psr} k \times n_{\rm psr} k)$ matrix. The value of `clogL` is
+unchanged, and nothing has to be switched on.
+
+The structure is recorded when all of these hold:
+
+- one prior and one ORF are passed (not lists of several);
+- the PSD is tagged as returning one independent variance per Fourier
+  coefficient. Tagged are `powerlaw`, `brokenpowerlaw`, `freespectrum`, the
+  spectra returned by `makepowerlaw_crn`, `make_powerlaw_brokencrn`,
+  `make_brokenpowerlaw_brokencrn` and `makefreespectrum_crn`, and a
+  `make_combined_crn` of two tagged spectra. `powerlaw_cutoff` is not. A
+  custom PSD opts in with
+  `discovery.structured.diagonal_fourier_covariance(psd)`;
+- the ORF matrix is symmetric positive definite.
+
+Otherwise `separable_prior` is not set and the prior is evaluated from the
+dense matrix or its analytic inverse (below). `clogL` is the only consumer;
+the marginal `logL` does not read `separable_prior`.
+
+### Separable prior internals
+
+- `discovery.structured.SeparableFourierPrior` holds `orf_cholesky`,
+  `orf_logdet` and the `spectrum(params)` callable.
+  `SeparableFourierPrior.build(orf, spectrum)` raises
+  `numpy.linalg.LinAlgError` unless `orf` is symmetric positive definite;
+  `makeglobalgp_fourier` catches that and attaches nothing.
+- `structured.separable_contrib(c, phi, orf_cholesky, orf_logdet)` is the
+  log-density of the `(npsr, k)` coefficients.
+- `metamath.CompoundGP._build_mixed_logprior` picks, per dense GP: the
+  separable node if `gp.separable_prior` is set; else, when the GP carries an
+  analytic `(inverse, logabsdet)` (`gp.Phi_inv` or `gp.Phi.inv`),
+  `inverse_coefficient_logprior`, which does not factorize $\Phi$; else
+  `dense_coefficient_logprior` (one LU factorization).
+- Tests: `tests/metamatrix/test_structured_prior.py` (separable against the
+  dense log-prior, factory attachment rules, node selection, the LU and
+  analytic-inverse priors against the dense reference, `clogL` with and
+  without the tag).
+
 ## Status and remaining work
 
 - **The metamath path is feature-complete.** Shared substrate extracted,
