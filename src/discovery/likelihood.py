@@ -345,7 +345,8 @@ class GlobalLikelihood(summary.SummaryMixin):
         else:
             if isinstance(self.globalgp.Phi, metamath.NoiseMatrix):
                 Ns, self.ys = zip(*[(psl.N, psl.y) for psl in self.psls])
-                self.globalgp.Phi.inv = getattr(self.globalgp, 'Phi_inv', None)
+                # A global GP with a dense analytic inverse installs it on its
+                # own Phi (Phi.inv) when it is built; nothing is set here.
                 self.gsm = metamath.GlobalWoodburyKernel(Ns, self.globalgp.Fs, self.globalgp.Phi)
 
                 loglike = ffunc(self.gsm.make_kernelproduct(self.ys))
