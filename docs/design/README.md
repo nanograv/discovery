@@ -35,6 +35,10 @@ are not session handoffs or lab harnesses.
 ## What does *not* live here
 
 Process notes, session handoffs, experiment “finding” tables, branch-diff
-snapshots, and offline harness scripts are not part of the documentation; they
-stay in `dev_architecture/` at the repository root. Official regression
+snapshots, and offline harness scripts are not part of the documentation and
+are not kept in the repository; the former top-level `dev_architecture/`
+directory that held them remains in the git history. Official regression
 coverage is under `tests/metamatrix/` and `tests/single_precision/`.
+
+`old_readme/README.md` is the archived original
+repository README, kept for reference and excluded from the Sphinx build.

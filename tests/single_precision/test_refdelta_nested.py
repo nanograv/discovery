@@ -1,7 +1,7 @@
 """Reference oracle for the nested reference+delta increment (Piece 2).
 
 This is a *math* spec test: it implements the nested fused-path increment from
-`dev_architecture/single_precision/research_note_nested_increment.md` in plain
+`docs/design/single_precision/research_nested.md` in plain
 numpy and checks it against a brute-force dense-Sigma likelihood. It locks the
 formulas the eventual metamath kernel must reproduce.
 

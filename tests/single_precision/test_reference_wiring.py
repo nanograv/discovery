@@ -19,9 +19,8 @@ This locks the boundary, not the kernel algebra (that is rungs 1-2 + the oracle)
   * **guardrail:** with reference=None the path is byte-identical to today (the live
     graph routes to the non-refdelta kernels).
 
-The decisive HD-scale f32-vs-f64 accuracy table is a harness follow-up (the HD
-analogue of finding_refdelta_table.md), not asserted here. See
-piece2_fused_refdelta_plan.md (rung 3) and docs/adr/0001,0003.
+The decisive HD-scale f32-vs-f64 accuracy table was measured offline, not
+asserted here. See ADRs 0001, 0003 in docs/design/single_precision/adr/.
 """
 import contextlib
 from pathlib import Path

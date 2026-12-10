@@ -35,4 +35,4 @@ Durable design notes (ADRs, research math, deletion checklist) are under
 ## Looking for the old README?
 
 The previous README user guide has moved — you can find it
-[here](dev_architecture/old_readme/README.md).
+[here](docs/design/old_readme/README.md).

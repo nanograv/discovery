@@ -191,5 +191,5 @@ Math is standard GLS / flat-prior marginalization; matches the `_projection_prod
 `SM_whiten_*` implementations on `meyers-academic/discovery@whitening_and_safe_solves`
 (matrix backend). A LaTeX manuscript Patrick uploaded earlier may state the same result — not
 in this repo; reconcile if re-supplied. For larger-than-NG15 datasets the residual sampled-GP
-cancellation still needs reference+delta (ADR 0003, `research_note_nested_increment.md`);
+cancellation still needs reference+delta (ADR 0003, `research_nested.md`);
 projection handles the timing-model (flat-prior) cancellation, which is the NG15-scale fix.
