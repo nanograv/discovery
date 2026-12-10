@@ -55,12 +55,36 @@ def ffunc(graph):
     return outfunc
 
 
+def _reject_foreign_kernels(args, kernel_base, *, own):
+    """Raise if a component was built for the other kernel family.
+
+    Pieces are a residual, a noise kernel, GP wrappers (the kernel sits on
+    ``Phi``), and delay callables. Both families share ``utils.Kernel``, so
+    the family is the class's defining module. A mismatch used to surface
+    later as ``UnboundLocalError: multigp`` or ``TypeError: N and P must be
+    ConstantKernel or VariableKernel``.
+    """
+    other = "metamath" if own == "matrix" else "matrix"
+    for arg in args:
+        kernel = arg if isinstance(arg, kernel_base) else getattr(arg, "Phi", None)
+        if not isinstance(kernel, kernel_base):
+            continue
+        family = type(kernel).__module__.rsplit(".", 1)[-1]
+        if family == other:
+            raise TypeError(
+                f"kernel family mismatch: {own} PulsarLikelihood does not accept "
+                f"{other} kernels ({type(kernel).__module__}.{type(kernel).__name__}). "
+                f"Build every component under discovery.config(kernels={own!r})."
+            )
+
+
 class PulsarLikelihood(summary.SummaryMixin):
     def __init__(self, args, concat=True):
         # retain the original components so the model can describe itself
         # (see discovery.summary); the math path uses only y, delay, N below.
         # `concat` is kept too so the kernel-tree view knows whether GPs were
         # fused into one Woodbury layer or chained.
+        _reject_foreign_kernels(args, matrix.Kernel, own="matrix")
         self.signals = list(args)
         self.concat = concat
 
