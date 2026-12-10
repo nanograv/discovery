@@ -560,6 +560,13 @@ class ArrayLikelihood(summary.SummaryMixin):
         if (decenter or transport is not None) and commongp is None:
             raise ValueError(
                 "ArrayLikelihood: decenter/transport requires a commongp")
+        # clogL/logL without a commongp are plain sums over the pulsar
+        # likelihoods, so these arguments would be stored and then ignored.
+        if commongp is None and (
+            transform is not None or extsignals is not None or reference is not None
+        ):
+            raise ValueError(
+                "ArrayLikelihood: extsignals/transform/reference requires a commongp")
         # clogL algebra: "cross" forms F^T N^-1 F per pulsar, "residual" solves
         # for the residual y - F c instead; "auto" resolves to "residual" iff a
         # per-pulsar noise solve has free parameters (see clogl_form_resolved).
