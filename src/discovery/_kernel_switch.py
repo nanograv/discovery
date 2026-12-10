@@ -12,9 +12,10 @@ provides:
 - ``patched_kernels()`` — a context manager that installs the patches
   for the duration of a block (used by the test harness).
 
-``apply_patches`` restores the matrix classes captured at import, so a
-call nested inside ``patched_kernels()`` cannot leave the metamath
-classes on ``discovery.matrix``.
+``apply_patches`` records the matrix classes captured at import.
+``restore_patches`` writes those back, including when ``apply_patches``
+ran inside ``patched_kernels()`` and that context had installed the
+metamath classes.
 
 Once ``signals.py`` is migrated, every patch entry becomes a no-op (the
 target name already produces a metamath kernel) and this module can be
@@ -70,8 +71,10 @@ def patched_kernels():
 
     Used by the parity test harness's `mh_patched` route. On enter it
     captures whatever ``matrix.*`` currently points at and restores that
-    on exit. Nested ``apply_patches()`` still restores the import-time
-    matrix classes, not the metamath classes this context installed.
+    on exit. ``apply_patches`` inside the block records the import-time
+    classes, so a later ``restore_patches`` writes those back rather than
+    the metamath classes this context installed. This context's own exit
+    still restores the values captured on enter.
     """
     saved = {}
     for name, replacement in _PATCHES.items():
