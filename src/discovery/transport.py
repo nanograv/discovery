@@ -163,6 +163,25 @@ def gp_block(gp, psr_slot=None):
                           _InversePhi(gp.Phi.getN, slot=psr_slot))
 
 
+def array_block(F, index, conditioner_precision, name="external"):
+    """Adapt a plain constant basis (e.g. a design matrix) to a TransportBlock.
+
+    `index` is `{coefficient name: slice(0, k)}`. `conditioner_precision` is
+    the prior precision of the coefficients: a scalar, a (k,) vector, or a
+    callable `params -> (k,)` with `.params`.
+    """
+    F = _validate_columns(name, _eval_basis(F))
+    if not callable(conditioner_precision):
+        constant = _as_bake(np.broadcast_to(conditioner_precision, F.shape[1:]))
+
+        def conditioner_precision(params):
+            return constant
+        conditioner_precision.params = []
+    return TransportBlock(name, F,
+                          _single_key_index(index, None, F.shape[1], name),
+                          conditioner_precision)
+
+
 def globalgp_curn_block(globalgp, psr_slot, npsr):
     """Per-pulsar conditioner view of a dense global GP: the reciprocal of the
     diagonal of Phi, i.e. its uncorrelated (CURN) part.
@@ -194,9 +213,33 @@ def globalgp_curn_block(globalgp, psr_slot, npsr):
 
 class _FrozenSolve:
     """Reference-noise operator: solve(rhs) -> (N0^-1 rhs, logdet), with no
-    free parameters."""
-    def __init__(self, solve, description):
+    free parameters, and diagonal() -> diag(N0) where the kernel allows."""
+    def __init__(self, solve, description, diagonal=None):
         self.solve, self.description = solve, description
+        self.diagonal = diagonal
+
+
+def _kernel_diagonal(kernel, params):
+    """diag of a kernel's covariance at `params`, for a NoiseMatrix, a
+    NoiseMatrixSM, or a Woodbury stack of GPs on either."""
+    def value(x):
+        const, fn = metamath._materialize(x)
+        return np.asarray(const if fn is None else fn(params=params),
+                          dtype=np.float64)
+
+    if isinstance(kernel, metamath.NoiseMatrix):
+        N = value(kernel.N)
+        return N if N.ndim == 1 else np.diag(N)
+    if isinstance(kernel, metamath.NoiseMatrixSM):
+        return value(kernel.N) + value(kernel.F) ** 2 @ value(kernel.P)
+    if (isinstance(kernel, metamath.WoodburyKernel)
+            and isinstance(kernel.P, metamath.NoiseMatrix)):
+        F, P = value(kernel.F), value(kernel.P.N)
+        FP = F * P if P.ndim == 1 else F @ P
+        return _kernel_diagonal(kernel.N, params) + (FP * F).sum(axis=1)
+    raise NotImplementedError(
+        f"the covariance diagonal is not implemented for a "
+        f"{type(kernel).__name__}")
 
 
 def reference_noise(psr):
@@ -206,7 +249,7 @@ def reference_noise(psr):
     f = metamatrix.func(metamath.NoiseMatrix(kh.jnparray(n0)).make_solve,
                         working=kh.bake_dtype())
     return _FrozenSolve(lambda rhs: f(rhs, params={}),
-                        f"toaerrs diagonal ({psr.name})")
+                        f"toaerrs diagonal ({psr.name})", lambda: n0)
 
 
 def reference_noise_frozen(kernel, params0, description=None):
@@ -227,7 +270,8 @@ def reference_noise_frozen(kernel, params0, description=None):
                          f"{missing}; a frozen reference must pin every "
                          f"parameter of the kernel it freezes.")
     return _FrozenSolve(lambda rhs: f(rhs, params=params0),
-                        description or f"frozen kernel at {sorted(params0)}")
+                        description or f"frozen kernel at {sorted(params0)}",
+                        lambda: _kernel_diagonal(kernel, params0))
 
 
 def _require_psd_gram(G0, description):
@@ -271,11 +315,14 @@ class Transport(_Reparam):
     `origin_extsignals` (a list of `utils.ExtSignal`, with `psr_slot` naming
     this pulsar's row) subtracts those deterministic signals from the
     reference residual, so mu follows their parameters; ldJ is unchanged.
+
+    `softclip` (`{block name: zmax}`) bounds mu on those blocks to
+    `zmax * tanh(mu / zmax)`; like any translation it leaves ldJ unchanged.
     """
 
     def __init__(self, blocks, *, reference_noise, reference_residual=None,
                  origin="conditional_mode", origin_extsignals=None,
-                 psr_slot=None):
+                 psr_slot=None, softclip=None):
         _kernels.require_metamath("Transport")
 
         if origin not in ORIGINS:
@@ -285,6 +332,10 @@ class Transport(_Reparam):
             raise ValueError(
                 'origin_extsignals requires origin="conditional_mode": it '
                 'moves the translation, which is zero under origin="zero"')
+        if origin == "zero" and softclip:
+            raise ValueError(
+                'softclip requires origin="conditional_mode": it clamps the '
+                'translation, which is zero under origin="zero"')
         self.origin = origin
 
         self.blocks = blocks = list(blocks)
@@ -315,10 +366,25 @@ class Transport(_Reparam):
             column += k
         self.dimension = column
 
+        # (block name, slice, zmax)
+        slices = dict(zip((b.name for b in blocks), self.index.values()))
+        if len(slices) != len(blocks):
+            raise ValueError(f"duplicate block name among "
+                             f"{[b.name for b in blocks]}")
+        self._softclip = []
+        for name, zmax in (softclip or {}).items():
+            if name not in slices:
+                raise ValueError(f"softclip names unknown block {name!r}; "
+                                 f"blocks: {sorted(slices)}")
+            if not zmax > 0.0:
+                raise ValueError(f"softclip[{name!r}]={zmax!r} must be positive")
+            self._softclip.append((name, slices[name], float(zmax)))
+
         # bake G0 (and b0, E0 below) once
         W = np.concatenate([np.asarray(b.F, dtype=np.float64) for b in blocks],
                            axis=1)
         self._W = _as_bake(W)
+        self._reference_noise = reference_noise
         self._reference_description = reference_noise.description
         N0mW = np.asarray(reference_noise.solve(self._W)[0], dtype=np.float64)
         if not np.all(np.isfinite(N0mW)):
@@ -378,12 +444,24 @@ class Transport(_Reparam):
             rhs = self._b0
             for E0, coeffs, slot, _ in self._extsignals:
                 rhs = rhs - E0 @ kh.jnp.asarray(coeffs(params))[slot]
-            q = q + kh.jsp.linalg.cho_solve(cf, rhs)
+            mu = kh.jsp.linalg.cho_solve(cf, rhs)
+            for _, sli, zmax in self._softclip:
+                mu = mu.at[sli].set(zmax * kh.jnp.tanh(mu[sli] / zmax))
+            q = q + mu
         return q, ldJ
 
     def split(self, q):
         """{coefficient key: q[slice]}, in self.index order."""
         return {key: q[sli] for key, sli in self.index.items()}
+
+    def reference_noise_quadratic(self, vector):
+        """vector^T N0^-1 vector under the frozen reference noise."""
+        vector = _as_bake(vector)
+        return float(vector @ self._reference_noise.solve(vector)[0])
+
+    def reference_noise_standard_deviation(self):
+        """sqrt(diag(N0)), per TOA."""
+        return np.sqrt(self._reference_noise.diagonal())
 
     def validate(self, params):
         """Eager check that every conditioner precision is finite and
@@ -432,6 +510,8 @@ class Transport(_Reparam):
         }
         if self._extsignals:
             out["origin_extsignals"] = [name for *_, name in self._extsignals]
+        if self._softclip:
+            out["softclip"] = {name: zmax for name, _, zmax in self._softclip}
         if params is None:
             if noise_solve is not None:
                 raise ValueError("diagnostics(noise_solve=...) requires params")
@@ -453,6 +533,79 @@ class Transport(_Reparam):
                     for b in self.blocks) else "local_target"),
                 metric_eig_min=float(eig[0]), metric_eig_max=float(eig[-1]))
         return out
+
+
+class MarginalTransport(Transport):
+    """Live-kernel transport of one block  xi -> (q, ldJ).
+
+    As `Transport`, with the frozen N0 replaced by the covariance C(params)
+    of `kernel`, a metamath Woodbury stack such as `PulsarLikelihood.N`:
+
+        A(params) = W^T C^-1 W + diag(p(params)),   mu = A^-1 W^T C^-1 y.
+
+    The GPs folded into `kernel` are thereby marginalized, and only the
+    block's coefficients are transported. `y` is a fixed residual.
+    """
+
+    def __init__(self, kernel, y, block, *, origin="conditional_mode"):
+        _kernels.require_metamath("MarginalTransport")
+
+        if origin not in ORIGINS:
+            raise ValueError(f"MarginalTransport: origin must be one of "
+                             f"{list(ORIGINS)}; got {origin!r}")
+        if not hasattr(kernel, "make_kernelsolve"):
+            raise TypeError(
+                f"MarginalTransport: expected a metamath Woodbury kernel "
+                f"exposing make_kernelsolve, got {type(kernel).__name__}")
+        y = np.asarray(y, dtype=np.float64)
+        if y.shape != block.F.shape[:1]:
+            raise ValueError(f"y has shape {y.shape}; expected "
+                             f"{block.F.shape[:1]}")
+
+        self.origin, self.blocks, self.index = origin, [block], dict(block.index)
+        self.dimension = block.F.shape[1]
+        self._W = _as_bake(block.F)
+        self._kernel = kernel
+        self._reference_description = "live_kernel"
+        self._extsignals, self._softclip = [], []
+
+        # params -> (W^T C^-1 y, W^T C^-1 W), and the live C^-1
+        self._kernelsolve = kernel.make_kernelsolve(
+            _as_bake(y), self._W, working=kh.bake_dtype())
+        self._solve = metamatrix.func(kernel.make_solve, working=kh.bake_dtype())
+        self.params = sorted({*self._kernelsolve.params,
+                              *block.conditioner_precision.params})
+
+    def _system(self, params):
+        b, G = self._kernelsolve(params)
+        pinv = self._precision(params)
+        i1, i2 = kh.jnp.diag_indices(self.dimension)
+        return kh.jsp.linalg.cho_factor(G.at[i1, i2].add(pinv), lower=True), pinv, b
+
+    def _factor(self, params):
+        return self._system(params)[:2]
+
+    def apply(self, params, xi):
+        cf, _, b = self._system(params)
+        q = kh.jsp.linalg.solve_triangular(cf[0], xi, trans=1, lower=cf[1])
+        ldJ = -kh.jnp.sum(kh.jnp.log(kh.jnp.diag(cf[0])))
+        if self.origin == "conditional_mode":
+            q = q + kh.jsp.linalg.cho_solve(cf, b)
+        return q, ldJ
+
+    def live_kernel_quadratic(self, params, vector):
+        """vector^T C(params)^-1 vector under the live kernel."""
+        vector = _as_bake(vector)
+        return float(vector @ self._solve(vector, params=params)[0])
+
+    def live_kernel_standard_deviation(self, params):
+        """sqrt(diag(C(params))), per TOA."""
+        return np.sqrt(_kernel_diagonal(self._kernel, params))
+
+
+def marginal_transport(kernel, y, block, *, origin="conditional_mode"):
+    """Build a `MarginalTransport`."""
+    return MarginalTransport(kernel, y, block, origin=origin)
 
 
 def _array_conditioner(transports):
@@ -521,8 +674,8 @@ class ArrayTransport(_Reparam):
     coefficients.
 
     The transports must have equal dimension k (the array coefficient
-    contract is rectangular), a common origin, and either no ExtSignal
-    origins or the same ones on every pulsar.
+    contract is rectangular), a common origin, no softclip, and either no
+    ExtSignal origins or the same ones on every pulsar.
     """
 
     def __init__(self, transports):
@@ -538,6 +691,8 @@ class ArrayTransport(_Reparam):
             raise ValueError(
                 "ArrayTransport requires all-or-none origin (a mixed origin "
                 "would shift some pulsars and not others)")
+        if any(t._softclip for t in transports):
+            raise ValueError("ArrayTransport does not support softclip")
 
         self.npsr, self.dimension = len(transports), dims[0]
         self.origin = transports[0].origin
