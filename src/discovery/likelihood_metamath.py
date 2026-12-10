@@ -570,19 +570,32 @@ class GlobalLikelihood(summary.SummaryMixin):
         return cond
 
 
+# Options read while a frontend (logL, clogL, conditional, ...) is built.
+# Assigning one after that build drops the caches. `transport` is stored last
+# in ArrayLikelihood.__init__, so the rebuild runs only once the object exists.
+_ARRAY_REBUILD = frozenset({
+    'psls', 'commongp', 'globalgp', 'transform', 'decenter',
+    'extsignals', 'reference', 'clogl_form', 'transport',
+})
+
+
+def _check_array_options(clogl_form, decenter, transport, commongp):
+    if clogl_form not in ("auto", "cross", "residual"):
+        raise ValueError(f"unknown clogl_form {clogl_form!r}")
+    if decenter and transport is not None:
+        raise ValueError(
+            "ArrayLikelihood: decenter=True and transport= are mutually "
+            "exclusive; decenter=True builds a transport itself")
+    if (decenter or transport is not None) and commongp is None:
+        raise ValueError(
+            "ArrayLikelihood: decenter/transport requires a commongp")
+
+
 class ArrayLikelihood(summary.SummaryMixin):
     def __init__(self, psls, *, commongp=None, globalgp=None, transform=None,
                  decenter=False, extsignals=None, reference=None,
                  clogl_form="auto", transport=None):
-        if clogl_form not in ("auto", "cross", "residual"):
-            raise ValueError(f"unknown clogl_form {clogl_form!r}")
-        if decenter and transport is not None:
-            raise ValueError(
-                "ArrayLikelihood: decenter=True and transport= are mutually "
-                "exclusive; decenter=True builds a transport itself")
-        if (decenter or transport is not None) and commongp is None:
-            raise ValueError(
-                "ArrayLikelihood: decenter/transport requires a commongp")
+        _check_array_options(clogl_form, decenter, transport, commongp)
         # clogL algebra: "cross" forms F^T N^-1 F per pulsar, "residual" solves
         # for the residual y - F c instead; "auto" resolves to "residual" iff a
         # per-pulsar noise solve has free parameters (see clogl_form_resolved).
@@ -617,11 +630,23 @@ class ArrayLikelihood(summary.SummaryMixin):
         # exact; only the conditioning degrades). Rebuild it after a swap.
         self.transport = transport
 
-    # allow replacement of residuals
+    # Residuals and the constructor options are captured when a frontend is
+    # built. A later assignment has to drop those caches, or the next
+    # evaluation keeps the callable from before the change.
     def __setattr__(self, name, value):
         if name == 'residuals':
             for psl, y in zip(self.psls, value):
                 psl.residuals = y
+            _invalidate(self)
+        elif name in _ARRAY_REBUILD and 'transport' in self.__dict__:
+            previous = self.__dict__[name]
+            self.__dict__[name] = value
+            try:
+                _check_array_options(
+                    self.clogl_form, self.decenter, self.transport, self.commongp)
+            except Exception:
+                self.__dict__[name] = previous
+                raise
             _invalidate(self)
         else:
             self.__dict__[name] = value
