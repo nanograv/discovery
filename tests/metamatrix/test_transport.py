@@ -462,13 +462,22 @@ def test_non_metamath_kernel_to_frozen_raises_typeerror(psr):
         ds.config(kernels="matrix")
 
 
-def test_matrix_mode_transport_construction_raises(psr):
+def test_matrix_mode_transport_construction_raises():
+    """A frozen reference constructs under kernels='matrix'.
+
+    Transport no longer consults the process-global mode. The reference here
+    is already a frozen solve, so construction succeeds after the switch.
+    """
     ds.config(kernels="matrix")
     try:
+        psr = types.SimpleNamespace(
+            toaerrs=np.full(8, 1e-6), residuals=np.ones(8))
         F = np.asarray(psr.residuals)[:, None]
-        with pytest.raises(NotImplementedError, match="metamath kernel path"):
-            tr.Transport([_const_block(F, [1.0])], reference_noise=_diag_ref(psr),
-                         origin="zero")
+        transport = tr.Transport(
+            [_const_block(F, [1.0])], reference_noise=_diag_ref(psr),
+            origin="zero")
+        assert isinstance(transport, tr.Transport)
+        assert transport.dimension == 1
     finally:
         ds.config(kernels="matrix")
 

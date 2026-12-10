@@ -424,8 +424,11 @@ class Transport(_Reparam):
     def __init__(self, blocks, *, reference_noise, reference_residual=None,
                  origin="conditional_mode", origin_extsignals=None,
                  psr_slot=None, softclip=None):
-        _kernels.require_metamath("Transport")
-
+        # The reference noise is already a frozen solve of the kernels this
+        # model was built with (`reference_noise_frozen` type-checks that).
+        # A process-global mode check here rejects a metamath decenter whose
+        # clogL is first built, or rebuilt after a residual swap, once
+        # discovery.config(kernels='matrix') has been called.
         if origin not in ORIGINS:
             raise ValueError(f"Transport: origin must be one of "
                              f"{list(ORIGINS)}; got {origin!r}")
