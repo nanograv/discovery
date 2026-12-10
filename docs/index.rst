@@ -55,6 +55,7 @@ Discovery is a next-generation PTA data analysis package built on JAX.
    :caption: Development
 
    Build the documentation <README>
+   developer
    metamatrix
    metamatrix_dev
    design/README

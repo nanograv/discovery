@@ -80,13 +80,13 @@ def dm_solar(n_earth, theta, r_earth):
     -----
     For small elongation angles (pi - theta < 1e-5), the function uses a
     close approach approximation to avoid numerical instabilities. Otherwise,
-    it uses the full integral formula from the 1/r^2 density model.
+    it uses the full integral formula from the 1/r^2 density model [1]_.
 
     References
     ----------
     .. [1] You, X. P., Hobbs, G., Coles, W. A., et al. 2007, MNRAS, 378, 493
            "Dispersion measure variations and their effect on precision pulsar timing"
-           https://doi.org/10.1111/j.1365-2966.2007.11617.x
+           https://arxiv.org/abs/astro-ph/0702366
     """
     return matrix.jnp.where(np.pi - theta >= 1e-5,
                     _dm_solar(n_earth, theta, r_earth),

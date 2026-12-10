@@ -324,7 +324,7 @@ real NANOGrav pulsars. Coverage spans, at minimum:
 
 Every kernel constructor that production code or the example notebooks emit is
 exercised by at least one of these models; the audit and disposition of each is in
-[`dev_architecture/metamatrix/phase3_coverage.md`](https://github.com/meyers-academic/discovery/blob/metamatrix-meyers/dev_architecture/metamatrix/phase3_coverage.md).
+[Metamatrix parity coverage](design/metamatrix/parity_coverage.md).
 These same models are the importable [`discovery.recipes`](https://github.com/meyers-academic/discovery/blob/metamatrix-meyers/src/discovery/recipes/__init__.py)
 rendered in the [cookbook](tutorials/cookbook_models) — so the documented models
 and the checked models are the same objects.
@@ -553,7 +553,7 @@ harness + unit tests. **Remaining:** scaling re-measurement at 45/67 pulsars on 
 optionally recovering the GPU TF32 floor with `jax_default_matmul_precision='highest'`;
 and routing reference+delta for the single-level (CURN/IRN) `vectorwoodbury` path
 (currently HD-only). Design decisions and notes live in
-[`dev_architecture/single_precision/`](https://github.com/meyers-academic/discovery/blob/metamatrix-meyers/dev_architecture/single_precision/)
+[single-precision design notes](design/single_precision/README.md)
 (README, research notes, and ADRs 0001–0004).
 
 ## Separable Fourier prior for a global GP
@@ -616,7 +616,7 @@ the marginal `logL` does not read `separable_prior`.
   exercised on real analyses (this review is part of that).
 
 The step-by-step plan and the conditions for each step are in
-[`dev_architecture/metamatrix/exit_plan.md`](https://github.com/meyers-academic/discovery/blob/metamatrix-meyers/dev_architecture/metamatrix/exit_plan.md).
+[Metamatrix deletion checklist](design/metamatrix/deletion_checklist.md).
 
 ## Pointers
 

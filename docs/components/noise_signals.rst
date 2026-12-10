@@ -28,8 +28,8 @@ Parameters are multiplexed to pulsar and backend (e.g., ``B1855+09_430_ASP_efac`
 then **all** parameters become free (unfrozen). Otherwise, parameters in ``noisedict``
 are frozen to their specified values.
 
-See :func:`~discovery.signals.makenoise_measurement` and
-:func:`~discovery.signals.makenoise_measurement_simple`.
+See :func:`~discovery.measurement_noise.makenoise_measurement` and
+:func:`~discovery.measurement_noise.makenoise_measurement_simple`.
 
 ECORR
 ~~~~~

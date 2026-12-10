@@ -768,8 +768,8 @@ workflow for computational expediency is to run single-pulsar noise analyses fir
 then hold the chromatic noise at its measured values while sampling in the rest of the model.
 Discovery supports this directly: pass a noise dictionary to a GP factory,
 and if it supplies values for **all** of that GP's hyperparameters, the factory evaluates
-the prior once at build time and returns a cached :class:`~discovery.matrix.ConstantGP`
-instead of a sampled :class:`~discovery.matrix.VariableGP`.
+the prior once at build time and returns a cached :class:`~discovery.utils.ConstantGP`
+instead of a sampled :class:`~discovery.utils.VariableGP`.
 
 .. code-block:: python
 

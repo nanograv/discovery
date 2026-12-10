@@ -53,8 +53,8 @@ marker (see *Toggles* below to change this).
 Multiple pulsars
 ----------------
 
-For a :class:`~discovery.GlobalLikelihood` or
-:class:`~discovery.ArrayLikelihood` the summary prints one block per pulsar,
+For a :class:`~discovery.likelihood.GlobalLikelihood` or
+:class:`~discovery.likelihood.ArrayLikelihood` the summary prints one block per pulsar,
 followed by a **common / correlated signals** section for shared red noise,
 correlated (e.g. Hellings–Downs) processes, and external deterministic
 signals. Correlated signals report their overlap-reduction function and the
@@ -124,6 +124,4 @@ behaves identically under either kernel backend
 API
 ---
 
-.. automodule:: discovery.summary
-   :members: summary, summary_frame, summary_html, tree, SignalInfo
-   :undoc-members:
+See :doc:`/api/summary` for function signatures and the ``SignalInfo`` reference.

@@ -1,3 +1,6 @@
+# Pylint Configuration
+
+```ini
 [MASTER]
 
 # A comma-separated list of package or module names from where C extensions may
@@ -505,3 +508,4 @@ preferred-modules=
 # "BaseException, Exception".
 overgeneral-exceptions=BaseException,
                        Exception
+```

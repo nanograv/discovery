@@ -44,11 +44,15 @@ def read_chain(fileordir):
 def save_chain(df, filename, compression='zstd'):
     """Saves Pandas chain table to Feather, preserving `attrs` in `schema.metadata['json']`.
 
-    Args:
-        df: pandas DataFrame to save.
-        filename: output path.
-        compression: Feather v2 codec passed to ``pyarrow.feather.write_feather``.
-            Default ``'zstd'``. Use ``'uncompressed'`` to disable.
+    Parameters
+    ----------
+    df : pandas.DataFrame
+        Chain table to save.
+    filename : str or path-like
+        Output path.
+    compression : str, optional
+        Feather v2 codec passed to ``pyarrow.feather.write_feather``.
+        Default ``'zstd'``. Use ``'uncompressed'`` to disable.
     """
 
     table = pyarrow.Table.from_pandas(df)
