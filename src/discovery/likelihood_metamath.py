@@ -12,8 +12,7 @@ import numpy as np
 import jax
 
 # Numerical primitives (jnp/jsp/jnparray/jnpsplit/jnpnormal/matrix_factor/...)
-# and the cglogL Tier-3 helpers (cgsolve, make_logdet_estimator) are reached
-# through `utils` (`kh.X`) so that `config(backend=..., factor=...)` continues to
+# are reached through `utils` (`kh.X`) so that `config(backend=..., factor=...)` continues to
 # drive numpy-vs-jax, precision, and cholesky-vs-LU even in the metamath path.
 # The GP/Kernel marker types (`ConstantGP`, `VariableGP`, `Kernel`, ...) also
 # live in `utils`. Combining a list of globalgps uses `signals.CompoundGlobalGP`,
@@ -23,6 +22,7 @@ from . import metamatrix
 from . import metamath
 from . import utils as kh
 from . import summary
+from . import classgram
 from . import transport as tr
 
 # Kernel
@@ -179,10 +179,23 @@ class PulsarLikelihood(summary.SummaryMixin):
 
     @property
     def sampled_gps(self):
-        """The variable GPs whose coefficients `clogL` samples, without the
-        global ('gw') one."""
+        """Every variable GP among this pulsar's signals, except one named
+        'gw'. What `clogL` samples is not checked."""
         return [gp for gp in self.signals if isinstance(gp, kh.VariableGP)
                 and getattr(gp, 'gpname', None) != 'gw']
+
+    @property
+    def white_noise_kernel(self):
+        """The measurement-noise kernel, with a fixed ECORR GP folded into
+        Sherman-Morrison form (see `classgram.white_noise_kernel`). `N` is
+        the full kernel, which also carries the marginalized GPs."""
+        return classgram.white_noise_kernel(self)
+
+    @property
+    def measurement_toaerrs(self):
+        """The TOA uncertainties behind the measurement-noise kernel, as
+        recorded by `makenoise_measurement*`."""
+        return self.white_noise_kernel.measurement['toaerrs']
 
     @functools.cached_property
     def sample_conditional(self):
@@ -815,123 +828,3 @@ class ArrayLikelihood(summary.SummaryMixin):
         raise NotImplementedError(
             "ArrayLikelihood.cglogL is not available with metamath kernels: "
             "they do not implement make_kernelterms.")
-
-        commongp = metamath.CompoundGP(self.commongp)
-
-        Ns, self.ys = zip(*[(psl.N, psl.y) for psl in self.psls])
-        self.vsm = metamath.VectorWoodburyKernel(Ns, commongp.F, commongp.Phi)
-        self.vsm.index = getattr(commongp, 'index', None)
-
-        if self.globalgp is None:
-            loglike = self.vsm.make_kernelproduct(self.ys)
-        else:
-            factors = self.globalgp.factors
-            kterms = self.vsm.make_kernelterms(self.ys, self.globalgp.Fs)
-
-            npsr = len(self.globalgp.Fs)
-            ngp = self.globalgp.Fs[0].shape[1]
-
-            logdet_estimator = kh.make_logdet_estimator(npsr * ngp, detmatvecs, detsamples, clip)
-            rndkey = jax.random.PRNGKey(1)
-
-            def loglike(params):
-                terms = kterms(params)
-
-                p0, FtNmy, FtNmF = kh.jnp.sum(terms[0]), terms[1], terms[2]
-
-                # get Cholesky factors of orf and phi matrices
-                orfcf, phicf = factors(params)
-
-                # compute log Phi (not needed for Gseries)
-                ldP = (npsr * 2.0 * kh.jnp.sum(kh.jnp.log(kh.jnp.diag(phicf[0]))) +
-                       ngp  * 2.0 * kh.jnp.sum(kh.jnp.log(kh.jnp.diag(orfcf[0]))))
-
-                # reconstruct the inverse matrices
-                orfinv = kh.jsp.linalg.cho_solve(orfcf, kh.jnp.eye(npsr))
-                phiinv = kh.jsp.linalg.cho_solve(phicf, kh.jnp.eye(ngp))
-
-                # define a preconditioner solve M^-1 y with block-diag M_i = FtNmF_i + orfinv[i,i] phi
-                precf = kh.jsp.linalg.cho_factor(FtNmF + kh.jnp.diag(orfinv)[:, None, None] * phiinv[None, :, :])
-                def precond(FtNmy):
-                    return kh.jsp.linalg.cho_solve(precf, FtNmy)
-
-                # define the application of Gamma^-1 x phi^-1 + FtNmF to a "vector" FtNmy (npsr, ngp)
-                def matvec(FtNmy):
-                    return (kh.jsp.linalg.cho_solve(orfcf, kh.jsp.linalg.cho_solve(phicf, FtNmy.T).T) +
-                            kh.jnp.squeeze(FtNmF @ FtNmy[..., None])) # kh.jnp.einsum('kij,kj->ki', FtNmF, FtNmy))
-
-                sol = kh.cgsolve(matvec, FtNmy, M=precond, maxiter=cgmaxiter)
-
-                jnp, jspa = kh.jnp, kh.jsp.linalg
-
-                if make_logdet == 'G-series':
-                    # expand in G
-                    # log |Phi| = m log |Gamma^-1| + n log |phi^-1| + sum_i Gamma_ii Tr (phi G_i)
-                    #                                                 - 1/2 sum_i Gamma_ii^2 Tr (phi G_i)^2
-                    #                                                 + 1/3 sum_i Gamma_ii^3 Tr (phi G_i)^3
-                    # furthermore the first term cancels with ldP, so ldP not needed
-
-                    phiG = phicf[0].T @ (phicf[0] @ FtNmF)
-                    orfdiag = kh.jnp.diag(orfcf[0].T @ orfcf[0])
-                    logdet = (orfdiag @ kh.jnp.trace(phiG, axis1=1, axis2=2)
-                            -0.5 * orfdiag**2 @ jax.numpy.trace(phiG @ phiG, axis1=1, axis2=2)
-                            +(1/3.0) * orfdiag**3 @ jax.numpy.trace(phiG @ phiG @ phiG, axis1=1, axis2=2))
-
-                    return p0 + 0.5 * (kh.jnp.sum(FtNmy * sol) - logdet)
-                elif make_logdet == 'D-series':
-                    # let Phi = D + B with D diagonal
-                    # then log |D + B| = log |D| - 1/2 Tr((D^-1 B)^2) + 1/3 Tr((D^-1 B)^3) - ...
-                    # (first order Tr(D^-1 B) vanishes)
-
-                    cfD = jspa.cho_factor(kh.jnp.diag(orfinv)[:,None,None] * phiinv[None,:,:] + FtNmF)
-                    i1, i2 = kh.jnp.diag_indices(ngp, ndim=2)
-                    logD = 2.0 * kh.jnp.sum(kh.jnp.log(kh.jnp.abs(cfD[0][:, i1, i2])))
-
-                    E = jax.vmap(lambda c, m: jspa.cho_solve((c, False), m), in_axes=(0, None))(cfD[0], phiinv)
-
-                    traces = kh.jnp.einsum('nij,mji->nm', E, E)
-                    gamma_prod = orfinv * orfinv.T
-                    off_diag_mask = ~kh.jnp.eye(npsr, dtype=bool)
-
-                    traces3 = kh.jnp.einsum('aij,bjk,ckl->abc', E, E, E)
-                    gamma_prod3 = kh.jnp.einsum('ij,jk,ki->ijk', orfinv, orfinv, orfinv)
-                    i_idx, j_idx, k_idx = kh.jnp.meshgrid(kh.jnp.arange(npsr), kh.jnp.arange(npsr), kh.jnp.arange(npsr), indexing="ij")
-                    off_diag_mask3 = (i_idx != j_idx) & (j_idx != k_idx) & (k_idx != i_idx)
-
-                    logdet = logD - 0.5 * kh.jnp.sum(gamma_prod * traces * off_diag_mask) + (1/3.0) * kh.jnp.sum(gamma_prod3 * traces3 * off_diag_mask3)
-
-                    return p0 + 0.5 * (kh.jnp.sum(FtNmy * sol) - ldP - logdet)
-                elif make_logdet == 'CG-MDL':
-                    # Lanczos-Hutchinson for log |K + F Phi F^T| = log |K| + log |I + F^T K^{-1} F Phi|
-
-                    def detmatvec(y):
-                        Y = y.reshape((npsr, ngp))
-                        AY = kh.jnp.einsum('akl,al->ak',
-                                        FtNmF, kh.jnp.einsum('ab,bc,cl->al',
-                                                          orfcf[0].T, orfcf[0], kh.jnp.einsum('li,ij,aj->al',
-                                                                                           phicf[0].T, phicf[0], Y))) + Y
-                        return AY.reshape(npsr * ngp)
-
-                    logdet = logdet_estimator(detmatvec, rndkey)
-
-                    return p0 + 0.5 * (kh.jnp.sum(FtNmy * sol) - logdet)
-                elif make_logdet == 'CG-Woodbury':
-                    # Lanczos-Hutchinson for Sigma with preconditioner
-
-                    i1, i2 = kh.jnp.diag_indices(precf[0].shape[1], ndim=2)
-                    logpre = 2.0 * kh.jnp.sum(kh.jnp.log(kh.jnp.abs(precf[0][:, i1, i2])))
-
-                    def prematvec(y):
-                        Y = y.reshape((npsr, ngp))
-                        AY = jspa.cho_solve(precf, matvec(Y))
-                        return AY.reshape(npsr * ngp)
-
-                    logdet = logdet_estimator(prematvec, rndkey) + logpre
-
-                    return p0 + 0.5 * (kh.jnp.sum(FtNmy * sol) - ldP - logdet)
-                else:
-                    raise ValueError("Unknown logdet method: {}".format(make_logdet))
-
-            loglike.params = sorted(kterms.params + factors.params)
-
-        return loglike
