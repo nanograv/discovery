@@ -405,7 +405,8 @@ def prune_graph(graph: Graph,
     - Keeps every ArgLeaf, used or not. Dropping an unused argument would
       shift the positions of the ones that remain: callers and Apply both
       bind positionally, in declaration order.
-    - Preserves original topological order for the kept nodes.
+    - Preserves original order, then moves a non-argument output to the end
+      so a later ArgLeaf cannot become the result.
     """
     output_name = next(reversed(graph.keys())) if output is None else output
 
@@ -431,6 +432,16 @@ def prune_graph(graph: Graph,
         for name, node in graph.items()
         if name in required or isinstance(node, ArgLeaf)
     )
+
+    # An ArgLeaf ordered after the selected output would otherwise become
+    # the last key, and the callable returns that key. Moving the output
+    # leaves the relative order of the ArgLeafs unchanged.
+    if (
+        output_name in pruned
+        and not isinstance(pruned[output_name], ArgLeaf)
+        and next(reversed(pruned)) != output_name
+    ):
+        pruned[output_name] = pruned.pop(output_name)
 
     return pruned
 

@@ -52,6 +52,21 @@ def test_partially_constant_apply_does_not_shift_later_arguments():
     assert float(f(1.0, 2.0)) == 2.0
 
 
+@mm.graph
+def _trailing(g, a, b):
+    g.node(lambda x: x * 1.0, [b], name="outb")
+    g.leaf(None, name="c")
+
+
+def test_trailing_argument_does_not_become_the_output():
+    graph = _trailing(None, None)
+    pruned = mm.prune_graph(graph, output="outb")
+    assert next(reversed(pruned)) == "outb"
+    f = mm.func(graph, output="outb")
+    assert f.args == ["a", "b", "c"]
+    assert float(f(1.0, 2.0, 3.0)) == 2.0
+
+
 def test_wrong_positional_count_raises():
     f = mm.func(_two(None, None))
     with pytest.raises(ValueError):
