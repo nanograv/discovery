@@ -240,6 +240,11 @@ al = ds.ArrayLikelihood(
   residual, so $\mu$ is the conditional mode given the ExtSignal and follows
   its parameters. The Jacobian does not depend on them.
 
+`decenter=True` builds this transport with
+`discovery.transport.decenter(psls, commongp, globalgp, extsignals)` when
+`clogL` is first built. Call that function yourself to inspect the transport
+(`.diagnostics()`, `.validate(params)`) or to pass it on as `transport=`.
+
 The recipes `decenter_intrinsic_rn`, `decenter_intrinsic_rn_global_hd`,
 `decenter_extsignal_cw` and `decenter_extsignal_cw_global_hd` in
 `discovery.recipes` are built this way.

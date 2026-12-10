@@ -579,40 +579,13 @@ class ArrayLikelihood(summary.SummaryMixin):
         # transport: a caller-built `transport.ArrayTransport` applied to the
         # sampled coefficients in `clogL`, e.g. one whose reference noise is
         # pinned at a noisedict when white noise varies. `decenter=True`
-        # builds the default one (`_decenter_transport`) when `clogL` is
+        # builds the default one (`transport.decenter`) when `clogL` is
         # built. A caller-built transport is used as given: the likelihood's
         # `extsignals` are not added to its origin, and its baked reference
         # residual does not follow a later change of the pulsars' residuals,
         # so it then stays centered on the old data (the density remains
         # exact; only the conditioning degrades). Rebuild it after a swap.
         self.transport = transport
-
-    def _decenter_transport(self):
-        """The `decenter=True` transport: per pulsar, the commongp blocks
-        (plus the CURN view of a globalgp), the pulsar's own kernel as frozen
-        reference noise, and the conditional mode given its residuals minus
-        any `extsignals` as origin.
-
-        A per-pulsar kernel with free parameters cannot be frozen and raises;
-        build the transport explicitly for it and pass `transport=`.
-        """
-        cgps = self.commongp if isinstance(self.commongp, list) else [self.commongp]
-        npsr = len(self.psls)
-
-        transports = []
-        for i, psl in enumerate(self.psls):
-            blocks = [tr.gp_block(gp, psr_slot=i) for gp in cgps]
-            if self.globalgp is not None:
-                blocks.append(tr.globalgp_curn_block(self.globalgp, i, npsr))
-            transports.append(tr.Transport(
-                blocks,
-                reference_noise=tr.reference_noise_frozen(
-                    psl.N, {}, description=f"frozen per-pulsar kernel "
-                                           f"({getattr(psl, 'name', i)})"),
-                reference_residual=psl.y,
-                origin_extsignals=self.extsignals, psr_slot=i))
-
-        return tr.ArrayTransport(transports)
 
     def _freeze_reference(self, Phi):
         """Thin top layer: evaluate a GP level's prior covariance Phi at the
@@ -707,7 +680,8 @@ class ArrayLikelihood(summary.SummaryMixin):
         # reparam stage: bijections on the GP coefficients; Jacobians compose.
         # The transport comes first, before any user transform.
         reparams = []
-        transport = self._decenter_transport() if self.decenter else self.transport
+        transport = (tr.decenter(self.psls, self.commongp, self.globalgp, self.extsignals)
+                     if self.decenter else self.transport)
         if transport is not None:
             index = (self.vsm.index if isinstance(self.vsm.index, list)
                      else [{par: sli} for par, sli in self.vsm.index.items()])
