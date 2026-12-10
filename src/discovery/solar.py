@@ -1,8 +1,6 @@
 import numpy as np
 import inspect
 import jax.numpy as jnp
-import warnings
-from scipy import interpolate
 
 from . import const
 from . import matrix

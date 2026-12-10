@@ -12,8 +12,6 @@ from discovery import const, matrix, solar
 from discovery.solar import (
     theta_impact,
     dm_solar,
-    make_solardm,
-    fourierbasis_solar_dm,
     makegp_timedomain_solar_dm,
 )
 from discovery.signals import (

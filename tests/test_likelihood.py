@@ -7,7 +7,6 @@ import pytest
 import numpy as np
 
 import jax
-import jax.numpy as jnp
 jax.config.update('jax_enable_x64', True)
 
 import discovery as ds
@@ -198,7 +197,6 @@ class TestLikelihood:
                 logl = model.logL
             else:
                 logl = model.logL
-                p0 = ds.sample_uniform(logl.params)
 
             # Verify params are accessible (this initializes matrices)
             assert logl.params is not None
@@ -213,7 +211,7 @@ class TestLikelihood:
         psrs = [ds.Pulsar.read_feather(psrfile1),
                 ds.Pulsar.read_feather(psrfile2)]
 
-        p0_old = None
+        p0_old, l1_old = None, None
         for model in self._multipsr_likelihoods(psrs):
             # some models return also a suggested parameter set
             if isinstance(model, tuple):
@@ -240,7 +238,7 @@ class TestLikelihood:
         psrfile = data_dir / "v1p1_de440_pint_bipm2019-B1855+09.feather"
         psr = ds.Pulsar.read_feather(psrfile)
 
-        p0_old = None
+        p0_old, l1_old = None, None
         for model in self._singlepsr_likelihoods(psr):
             if isinstance(model, tuple):
                 model, p0 = model
@@ -312,13 +310,13 @@ class TestLikelihood:
         enterprise_ll = 145392.54369264
 
         # Find the difference between enterprise and discovery likelihoods
-        ll_difference = enterprise_ll - jlogl(initial_position)
+        ll_difference = enterprise_ll - jlogl(initial_position)  # noqa: F841 (assertion below is disabled)
 
         # There is a constant offset of ~ -52.4
-        offset = -52.4
+        offset = -52.4  # noqa: F841
 
         # Choose the absolute tolerance
-        atol = 0.1
+        atol = 0.1  # noqa: F841
 
         # we need to check the systematic difference between enterprise and discovery
         # before we can run this, but at least we can check the JITted likelihood runs

@@ -1,8 +1,5 @@
-from functools import partial
-import os
 import re
 import inspect
-import types
 import typing
 import warnings
 from collections.abc import Iterable
@@ -835,7 +832,7 @@ def ridge_kernel(
     ----------
     log10_sigma_ridge : float
         Log10 of the amplitude; diagonal entries are
-        :math:`\\sigma^2 = 10^{2\\,\\texttt{log10\_sigma\_ridge}}`.
+        :math:`\\sigma^2 = 10^{2\\,\\texttt{log10\\_sigma\\_ridge}}`.
 
     Returns
     -------

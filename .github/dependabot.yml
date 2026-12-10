@@ -3,16 +3,13 @@ updates:
 - package-ecosystem: pip
   directory: "/"
   schedule:
-    interval: daily
-    time: "13:00"
+    interval: weekly
   open-pull-requests-limit: 10
-  reviewers:
-  - dciborow
   allow:
   - dependency-type: direct
   - dependency-type: indirect
   commit-message:
-    prefix: "fix: "
+    prefix: "chore(deps)"
 - package-ecosystem: github-actions
   directory: "/"
   schedule:

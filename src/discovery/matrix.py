@@ -1,6 +1,5 @@
 from collections.abc import Sequence
 import functools
-import inspect
 
 import numpy as np
 import scipy as sp
@@ -959,7 +958,6 @@ class WoodburyKernel_novar(ConstantKernel):
         TtNmy = T.T @ Nmy
 
         NmF, _ = self.N.solve_2d(self.F)
-        FtNmF = self.F.T @ NmF
         TtNmF = T.T @ NmF
 
         NmT, _ = self.N.solve_2d(T)
@@ -992,7 +990,7 @@ class WoodburyKernel_novar(ConstantKernel):
         FtNmF = self.F.T @ NmF
 
         if callable(T):
-            Nmy, Nmf = jnparray(Nmy), jnparray(NmF)
+            Nmy, NmF = jnparray(Nmy), jnparray(NmF)
             N_solve_2d = self.N.make_solve_2d()
             cf = (jnparray(self.cf[0]), bool(self.cf[1]))
             F, FtNmy, FtNmF = jnparray(self.F), jnparray(FtNmy), jnparray(FtNmF)
@@ -1054,7 +1052,6 @@ class WoodburyKernel_novar(ConstantKernel):
         N_solve_2d = self.N.make_solve_2d()
         NmF = jnparray(self.NmF)
         cf = (jnparray(self.cf[0]), bool(self.cf[1]))
-        ld = jnp.array(self.ld)
 
         def solve_2d(F):
             return N_solve_2d(F)[0] - NmF @ jsp.linalg.cho_solve(cf, NmF.T @ F), self.ld
@@ -1598,7 +1595,6 @@ class WoodburyKernel_varP(VariableKernel):
         # triangle (solve_triangular(..., lower=False)). Mirrors
         # WoodburyKernel_varNP.make_kernelsolve_simple and the non-simple
         # branches in likelihood.conditional. N is fixed → precompute N^-1 F.
-        F = jnparray(self.F)
         y = jnparray(y)
 
         NmF, _ = self.N.solve_2d(self.F)   # ConstantKernel API: no params
@@ -1987,7 +1983,7 @@ class WoodburyKernel_varN(VariableKernel):
         N_solve_1d = self.N_var.make_solve_1d()
         N_solve_2d = self.N_var.make_solve_2d()
 
-        F, Pinv, ldP = jnparray(self.F), jnparray(self.Pinv), jnparray(self.ldP)
+        F, Pinv = jnparray(self.F), jnparray(self.Pinv)
 
         if callable(T):
             def kernelsolve(params):
@@ -2051,7 +2047,7 @@ class WoodburyKernel_varN(VariableKernel):
         N_solve_2d = self.N_var.make_solve_2d()
 
         y = jnparray(y)
-        F, Pinv, ldP = jnparray(self.F), jnparray(self.Pinv), jnparray(self.ldP)
+        F, Pinv = jnparray(self.F), jnparray(self.Pinv)
 
         if callable(T):
             def kernelsolve(params):

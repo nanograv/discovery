@@ -4,7 +4,6 @@ import numpy as np
 import scipy.integrate
 
 from . import matrix
-from . import signals
 
 import jax
 
@@ -112,7 +111,6 @@ class OS:
         Pvars = [psl.N.P_var.getN for psl in self.psls]
 
         ngw = Tts[0].shape[1]
-        cnt = len(self.psls) * ngw
         inds = [slice(i * ngw, (i + 1) * ngw) for i in range(len(self.psls))]
 
         def get_opQ(params, orf=hd_orfa):
