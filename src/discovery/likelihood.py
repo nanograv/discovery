@@ -513,7 +513,7 @@ class GlobalLikelihood(summary.SummaryMixin):
                     'if you provided them using a generator, it may have been consumed already. ' +
                     'In that case you can use a list.')
 
-            if not ksolves[0].params:
+            if not any(ksolve.params for ksolve in ksolves):
                 solves = [ksolve({}) for ksolve in ksolves]
                 FtNmy = matrix.jnp.concatenate([solve[0] for solve in solves])
 
