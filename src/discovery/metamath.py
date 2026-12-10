@@ -22,6 +22,8 @@ from . import metamatrix as mm
 from .structured import separable_contrib
 from .utils import (
     Kernel,
+    group_index_by_pulsar,
+    index_width_per_pulsar,
     make_uind,
     smup_ind_correct,
     vsmup_ind_correct,
@@ -1481,8 +1483,7 @@ class CompoundGP:
             # (the globalgp carries Fs as a list). Either way → list-of-dicts,
             # one per pulsar, matching matrix.VectorCompoundGP.
             if all(self._is_vector(gp) for gp in gplist):
-                self.index = [dict(g) for g in
-                              zip(*[gp.index.items() for gp in gplist])]
+                self.index = group_index_by_pulsar(gplist)
             else:
                 # non-vector (single PulsarLikelihood): cumulative-offset flat dict
                 index, cnt = {}, 0
@@ -1527,9 +1528,7 @@ class CompoundGP:
         b = mm.GraphBuilder()
         c_for_prior = b.leaf(None, name='c_for_prior')
 
-        widths = [next(iter(gp.index.values())).stop -
-                  next(iter(gp.index.values())).start
-                  for gp in gplist]
+        widths = [index_width_per_pulsar(gp) for gp in gplist]
         offsets = [0]
         for w in widths:
             offsets.append(offsets[-1] + w)

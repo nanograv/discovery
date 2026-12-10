@@ -31,6 +31,7 @@ from .utils import (
     ConstantGP,
     VariableGP,
     GlobalVariableGP,
+    group_index_by_pulsar,
     ExtSignal,
     make_uind,
     smup_ind,
@@ -186,7 +187,7 @@ def VectorCompoundGP(gplist):
     else:
         raise TypeError('VectorCompoundGP works only with VariableGPs so far.')
 
-    multigp.index = [dict(g) for g in zip(*[gp.index.items() for gp in gplist])]
+    multigp.index = group_index_by_pulsar(gplist)
 
     return multigp
 

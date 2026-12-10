@@ -571,7 +571,7 @@ class ArrayLikelihood(summary.SummaryMixin):
                  decenter=False, extsignals=None):
         self.psls = psls
         self.commongp = commongp
-        self.globalgp = globalgp
+        self.globalgp = signals.CompoundGlobalGP(globalgp) if isinstance(globalgp, list) else globalgp
         self.transform = transform
         self.decenter = decenter
         # extsignals: deterministic signals on their OWN basis (matrix.ExtSignal),
