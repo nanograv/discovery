@@ -629,7 +629,15 @@ def matrix_inv(amat, params={}):
         return jnp.diag(1.0 / amat), jnp.sum(jnp.log(jnp.abs(amat)))
     elif amat.ndim == 2:
         if amat.shape[0] == amat.shape[1]:
-            return jnp.linalg.inv(amat), jnp.linalg.slogdet(amat)[1]
+            # An LU inverse of an ill-conditioned SPD prior (a time-domain
+            # kernel whose length scale is several times the node spacing)
+            # is not positive definite to working precision. The Woodbury
+            # Cholesky of Phi^-1 + F^T N^-1 F then returns NaN or a silently
+            # wrong log-determinant. Factor through Cholesky, as
+            # matrix.NoiseMatrix2D_var.make_inv does.
+            cf, logdet = cholesky_factor(amat)
+            eye = jnp.eye(amat.shape[0], dtype=amat.dtype)
+            return cholesky_solve(cf, eye), logdet
         else:
             return jnp.eye(amat.shape[1]) * (1.0 / amat)[:, None, :], jnp.sum(jnp.log(jnp.abs(amat)), axis=1)
 matrix_inv.args, matrix_inv.params = ['amat'], []
