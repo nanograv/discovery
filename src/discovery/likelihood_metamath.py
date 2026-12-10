@@ -404,13 +404,15 @@ class GlobalLikelihood(summary.SummaryMixin):
         else:
             # handle the case where there are more matrices in self.globalgp than likelihoods
             Fmats = {name: Fmat for name, Fmat in zip(self.globalgp.name, self.globalgp.Fs)}
-            kterms = [psl.N.make_kernelterms(psl.y, Fmats[psl.name]) for psl in self.psls]
+            # metamath make_kernelterms / Phi.make_inv are graphs. ffunc
+            # materialises them; a legacy Phi_inv callable is passed through.
+            kterms = [ffunc(psl.N.make_kernelterms(psl.y, Fmats[psl.name])) for psl in self.psls]
 
             if rank == 0:
                 npsr = len(self.globalgp.Fs)
                 ngp = self.globalgp.Fs[0].shape[1]
 
-                P_var_inv = self.globalgp.Phi_inv or self.globalgp.Phi.make_inv()
+                P_var_inv = ffunc(self.globalgp.Phi_inv or self.globalgp.Phi.make_inv)
 
                 def loglike(params):
                     b0 = kh.jnp.zeros((size,), dtype=kh.jnp.float64)

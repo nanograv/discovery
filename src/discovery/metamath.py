@@ -271,6 +271,57 @@ def woodburykernelsolve(g, y, T, Nsolve, F, Pinv):
 
 
 @mm.graph
+def noisekernelterms(g, y, T, Nsolve):
+    """Return (p0, T^T N^-1 y, T^T N^-1 T) for a bare noise kernel.
+
+    p0 = -0.5 y^T N^-1 y - 0.5 logdet N. This is the contract
+    ``GlobalLikelihood.plogL`` expects from ``make_kernelterms``.
+    """
+    Nmy, lN = Nsolve(y)
+    NmT, _ = Nsolve(T)
+    ytNmy = g.pin_f64(g.dot(y, Nmy))
+    g.pin_f64(lN)
+    p0 = g.combine_f64(g.node(
+        lambda yt, ld: -0.5 * yt - 0.5 * ld, [ytNmy, lN],
+        description='-0.5 y^T N^-1 y - 0.5 logdet N'))
+    result = g.ntuple([p0, g.dot(NmT, y), g.dot(NmT, T)])
+
+
+@mm.graph
+def woodburykernelterms(g, y, T, Nsolve, F, Pinv):
+    """Return (p0, T^T Σ^-1 y, T^T Σ^-1 T) for Σ = N + F P F^T.
+
+    p0 = -0.5 y^T Σ^-1 y - 0.5 logdet Σ. The two projections match
+    ``woodburykernelsolve``; the scalar is the per-pulsar marginal that
+    ``GlobalLikelihood.plogL`` adds the global GP on top of.
+    """
+    Nmy, lN = Nsolve(y)
+    NmF, _ = Nsolve(F)
+    NmT, _ = Nsolve(T)
+
+    FtNmy = g.dot(NmF, y)
+    FtNmF = g.dot(F, NmF)
+    FtNmT = g.dot(NmF, T)
+
+    TtNmy = g.dot(NmT, y)
+    TtNmF = g.dot(NmT, F)
+    TtNmT = g.dot(NmT, T)
+
+    ytNmy = g.pin_f64(g.dot(y, Nmy))
+    g.pin_f64(lN)
+
+    Pm, lP = Pinv
+    g.pin_f64(lP)
+    cf, lS = g.cho_factor(Pm + FtNmF)
+    u = g.cho_solve(cf, FtNmy)
+
+    p0 = g.combine_logp_f64(ytNmy, g.dot(FtNmy, u), [lN, lP, lS])
+    TtSy = TtNmy - TtNmF @ u
+    TtST = TtNmT - TtNmF @ g.cho_solve(cf, FtNmT)
+    result = g.ntuple([p0, TtSy, TtST])
+
+
+@mm.graph
 def woodburylatent(g, y, Nsolve, F, Psolve, getc):
     c = getc
 
@@ -1095,6 +1146,9 @@ class NoiseMatrixSM(Kernel):
     def make_kernelproduct(self, y):
         return normal(y, self.make_solve)
 
+    def make_kernelterms(self, y, T):
+        return noisekernelterms(y, T, self.make_solve)
+
     def make_sample(self):
         """Sample noise ~ N(0, K) where K = diag(N) + F P F^T.
 
@@ -1163,6 +1217,9 @@ class NoiseMatrix(Kernel):
     def make_kernelproduct(self, y):
         return normal(y, self.make_solve)
 
+    def make_kernelterms(self, y, T):
+        return noisekernelterms(y, T, self.make_solve)
+
 
 class NoiseMatrix1D(NoiseMatrix):
     """Marker subclass for 1D (diagonal) noise. Same impl as NoiseMatrix.
@@ -1209,6 +1266,14 @@ class WoodburyKernel(Kernel):
 
     def make_kernelproduct(self, y):
         return woodbury(y, self.N.make_solve, self.F, self.P.make_inv)
+
+    def make_kernelterms(self, y, T):
+        """Graph returning (p0, T^T Σ^-1 y, T^T Σ^-1 T), Σ = N + F P F^T.
+
+        p0 = -0.5 y^T Σ^-1 y - 0.5 logdet Σ. Materialise with ``ffunc``
+        at the likelihood boundary; ``GlobalLikelihood.plogL`` does.
+        """
+        return woodburykernelterms(y, T, self.N.make_solve, self.F, self.P.make_inv)
 
     def make_kernelsolve(self, y, T, working=None):
         """Callable returning (T^T Σ^-1 y, T^T Σ^-1 T) for Σ = N + F P F^T.
