@@ -1,3 +1,7 @@
+---
+orphan: true
+---
+
 # pre-commit-config.yaml
 
 Pre-commit is a Python package which can be used to create 'git' hooks which scan can prior to checkins.

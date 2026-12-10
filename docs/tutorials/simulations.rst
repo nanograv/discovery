@@ -198,23 +198,23 @@ To generate multiple realizations in parallel:
 
    import jax.numpy as jnp
 
-   # Create a batch of parameters
-   params_batch = jax.tree_map(
-       lambda x: jnp.repeat(x[None, ...], 100, axis=0),
-       params
+   # Add a leading realization axis to each parameter.
+   nrealizations = 100
+   params_batch = jax.tree_util.tree_map(
+       lambda x: jnp.repeat(jnp.asarray(x)[None, ...], nrealizations, axis=0),
+       params,
    )
 
-   # Create a batch of keys
-   keys = jax.random.split(key, 100)
-
-   # Vectorize sampler over batch
+   keys = jax.random.split(key, nrealizations)
    sampler_vmap = jax.vmap(sampler, in_axes=(0, 0))
-
-   # Generate 100 realizations at once
    keys, residuals_batch = sampler_vmap(keys, params_batch)
 
-   print(f"Generated {len(residuals_batch)} realizations")
-   print(f"Each realization has {len(residuals_batch[0])} pulsars")
+   print(f"Generated {residuals_batch[0].shape[0]} realizations")
+   print(f"Each realization has {len(residuals_batch)} pulsars")
+
+``residuals_batch`` contains one array per pulsar, each with shape
+``(nrealizations, n_toas)``. For example, ``residuals_batch[0][3]`` is the
+fourth realization for the first pulsar.
 
 Conditional Simulations
 ------------------------

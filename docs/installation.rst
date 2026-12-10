@@ -43,4 +43,21 @@ for supported platforms and driver requirements. Other extras include ``flow``
 for normalizing flows and ``mpi`` for MPI support. To build the Sphinx site,
 see :doc:`README`.
 
+.. _running-the-notebooks:
+
+Running the Notebooks
+---------------------
+
+Use the editable source installation above so the notebooks can find the
+bundled ``data/`` directory. In the same environment, install the plotting
+and sampling dependencies:
+
+.. code-block:: bash
+
+   python -m pip install -e ".[docs]" numpyro corner
+
+Select this environment as your notebook kernel. CURN, Params sampling,
+and continuous-wave examples use NumPyro; the continuous-wave notebook also
+uses Corner for its posterior plot.
+
 Once the import check succeeds, try the :doc:`quickstart`.

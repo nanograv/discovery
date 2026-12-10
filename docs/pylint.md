@@ -1,3 +1,7 @@
+---
+orphan: true
+---
+
 # Pylint Configuration
 
 ```ini

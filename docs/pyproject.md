@@ -1,3 +1,7 @@
+---
+orphan: true
+---
+
 # pypyroject.toml
 
 The pyproject.toml is the main configuration file used for the Python project.

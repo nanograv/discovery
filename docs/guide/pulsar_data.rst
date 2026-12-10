@@ -1,13 +1,8 @@
 Pulsar Data
 ===========
 
-Discovery uses lightweight ``Pulsar`` objects saved as Arrow Feather files for efficient data storage and loading.
-
-Data Format
------------
-
-Pulsar data is stored in the `Apache Arrow Feather format <https://arrow.apache.org/docs/python/feather.html>`_, which provides:
-
+Discovery uses lightweight ``Pulsar`` objects stored in the
+`Apache Arrow Feather format <https://arrow.apache.org/docs/python/feather.html>`_.
 
 Converting from Enterprise
 --------------------------
@@ -58,7 +53,7 @@ A Discovery ``Pulsar`` object contains:
 
 **Observing Information**
    - ``psr.freqs`` - Observing frequencies (MHz)
-   - ``psr.backends`` - Backend/receiver identifiers
+   - ``psr.backend_flags`` - Backend/receiver identifiers
    - ``psr.flags`` - Additional observational flags
 
 **Timing Model**
