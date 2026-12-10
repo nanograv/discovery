@@ -33,10 +33,12 @@ priordict_standard = {
     "(.*_)?1_t0": [57490, 57530]
 }
 
-# merge per-pulsar GPs into a single CommonGP; takes one list of GPs per pulsar,
-# stacked along the coefficient axis (padded to the widest pulsar)
+# merge per-pulsar GPs into a single CommonGP. Each element is one GP (the
+# historical contract) or a list/tuple of GPs for that pulsar, stacked along
+# the coefficient axis and padded to the widest pulsar.
 # experimental, will be moved to signals.py
 def gps2commongp(gplists):
+    gplists = [gplist if isinstance(gplist, (list, tuple)) else [gplist] for gplist in gplists]
     priors = [[gp.Phi.getN for gp in gplist] for gplist in gplists]
     n_psr = len(gplists)
 
