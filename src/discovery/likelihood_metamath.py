@@ -326,9 +326,8 @@ class GlobalLikelihood(summary.SummaryMixin):
         else:
             if isinstance(self.globalgp.Phi, metamath.NoiseMatrix):
                 Ns, self.ys = zip(*[(psl.N, psl.y) for psl in self.psls])
-                # Leave Phi.inv alone. A 1-D Phi_inv (makegp_fourier_allpsr)
-                # must not be installed on the shared GP; default make_inv
-                # already promotes a 1-D prior to a diagonal matrix.
+                # A global GP with a dense analytic inverse installs it on its
+                # own Phi (Phi.inv) when it is built; nothing is set here.
                 self.gsm = metamath.GlobalWoodburyKernel(Ns, self.globalgp.Fs, self.globalgp.Phi)
 
                 loglike = ffunc(self.gsm.make_kernelproduct(self.ys))
