@@ -35,7 +35,9 @@ from . import prior
 # parameter-name suffix encoding an array shape, e.g. 'rednoise_log10_rho(30)'
 _SHAPE_RE = re.compile(r'\(([\d,\s]+)\)$')
 # coefficient-vector name set by every GP factory: '{psr}_{signal}_coefficients(N)'
+# The pulsar half is not a regex guess: names may themselves contain '_'.
 _COEFF_RE = re.compile(r'^(?P<psr>.+?)_(?P<sig>.+)_coefficients\((?P<n>\d+)\)$')
+_COEFF_TAIL_RE = re.compile(r'^(?P<sig>.+)_coefficients\((?P<n>\d+)\)$')
 
 
 @dataclass
@@ -116,6 +118,26 @@ def _prior_params(gp):
     return out
 
 
+def _parse_coeff_key(key, psr_names=()):
+    """Split ``'{psr}_{signal}_coefficients(N)'`` into ``(psr, signal, N)``.
+
+    Known pulsar names are tried longest-first, so ``psr_0_rn_coefficients(2)``
+    with name ``psr_0`` is signal ``rn`` rather than pulsar ``psr`` and signal
+    ``0_rn``. Keys that match no known name keep the shortest-prefix parse.
+    """
+    for name in sorted({n for n in psr_names if n}, key=len, reverse=True):
+        prefix = f'{name}_'
+        if not key.startswith(prefix):
+            continue
+        tail = _COEFF_TAIL_RE.match(key[len(prefix):])
+        if tail:
+            return name, tail.group('sig'), int(tail.group('n'))
+    guessed = _COEFF_RE.match(key)
+    if not guessed:
+        return None
+    return guessed.group('psr'), guessed.group('sig'), int(guessed.group('n'))
+
+
 def _coefficients_label(keys, sampled):
     """How ``clogL`` treats the GP with coefficient-index *keys*, given the set
     of keys it samples; ``logL`` marginalizes every GP."""
@@ -165,17 +187,18 @@ def describe_component(obj, sampled=frozenset()):
     return None
 
 
-def describe_global(gp, scope='global', sampled=frozenset()):
+def describe_global(gp, scope='global', sampled=frozenset(), psr_names=()):
     """Describe a correlated common/global GP (or a compound of them).
 
     These fan a single process out over every pulsar, so identity is read from
     the per-pulsar coefficient-index keys: one summary row per distinct signal
-    name found there.
+    name found there. ``psr_names`` are the model's pulsar names; a name that
+    contains '_' is matched in full instead of cut at the first underscore.
     """
     if isinstance(gp, list):
         out = []
         for g in gp:
-            out.extend(describe_global(g, scope, sampled))
+            out.extend(describe_global(g, scope, sampled, psr_names))
         return out
 
     idx = getattr(gp, 'index', None) or {}
@@ -183,14 +206,13 @@ def describe_global(gp, scope='global', sampled=frozenset()):
     # each pulsar's slice into the stacked coefficient vector.
     sigs = {}
     for key, sli in idx.items():
-        m = _COEFF_RE.match(key)
-        if not m:
+        parsed = _parse_coeff_key(key, psr_names)
+        if parsed is None:
             continue
-        sig = m.group('sig')
-        n = int(m.group('n'))
+        psr, sig, n = parsed
         entry = sigs.setdefault(sig, {'npsr': 0, 'n': n, 'slices': {}, 'keys': []})
         entry['npsr'] += 1
-        entry['slices'][m.group('psr')] = sli
+        entry['slices'][psr] = sli
         entry['keys'].append(key)
 
     allpars = _prior_params(gp)            # prior params + any common mean params
@@ -311,19 +333,20 @@ def _collect(model):
     own, outer = _sampled_keys(model)
     for psl, sampled in zip([model] if psls is None else psls, own):
         collections.append((_psl_name(psl), _ntoa(psl), _pulsar_signals(psl, sampled)))
+    psr_names = [label for label, _, _ in collections]
 
     commongp = getattr(model, 'commongp', None)
     if commongp is not None:
         cg = commongp if isinstance(commongp, list) else [commongp]
         for j, g in enumerate(cg):
             handle = f'commongp[{j}]' if isinstance(commongp, list) else 'commongp'
-            for info in describe_global(g, scope='common', sampled=outer):
+            for info in describe_global(g, scope='common', sampled=outer, psr_names=psr_names):
                 info.handle = handle
                 commons.append(info)
 
     globalgp = getattr(model, 'globalgp', None)
     if globalgp is not None:
-        for info in describe_global(globalgp, scope='global', sampled=outer):
+        for info in describe_global(globalgp, scope='global', sampled=outer, psr_names=psr_names):
             info.handle = 'globalgp'
             commons.append(info)
 
