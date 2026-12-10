@@ -12,7 +12,7 @@ and an optional reference residual r0:
 
     W  = [W_1 | ... | W_B]                        (n_toa, k)
     G0 = W^T N0^-1 W                              baked once
-    b0 = W^T N0^-1 r0                             baked once
+    b0 = W^T N0^-1 r0                             baked, or live in r(theta)
     A(params) = G0 + diag(p(params)) = L L^T
     q   = mu + L^-T xi
     mu  = A^-1 b0                                 0 if origin="zero"
@@ -20,9 +20,12 @@ and an optional reference residual r0:
 
 `origin` only chooses the point the map whitens about: the conditional mode
 `A^-1 b0`, or zero (the prior mean). Either way the map is the non-centered
-one. mu is a translation and never enters ldJ. For any positive-definite
-A(params) the map is a bijection with a tracked Jacobian, so the transformed
-density is exact however well A approximates the posterior precision.
+one. mu is a translation and never enters ldJ. When the reference residual
+depends on parameters, b0 is `W^T N0^-1 r(theta)` at apply time and only
+`N0^-1 W` is baked; a parameter-free residual function is folded and baked
+like an array. For any positive-definite A(params) the map is a bijection
+with a tracked Jacobian, so the transformed density is exact however well A
+approximates the posterior precision.
 
 Failure semantics: construction raises, `validate` raises, and `apply` is
 NaN-propagating JAX.
@@ -261,6 +264,25 @@ class _Reparam:
         return rp
 
 
+def _resolve_residual(reference_residual):
+    """Return `(const_array, None)` or `(None, fn)`.
+
+    An array stays NumPy float64, so the baked `b0` is not rounded by JAX's
+    default dtype. A callable or a metamath graph goes through
+    `metamath._materialize`; `fn` has `.params` and is called as
+    `fn(params=params)`. A parameter-free function is evaluated once and
+    returned as a constant array.
+    """
+    if not callable(reference_residual) and not isinstance(reference_residual, dict):
+        return np.asarray(reference_residual, dtype=np.float64), None
+    const, fn = metamath._materialize(reference_residual)
+    if fn is not None and not (getattr(fn, "params", None) or getattr(fn, "args", None)):
+        return np.asarray(fn(params={}), dtype=np.float64), None
+    if const is not None:
+        return np.asarray(const, dtype=np.float64), None
+    return None, fn
+
+
 class Transport(_Reparam):
     """Per-pulsar frozen-reference transport  xi -> (q, ldJ).
 
@@ -271,6 +293,11 @@ class Transport(_Reparam):
     `origin_extsignals` (a list of `utils.ExtSignal`, with `psr_slot` naming
     this pulsar's row) subtracts those deterministic signals from the
     reference residual, so mu follows their parameters; ldJ is unchanged.
+
+    A reference residual that depends on parameters (a pulsar delay) is
+    evaluated at apply time; only `N0^-1 W` is baked, in the bake dtype.
+    A parameter-free residual function is folded to a constant and baked
+    like an array. ldJ does not depend on the residual.
     """
 
     def __init__(self, blocks, *, reference_noise, reference_residual=None,
@@ -330,15 +357,23 @@ class Transport(_Reparam):
         self._G0 = _as_bake(G0)
 
         self._b0 = None
+        self._residual_fn = None
         if origin == "conditional_mode":
             if reference_residual is None:
                 raise ValueError(
                     'origin="conditional_mode" requires reference_residual')
-            r0 = np.asarray(reference_residual, dtype=np.float64)
-            if r0.shape != (self._ntoa,):
-                raise ValueError(f"reference_residual has shape {r0.shape}; "
-                                 f"expected ({self._ntoa},)")
-            self._b0 = _as_bake(N0mW.T @ r0)
+            r0, fn = _resolve_residual(reference_residual)
+            if fn is None:
+                if r0.shape != (self._ntoa,):
+                    raise ValueError(f"reference_residual has shape {r0.shape}; "
+                                     f"expected ({self._ntoa},)")
+                self._b0 = _as_bake(N0mW.T @ r0)
+            else:
+                # N0^-1 W does not depend on the residual. TOA counts differ
+                # across pulsars, so the operator stays per pulsar and the
+                # residual is applied at `apply` time.
+                self._residual_fn = fn
+                self._N0mW = _as_bake(N0mW)
 
         # (E0, coeffs, slot, name) with E0 = W^T N0^-1 Fext, shape (k, k_ext)
         self._extsignals = []
@@ -358,7 +393,8 @@ class Transport(_Reparam):
 
         self.params = sorted(set().union(
             *(b.conditioner_precision.params for b in blocks),
-            *(coeffs.params for _, coeffs, _, _ in self._extsignals)))
+            *(coeffs.params for _, coeffs, _, _ in self._extsignals),
+            getattr(self._residual_fn, "params", ()) or ()))
 
     def _precision(self, params):
         return kh.jnp.concatenate(
@@ -370,15 +406,22 @@ class Transport(_Reparam):
         cf = kh.jsp.linalg.cho_factor(self._G0.at[i1, i2].add(pinv), lower=True)
         return cf, pinv
 
+    def _origin_rhs(self, params):
+        """Right-hand side `W^T N0^-1 (r - F_ext c_ext)`, shape `(k,)`."""
+        if self._residual_fn is None:
+            rhs = self._b0
+        else:
+            rhs = self._N0mW.T @ kh.jnp.asarray(self._residual_fn(params=params))
+        for E0, coeffs, slot, _ in self._extsignals:
+            rhs = rhs - E0 @ kh.jnp.asarray(coeffs(params))[slot]
+        return rhs
+
     def apply(self, params, xi):
         cf, _ = self._factor(params)
         q = kh.jsp.linalg.solve_triangular(cf[0], xi, trans=1, lower=cf[1])
         ldJ = -kh.jnp.sum(kh.jnp.log(kh.jnp.diag(cf[0])))
-        if self._b0 is not None:
-            rhs = self._b0
-            for E0, coeffs, slot, _ in self._extsignals:
-                rhs = rhs - E0 @ kh.jnp.asarray(coeffs(params))[slot]
-            q = q + kh.jsp.linalg.cho_solve(cf, rhs)
+        if self.origin == "conditional_mode":
+            q = q + kh.jsp.linalg.cho_solve(cf, self._origin_rhs(params))
         return q, ldJ
 
     def split(self, q):
@@ -545,8 +588,17 @@ class ArrayTransport(_Reparam):
         self._conditioner_precision = _array_conditioner(transports)
         self._extsignals = _batched_extsignals(transports)
         self._G0 = kh.jnparray([t._G0 for t in transports])
-        self._b0 = (kh.jnparray([t._b0 for t in transports])
-                    if self.origin == "conditional_mode" else None)
+        # Constant rows are the baked b0. A live residual has a different
+        # TOA count on every pulsar, so those rows are filled in `apply`.
+        self._live = [i for i, t in enumerate(transports) if t._residual_fn is not None]
+        if self.origin != "conditional_mode":
+            self._b0 = None
+        elif self._live:
+            self._b0 = kh.jnparray([
+                t._b0 if t._residual_fn is None else np.zeros(self.dimension)
+                for t in transports])
+        else:
+            self._b0 = kh.jnparray([t._b0 for t in transports])
 
     def apply(self, params, c):
         if c.shape != (self.npsr, self.dimension):        # at trace time
@@ -561,6 +613,10 @@ class ArrayTransport(_Reparam):
         ldJ = -kh.jnp.logdet(cf[0][:, i1, i2])            # summed over pulsars
         if self._b0 is not None:
             rhs = self._b0
+            for i in self._live:
+                t = self.transports[i]
+                rhs = rhs.at[i].set(
+                    t._N0mW.T @ kh.jnp.asarray(t._residual_fn(params=params)))
             for E0, coeffs, _ in self._extsignals:
                 rhs = rhs - kh.jnp.einsum("ijk,ik->ij", E0,
                                           kh.jnp.asarray(coeffs(params)))
@@ -604,6 +660,8 @@ def decenter(psls, commongp, globalgp=None, extsignals=None):
     Per pulsar: one block per commongp (plus the CURN view of `globalgp`),
     the pulsar's own kernel `psl.N` frozen as reference noise, and the
     conditional mode given its residuals minus any `extsignals` as origin.
+    A residual that depends on parameters (a pulsar delay) is evaluated at
+    apply time, so the mean follows those parameters.
 
     A per-pulsar kernel with free parameters cannot be frozen and raises;
     build the `Transport`s by hand with a pinned reference noise instead.

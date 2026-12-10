@@ -239,6 +239,8 @@ al = ds.ArrayLikelihood(
 - With `extsignals=`, those signals are subtracted from the reference
   residual, so $\mu$ is the conditional mode given the ExtSignal and follows
   its parameters. The Jacobian does not depend on them.
+- Pulsar delays are subtracted from the reference residual, so $\mu$ follows
+  their parameters. The Jacobian does not depend on the residual.
 
 `decenter=True` builds this transport with
 `discovery.transport.decenter(psls, commongp, globalgp, extsignals)` when
