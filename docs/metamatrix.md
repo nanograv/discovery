@@ -273,7 +273,6 @@ al = ds.ArrayLikelihood(psls, commongp=commongp,
 | `tr.ArrayTransport(transports)` | The per-pulsar transports as one reparam on `(npsr, k)` coefficients. Requires equal dimension, a common `origin`, and either no ExtSignal origins or the same ones on every pulsar (each built with `psr_slot=i`). Refuses transports with a `softclip`. |
 | `tr.array_block(F, index, conditioner_precision, name="external")` | Block for a plain constant basis (e.g. a design matrix). `index` is `{coefficient name: slice(0, k)}`; `conditioner_precision` is the prior precision of the coefficients: a scalar, a `(k,)` vector, or a callable `params -> (k,)` that carries `.params`. It has no default and is not checked when the block is built; `Transport.validate(params)` reports a non-finite or negative value. |
 | `tr.MarginalTransport(kernel, y, block, *, origin="conditional_mode")` / `tr.marginal_transport(...)` | One block conditioned on a live kernel instead of a frozen $N_0$ (below). |
-| `t.fingerprint()` | On `Transport`, `ArrayTransport` and `MarginalTransport`: `"sha256:…"` digest of the structure reported by `diagnostics()`; independent of parameter values. |
 | `t.reference_noise_quadratic(vector)` / `t.reference_noise_standard_deviation()` | On `Transport`: $v^\top N_0^{-1} v$ and $\sqrt{\mathrm{diag}\,N_0}$ per TOA, under its frozen reference noise. The diagonal is available for `reference_noise(psr)` and, with `reference_noise_frozen`, for a `NoiseMatrix`, a `NoiseMatrixSM`, or a Woodbury stack of GPs on either; other kernels raise `NotImplementedError`. |
 
 `origin="zero"` whitens about zero (the prior mean) instead of the conditional
@@ -372,9 +371,6 @@ graph only through the reparam contract `rp(params, c) -> (c_out, ldJ)` with
 - Tests: `tests/metamatrix/test_transport.py` (parity with the former decentering
   closure, Jacobian, error paths, float64 bake) and
   `tests/metamatrix/test_transport_structure.py`.
-- `fingerprint()` hashes `{"schema", "structure": diagnostics()}`; the schema
-  strings are `discovery-transport-v1`, `discovery-array-transport-v1` and
-  `discovery-marginal-transport-v1`.
 - `MarginalTransport` reuses `kernel.make_kernelsolve(y, W, working=...)` for
   $(W^\top C^{-1} y,\; W^\top C^{-1} W)$ rather than a second copy of that
   algebra, and materializes it in `utils.bake_dtype()`.

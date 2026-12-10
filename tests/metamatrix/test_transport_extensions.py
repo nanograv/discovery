@@ -1,4 +1,4 @@
-"""Transport extensions: plain-basis blocks, softclip, fingerprints, the
+"""Transport extensions: plain-basis blocks, softclip, the
 reference-noise scale hooks, and the live-kernel `MarginalTransport`.
 
 Synthetic 40-TOA fixtures, checked against dense NumPy.
@@ -126,22 +126,6 @@ def test_duplicate_block_names_are_refused():
         _transport([_block(), twin])
 
 
-# --- fingerprint -------------------------------------------------------------
-
-
-def test_fingerprint_follows_the_structure_not_the_values():
-    reference = _transport().fingerprint()
-    assert reference.startswith("sha256:")
-    assert _transport([_block(precision=5.0)]).fingerprint() == reference
-
-    for other in (_transport([_block(name="dm")]),
-                  _transport([_block(k=2)]),
-                  _transport(origin="zero"),
-                  _transport(softclip={"timing": 4.0}),
-                  tr.ArrayTransport([_transport()])):
-        assert other.fingerprint() != reference
-
-
 # --- reference-noise hooks ---------------------------------------------------
 
 
@@ -251,8 +235,6 @@ def test_marginal_transport_declares_params_and_structure():
     d = m.t.validate(m.eta)
     assert (d["reference_noise"], d["origin"]) == ("live_kernel", "conditional_mode")
     assert [blk["name"] for blk in d["blocks"]] == ["timing"]
-    assert m.t.fingerprint() == _marginal(seed=1).t.fingerprint()
-    assert m.t.fingerprint() != _marginal(origin="zero").t.fingerprint()
 
 
 def test_marginal_transport_live_kernel_hooks():
