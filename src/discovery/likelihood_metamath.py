@@ -630,7 +630,13 @@ class ArrayLikelihood(summary.SummaryMixin):
         if getN is None:
             getN = Phi.N
         arr = getN(self.reference) if callable(getN) else getN
-        return metamath.NoiseMatrix(kh.jnp.asarray(arr))
+        frozen = kh.jnp.asarray(arr)
+        # Keep a per-pulsar diagonal prior a per-pulsar diagonal prior.
+        # A generic NoiseMatrix would send a square (npsr, k) table through
+        # matrix_inv's dense branch.
+        if isinstance(Phi, metamath.VectorNoiseMatrix1D):
+            return metamath.VectorNoiseMatrix1D(frozen)
+        return metamath.NoiseMatrix(frozen)
 
     @property
     def clogl_form_resolved(self):

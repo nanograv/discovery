@@ -1176,10 +1176,63 @@ class NoiseMatrix2D(NoiseMatrix):
     """Marker subclass for 2D (full) noise."""
 
 
+def _batched_diagonal_inv(amat):
+    """Inverse of an ``(npsr, k)`` table of independent per-pulsar variances.
+
+    A square table is still one diagonal per pulsar. Dense covariances do
+    not come through here; those stay on ``metamatrix.matrix_inv``.
+    """
+    precision = jnp.eye(amat.shape[1]) * (1.0 / amat)[:, None, :]
+    logdet = jnp.sum(jnp.log(jnp.abs(amat)), axis=1)
+    return precision, logdet
+
+
+@mm.graph
+def vectordiaginv(graph, P):
+    result = graph.node(_batched_diagonal_inv, [P], description="batched diagonal inv")
+
+
+class VectorNoiseMatrix1D(NoiseMatrix1D):
+    """Per-pulsar diagonal prior of shape ``(npsr, k)``.
+
+    ``make_inv`` emits a batch of diagonals. ``matrix_inv`` cannot tell this
+    table from one dense matrix when ``npsr == k``.
+    """
+
+    @property
+    def make_inv(self):
+        if getattr(self, "inv", None):
+            return noiseinvfunc(self.inv)
+        return vectordiaginv(self.N)
+
+    def make_sample(self):
+        """Draw ``x ~ N(0, diag)`` from an ``(npsr, k)`` variance table."""
+        N_const, N_fn = _materialize(self.N)
+
+        def sample(key, params={}):
+            N_arr = N_const if N_fn is None else N_fn(params=params)
+            key, subkey = jax.random.split(key)
+            return key, jax.random.normal(subkey, N_arr.shape) * jnp.sqrt(N_arr)
+
+        sample.params = list(N_fn.params) if N_fn is not None else []
+        return sample
+
+
 def NoiseMatrix12D(getN):
     """Dispatch on getN.type, matching matrix.NoiseMatrix12D_var."""
     is_2d = getattr(getN, "type", None) is jax.Array
     return (NoiseMatrix2D if is_2d else NoiseMatrix1D)(getN)
+
+
+def VectorNoiseMatrix12D(getN):
+    """Vector counterpart of ``NoiseMatrix12D``.
+
+    A prior annotated ``type is jax.Array`` is a dense covariance and keeps
+    ``NoiseMatrix2D``. Anything else is an ``(npsr, k)`` variance table and
+    inverts as a batch of diagonals, including when that table is square.
+    """
+    is_2d = getattr(getN, "type", None) is jax.Array
+    return (NoiseMatrix2D if is_2d else VectorNoiseMatrix1D)(getN)
 
 
 class WoodburyKernel(Kernel):
@@ -1618,7 +1671,12 @@ class CompoundGP:
             # real combined dense Phi for the Woodbury.
             return self._mixed_dense_Phi()
         N = self._concat([gp.Phi.N for gp in self.gplist])
-        nm = NoiseMatrix(N)
+        # A stack of per-pulsar diagonal priors is still (npsr, k_total).
+        # A plain NoiseMatrix would invert a square table as one dense matrix.
+        if all(isinstance(gp.Phi, VectorNoiseMatrix1D) for gp in self.gplist):
+            nm = VectorNoiseMatrix1D(N)
+        else:
+            nm = NoiseMatrix(N)
 
         # combined_inv only available when every gp supplies a Phi_inv;
         # otherwise fall through to the default noiseinv graph.
