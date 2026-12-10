@@ -39,13 +39,14 @@ _METAMATH = {
     "NoiseMatrix2D_novar":     mh.NoiseMatrix2D,
     "NoiseMatrix2D_var":       mh.NoiseMatrix2D,
     "NoiseMatrix12D_var":      mh.NoiseMatrix12D,
-    # Vector noise has no separate metamath class -- metamath's NoiseMatrix
-    # dispatches by ndim at runtime. The matrix.py `VectorNoiseMatrix12D_var`
-    # dispatcher must map here too: previously the monkeypatch swapped the leaf
-    # `VectorNoiseMatrix1D_var` *inside* the dispatcher; the factory intercepts
-    # only the call site, so the dispatcher itself must resolve to metamath.
-    "VectorNoiseMatrix1D_var":  mh.NoiseMatrix1D,
-    "VectorNoiseMatrix12D_var": mh.NoiseMatrix12D,
+    # Per-pulsar diagonal priors are (npsr, k) variance tables, not dense
+    # matrices. They need their own class: NoiseMatrix1D inverts through
+    # matrix_inv, which treats a square array as one dense matrix, so a
+    # common GP with npsr == k (2*components) gets a garbage precision.
+    # VectorNoiseMatrix12D_var must map here too: the factory intercepts the
+    # call site, so the matrix.py dispatcher is never reached.
+    "VectorNoiseMatrix1D_var":  mh.VectorNoiseMatrix1D,
+    "VectorNoiseMatrix12D_var": mh.VectorNoiseMatrix12D,
 
     # ecorr Sherman-Morrison: dedicated indexed-SM graph
     "NoiseMatrixSM_novar":     mh.NoiseMatrixSM,
