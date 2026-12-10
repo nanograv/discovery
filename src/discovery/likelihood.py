@@ -83,8 +83,27 @@ class PulsarLikelihood(summary.SummaryMixin):
 
         noise, y = noise[0], y[0]
 
-        if cgps:
-            if len(cgps) > 1 and concat:
+        # project=True (makegp_timing) is the flat-prior limit: those bases are
+        # projected out, not given a 1e40 Woodbury block. Off by default, so a
+        # model that never sets the flag is unchanged.
+        proj_vgps = [g for g in vgps if getattr(g, 'project', False)]
+        vgps_keep = [g for g in vgps if not getattr(g, 'project', False)]
+
+        if cgps or proj_vgps:
+            proj_cgps = [g for g in cgps if getattr(g, 'project', False)]
+            keep_cgps = [g for g in cgps if not getattr(g, 'project', False)]
+            proj_gps = proj_cgps + proj_vgps
+            if proj_gps:
+                if not keep_cgps:
+                    raise NotImplementedError(
+                        "timing-model projection currently requires at least one "
+                        "non-projected GP (e.g. ECORR) as the kept Woodbury block.")
+                bases = [np.asarray(g.F) for g in proj_gps]
+                M = bases[0] if len(bases) == 1 else np.concatenate(bases, axis=1)
+                kc = (matrix.CompoundGP(keep_cgps)
+                      if (len(keep_cgps) > 1 and concat) else keep_cgps[0])
+                csm = matrix.WoodburyProjKernel(noise, M, kc.F, kc.Phi)
+            elif len(cgps) > 1 and concat:
                 cgp = matrix.CompoundGP(cgps)
                 csm = matrix.WoodburyKernel(noise, cgp.F, cgp.Phi)
             else:
@@ -94,19 +113,19 @@ class PulsarLikelihood(summary.SummaryMixin):
         else:
             csm = noise
 
-        if vgps:
-            for vgp in vgps:
-                if hasattr(vgp, 'gpname') and vgp.gpname == 'gw':
-                    self.gw = vgp
+        for vgp in vgps:
+            if hasattr(vgp, 'gpname') and vgp.gpname == 'gw':
+                self.gw = vgp
 
-            if len(vgps) > 1 and concat:
-                vgp = matrix.CompoundGP(vgps)
+        if vgps_keep:
+            if len(vgps_keep) > 1 and concat:
+                vgp = matrix.CompoundGP(vgps_keep)
                 vsm = matrix.WoodburyKernel(csm, vgp.F, vgp.Phi)
                 vsm.index = getattr(vgp, 'index', None)
                 vsm.mean = getattr(vgp, 'mean', None)
             else:
                 vsm = csm
-                for vgp in vgps:
+                for vgp in vgps_keep:
                     vsm = matrix.WoodburyKernel(vsm, vgp.F, vgp.Phi)
                     vsm.index = getattr(vgp, 'index', None)
                     vsm.mean = getattr(vgp, 'mean', None)

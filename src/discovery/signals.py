@@ -170,7 +170,8 @@ def makegp_ecorr(psr, noisedict={}, enterprise=False, scale=1.0, selection=selec
 
 def makegp_improper(psr, fmat, constant=1.0e40, name='improperGP', variable=False, project=False):
     """Flat-prior GP on basis ``fmat``. ``project=True`` marginalizes it by projection
-    (float32-safe); unrelated to ``project`` in :func:`makegp_improper_varF`."""
+    (float32-safe on the metamath path) for both ``variable=False`` and
+    ``variable=True``; unrelated to ``project`` in :func:`makegp_improper_varF`."""
     if variable:
         phi = utils.jnparray(constant * np.ones(fmat.shape[1]))
 
@@ -189,6 +190,8 @@ def makegp_improper(psr, fmat, constant=1.0e40, name='improperGP', variable=Fals
     # projection (the exact flat-prior limit) rather than by feeding its huge
     # prior variance through the Woodbury solve -- the float32-safe path. See
     # docs/design/single_precision/adr/0004-timing-model-projection.md.
+    # PulsarLikelihood reads the flag on both kernel backends, including when
+    # `variable=True` (the basis is projected out; its 1e40 prior is not used).
     # Off by default, so existing models are byte-identical.
     gp.project = project
 

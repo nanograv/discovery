@@ -749,6 +749,103 @@ def WoodburyKernel(N, F, P):
         raise TypeError("N and P must be ConstantKernel or VariableKernel instances")
 
 
+class WoodburyProjKernel(ConstantKernel):
+    """Flat-prior projection of basis ``M`` out of ``N``, then the kept GP ``F, P``.
+
+    Matches ``WoodburyKernel`` on ``[M | F]`` with ``sigma^2 -> infinity`` on the
+    ``M`` coefficients, up to the additive constant ``0.5 * m * log(sigma^2)``
+    that the explicit 1e40 prior contributes. ``N`` and ``P`` are constant
+    kernels. A later variable GP sees this kernel through ``solve_1d`` /
+    ``solve_2d``, so the projection is already in the noise it marginalizes.
+    """
+
+    def __init__(self, N, M, F, P):
+        if callable(M) or callable(F) or not hasattr(N, "solve_2d") or not hasattr(P, "inv"):
+            raise NotImplementedError(
+                "matrix timing projection requires constant noise, a constant kept "
+                "GP, and constant design matrices. Variable pieces stay outside "
+                "this kernel; kernels='metamath' builds the projected graph."
+            )
+
+        self.N = N
+        self.M = np.asarray(M, dtype=np.float64)
+        self.F = np.asarray(F, dtype=np.float64)
+        self.P = P
+
+        NmM, ldN = N.solve_2d(self.M)
+        MtNmM = self.M.T @ NmM
+        self.cfM = sp.linalg.cho_factor(MtNmM)
+        ldA = 2.0 * np.logdet(np.diag(self.cfM[0]))
+
+        NmF, _ = N.solve_2d(self.F)
+        MtNmF = self.M.T @ NmF
+        FtNmF = self.F.T @ NmF
+        corr = sp.linalg.cho_solve(self.cfM, MtNmF)
+        FtNmF_proj = FtNmF - MtNmF.T @ corr
+        FtNmF_proj = 0.5 * (FtNmF_proj + FtNmF_proj.T)
+
+        Pinv, ldP = P.inv()
+        self.cf = sp.linalg.cho_factor(np.asarray(Pinv, dtype=np.float64) + FtNmF_proj)
+        self.ld = ldN + ldA + ldP + 2.0 * np.logdet(np.diag(self.cf[0]))
+
+        # A F, with A the N-metric projector off the timing span.
+        self._NmM = NmM
+        self._AF = NmF - NmM @ corr
+        self.params = []
+
+    def solve_1d(self, y):
+        Nmy, _ = self.N.solve_1d(y)
+        solM = sp.linalg.cho_solve(self.cfM, self.M.T @ Nmy)
+        Ay = Nmy - self._NmM @ solM
+        sol = sp.linalg.cho_solve(self.cf, self.F.T @ Ay)
+        return Ay - self._AF @ sol, self.ld
+
+    def solve_2d(self, T):
+        NmT, _ = self.N.solve_2d(T)
+        solM = sp.linalg.cho_solve(self.cfM, self.M.T @ NmT)
+        AT = NmT - self._NmM @ solM
+        sol = sp.linalg.cho_solve(self.cf, self.F.T @ AT)
+        return AT - self._AF @ sol, self.ld
+
+    def make_kernelproduct(self, y):
+        if callable(y):
+            solve = self.make_solve_1d()
+
+            def kernelproduct(params):
+                yp = y(params)
+                Sy, ld = solve(yp)
+                return -0.5 * yp @ Sy - 0.5 * ld
+
+            kernelproduct.params = sorted(set(y.params))
+            return kernelproduct
+
+        Sy, ld = self.solve_1d(y)
+        product = -0.5 * (y @ Sy) - 0.5 * ld
+
+        def kernelproduct(params={}):
+            return product
+
+        kernelproduct.params = []
+        return kernelproduct
+
+    def make_solve_1d(self):
+        M, F = jnparray(self.M), jnparray(self.F)
+        NmM, AF = jnparray(self._NmM), jnparray(self._AF)
+        cfM = (jnparray(self.cfM[0]), bool(self.cfM[1]))
+        cf = (jnparray(self.cf[0]), bool(self.cf[1]))
+        ld = jnp.array(self.ld)
+        N_solve_1d = self.N.make_solve_1d()
+
+        def solve_1d(yp):
+            Nmy = N_solve_1d(yp)[0]
+            solM = jsp.linalg.cho_solve(cfM, M.T @ Nmy)
+            Ay = Nmy - NmM @ solM
+            sol = jsp.linalg.cho_solve(cf, F.T @ Ay)
+            return Ay - AF @ sol, ld
+
+        return solve_1d
+
+
 class WoodburyKernel_novar(ConstantKernel):
     def __init__(self, N, F, P):
         # (N + F P F^T)^-1 = N^-1 - N^-1 F (P^-1 + F^T N^-1 F)^-1 F^T N^-1
