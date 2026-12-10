@@ -851,10 +851,11 @@ def vectorgpcomponent(g, ys, Nsolves, Fs, prior, coeffs, means, ext_coeffs, ext_
         [c, FtNmF], description='c.T @ FtNmF @ c')
     cNmFty = g.node(lambda c_, n_: jnp.sum(c_ * n_), [c, NmFty],
                     description='sum(c * NmFty)')
-    # Everything except the pinned quadratic and logdet. Those two join only
-    # inside the float64 combine, so the large-term sum is not rounded to the
-    # float32 ulp and the returned scalar is float64.
-    rest = cNmFty - 0.5 * quad_c + logpr + ldL
+    # Each large term is its own input of one float64 combine. cNmFty and
+    # quad_c stay in the working dtype (pinning them would pull F^T N^-1 F
+    # and Nsolve(F) into float64); the combine casts them up and applies -0.5
+    # to ytNmy, ldN, quad_c, and each cwself.
+    ext_terms, ext_coefs = [], []
     folded = []                        # (ccw, NmFcws) of the ExtSignals added so far
     for ccw, Fcw_list in zip(ext_coeffs, ext_Fs):
         NmFcws = [Nsolve(Fcw_i) for Nsolve, Fcw_i in zip(Nsolves, Fcw_list)]
@@ -868,19 +869,29 @@ def vectorgpcomponent(g, ys, Nsolves, Fs, prior, coeffs, means, ext_coeffs, ext_
                        [c, FtNmFcw, ccw], description='c.T @ FtNmFcw @ ccw')
         cwself = g.node(lambda x_, A_: jnp.einsum('ij,ijk,ik->', x_, A_, x_),
                         [ccw, FcwtNmFcw], description='ccw.T @ FcwtNmFcw @ ccw')
-        rest = rest + cwdata - cross - 0.5 * cwself
+        ext_terms.extend((cwdata, cross, cwself))
+        ext_coefs.extend((1.0, -1.0, -0.5))
 
         for ccw_other, NmFcws_other in folded:
             FcwtNmFother = g.array([g.dot(Fcw_i, NmFother[0])
                                     for Fcw_i, NmFother in zip(Fcw_list, NmFcws_other)])
-            rest = rest - g.node(lambda x_, A_, o_: jnp.einsum('ij,ijk,ik->', x_, A_, o_),
-                                 [ccw, FcwtNmFother, ccw_other],
-                                 description='ccw.T @ FcwtNmFother @ ccw_other')
+            ext_terms.append(g.node(lambda x_, A_, o_: jnp.einsum('ij,ijk,ik->', x_, A_, o_),
+                                    [ccw, FcwtNmFother, ccw_other],
+                                    description='ccw.T @ FcwtNmFother @ ccw_other'))
+            ext_coefs.append(-1.0)
         folded.append((ccw, NmFcws))
 
+    coefs = tuple(ext_coefs)
+
+    def _combine(yt, ld, cny, quad, pr, jac, *exts):
+        acc = -0.5 * yt + cny - 0.5 * quad - 0.5 * ld + pr + jac
+        for term, coef in zip(exts, coefs):
+            acc = acc + coef * term
+        return acc
+
     logp = g.combine_f64(g.node(
-        lambda a, ld, r: -0.5 * a - 0.5 * ld + r, [ytNmy, ldN, rest],
-        description='logp = -0.5 ytNmy - 0.5 ldN + rest [f64 combine]'))
+        _combine, [ytNmy, ldN, cNmFty, quad_c, logpr, ldL, *ext_terms],
+        description='logp = -0.5 ytNmy + cNmFty - 0.5 quad - 0.5 ldN + logpr + ldL + ext [f64 combine]'))
     g.named(logp, 'logp')
     # Decentered clogL returns this pair. Keep the node in float64 so
     # cast-on-read does not downcast the scalar to the working dtype.

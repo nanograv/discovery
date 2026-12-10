@@ -1,8 +1,8 @@
-"""White-noise logL stays float64 when the working dtype is float32.
+"""Float32 working dtype: logL scalars are combined in float64.
 
-The metamath ``normal`` graph (measurement-noise-only likelihood) used to
-accumulate and return its scalar in the working dtype. Woodbury logL already
-combines in float64; this locks the same contract for the white-noise path.
+White-noise ``normal`` must return a float64 scalar. Cross-form ``clogL``
+(``vectorgpcomponent``) must feed ``c^T F^T N^{-1} F c`` and ``c^T N^{-1} y``
+straight into that float64 combine, still computed in float32.
 """
 
 import jax
@@ -13,6 +13,7 @@ import numpy as np
 import jax.numpy as jnp
 
 import discovery as ds
+from discovery import metamath, metamatrix
 from discovery import utils
 
 
@@ -42,3 +43,27 @@ def test_whitenoise_logl_is_float64_under_float32_working():
     finally:
         utils.config(backend="jax")
         ds.config(kernels="matrix")
+
+
+def _node(graph, description):
+    matches = [name for name, node in graph.items()
+               if getattr(node, "description", None) == description]
+    assert len(matches) == 1, description
+    return matches[0]
+
+
+def test_vectorgpcomponent_cross_terms_enter_f64_combine():
+    """One dummy pulsar, no ext signals: the cross terms are float32 inputs of logp."""
+    graph = metamath.vectorgpcomponent(
+        [None], [None], [None], None, None, 0.0, [], [])
+    dm = metamatrix._dtype_map(graph, jnp.float32)
+    logp = graph["logp"]
+    quad = _node(graph, "c.T @ FtNmF @ c")
+    cross = _node(graph, "sum(c * NmFty)")
+
+    assert logp.f64_combine is True
+    assert dm["logp"] is jnp.float64
+    assert quad in logp.inputs
+    assert cross in logp.inputs
+    assert dm[quad] is jnp.float32 and dm[cross] is jnp.float32
+    assert graph[quad].pin is False and graph[cross].pin is False
