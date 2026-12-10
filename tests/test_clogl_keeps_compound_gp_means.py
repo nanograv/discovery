@@ -111,16 +111,16 @@ def _logprior(gp, c, a0, params):
     delta = c - a0
     phi = np.asarray(gp.Phi.getN(params), dtype=np.float64)
     if phi.shape == c.shape:
-        return -0.5 * np.sum(delta**2 / phi) - 0.5 * np.sum(np.log(np.abs(phi)))
+        return -0.5 * np.sum(delta**2 / phi) - 0.5 * np.sum(np.log(2 * np.pi * np.abs(phi)))
     flat = delta.reshape(-1)
     assert phi.shape == (flat.size, flat.size)
     sign, logdet = np.linalg.slogdet(phi)
     assert sign > 0
-    return -0.5 * (flat @ np.linalg.solve(phi, flat) + logdet)
+    return -0.5 * (flat @ np.linalg.solve(phi, flat) + logdet + flat.size * np.log(2 * np.pi))
 
 
 def mean_aware_clogL(psrs, gps, params):
-    """``sum_i[-0.5 r_i^T N_i^{-1} r_i - 0.5 logdet N_i] + sum_g log N(c_g; a0_g, Phi_g)``."""
+    """``sum_i[-0.5 r_i^T N_i^{-1} r_i - 0.5 logdet 2 pi N_i] + sum_g log N(c_g; a0_g, Phi_g)``."""
     packed = [_coeff_and_mean(gp, params) for gp in gps]
     logp = 0.0
     for i, psr in enumerate(psrs):
@@ -129,7 +129,7 @@ def mean_aware_clogL(psrs, gps, params):
         design = np.hstack([np.asarray(basis[i], dtype=np.float64) for _, _, basis in packed])
         coeff = np.concatenate([c[i] for c, _, _ in packed])
         residual = y - design @ coeff
-        logp += -0.5 * np.sum(residual**2 / variance) - 0.5 * np.sum(np.log(variance))
+        logp += -0.5 * np.sum(residual**2 / variance) - 0.5 * np.sum(np.log(2 * np.pi * variance))
     for gp, (c, a0, _) in zip(gps, packed):
         logp += _logprior(gp, c, a0, params)
     return logp

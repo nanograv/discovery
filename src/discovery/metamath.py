@@ -22,6 +22,7 @@ from . import signals
 from . import metamatrix as mm
 from .structured import separable_contrib
 from .utils import (
+    LOG2PI,
     Kernel,
     stack_gp_means,
     group_index_by_pulsar,
@@ -35,6 +36,17 @@ from .utils import (
     smwhiten_T_ind_correct,
     vsmwhiten_T_ind_correct,
 )
+
+
+def _dim_log2pi(g, *xs):
+    """Node for (total size of ``xs``) * log(2 pi), i.e. logdet(2 pi I).
+
+    Each final logp adds it to its logdet sum, which gives the Gaussian
+    normalization -0.5 * dim * log(2 pi). The sizes are static, so the node
+    costs nothing at run time.
+    """
+    return g.node(lambda *arrays: LOG2PI * sum(a.size for a in arrays), list(xs),
+                  description='dim * log(2 pi)')
 
 
 def _shift_by_mean(ys, Fs, means):
@@ -135,7 +147,7 @@ def normal(g, y, Nsolve):
     # Pins do not cross the Nsolve GraphLeaf; the outer dot is the accumulation.
     ytNmy = g.pin_f64(g.dot(y, Nmy))
     g.pin_f64(lN)
-    logp = g.combine_logp_f64(ytNmy, g.leaf(0.0), [lN])
+    logp = g.combine_logp_f64(ytNmy, g.leaf(0.0), [lN, _dim_log2pi(g, y)])
 
 
 # this is actually pretty inefficient on CPU
@@ -179,7 +191,7 @@ def woodbury(g, y, Nsolve, F, Pinv, mean=None):
     # (no loss), FtNmy.mu and lS are cast up -- so the O(1) result is not rounded
     # to the float32 ulp of a ~1e6 term. The float32 Cholesky / mu upstream are
     # untouched (that accuracy is Half B / reference+delta).
-    logp = g.combine_logp_f64(ytNmy, g.dot(FtNmy, mu), [lN, lP, lS])
+    logp = g.combine_logp_f64(ytNmy, g.dot(FtNmy, mu), [lN, lP, lS, _dim_log2pi(g, y)])
 
     # more readable, but doing this keeps y.T @ Nmy from being cached
     # logp = g.node(lambda y, Nmy, FtNmy, mu, ld: -0.5 * (y.T @ Nmy - FtNmy.T @ mu) - 0.5 * ld,
@@ -257,7 +269,7 @@ def woodbury_proj(g, y, Nwhiten, M, F, Pinv, Nwhiten_T):
     solve_w, _ = Nwhiten_T(r_perp - B_perp @ mu).split()
     solve = g.pair(solve_w, ld, name='solve')
 
-    logp = g.combine_logp_f64(ytNmy, g.dot(FtNmy, mu), [lN, ldA, lP, lS])
+    logp = g.combine_logp_f64(ytNmy, g.dot(FtNmy, mu), [lN, ldA, lP, lS, _dim_log2pi(g, y)])
 
 
 @mm.graph
@@ -316,7 +328,7 @@ def woodbury_refdelta(g, y, Nsolve, F, Pinv, Pinv_ref):
     cfr, lSr = g.cho_factor(Pmr + G)
     ur = g.cho_solve(cfr, v)
     wr = Pmr @ ur
-    logL_ref = g.combine_logp_f64(ytNmy, g.dot(v, ur), [lN, lPr, lSr])
+    logL_ref = g.combine_logp_f64(ytNmy, g.dot(v, ur), [lN, lPr, lSr, _dim_log2pi(g, y)])
 
     # quadratic increment dQ = w^T dPhi w_ref, accumulated in f64.
     dQ = g.combine_f64(g.dot(w, dPhi @ wr))
@@ -367,7 +379,7 @@ def woodburykernelsolve(g, y, T, Nsolve, F, Pinv):
 def noisekernelterms(g, y, T, Nsolve):
     """Return (p0, T^T N^-1 y, T^T N^-1 T) for a bare noise kernel.
 
-    p0 = -0.5 y^T N^-1 y - 0.5 logdet N. This is the contract
+    p0 = -0.5 y^T N^-1 y - 0.5 logdet(2 pi N). This is the contract
     ``GlobalLikelihood.plogL`` expects from ``make_kernelterms``.
     """
     Nmy, lN = Nsolve(y)
@@ -375,8 +387,8 @@ def noisekernelterms(g, y, T, Nsolve):
     ytNmy = g.pin_f64(g.dot(y, Nmy))
     g.pin_f64(lN)
     p0 = g.combine_f64(g.node(
-        lambda yt, ld: -0.5 * yt - 0.5 * ld, [ytNmy, lN],
-        description='-0.5 y^T N^-1 y - 0.5 logdet N'))
+        lambda yt, ld, n2pi: -0.5 * yt - 0.5 * (ld + n2pi), [ytNmy, lN, _dim_log2pi(g, y)],
+        description='-0.5 y^T N^-1 y - 0.5 logdet 2 pi N'))
     result = g.ntuple([p0, g.dot(NmT, y), g.dot(NmT, T)])
 
 
@@ -384,7 +396,7 @@ def noisekernelterms(g, y, T, Nsolve):
 def woodburykernelterms(g, y, T, Nsolve, F, Pinv):
     """Return (p0, T^T Σ^-1 y, T^T Σ^-1 T) for Σ = N + F P F^T.
 
-    p0 = -0.5 y^T Σ^-1 y - 0.5 logdet Σ. The two projections match
+    p0 = -0.5 y^T Σ^-1 y - 0.5 logdet(2 pi Σ). The two projections match
     ``woodburykernelsolve``; the scalar is the per-pulsar marginal that
     ``GlobalLikelihood.plogL`` adds the global GP on top of.
     """
@@ -408,7 +420,7 @@ def woodburykernelterms(g, y, T, Nsolve, F, Pinv):
     cf, lS = g.cho_factor(Pm + FtNmF)
     u = g.cho_solve(cf, FtNmy)
 
-    p0 = g.combine_logp_f64(ytNmy, g.dot(FtNmy, u), [lN, lP, lS])
+    p0 = g.combine_logp_f64(ytNmy, g.dot(FtNmy, u), [lN, lP, lS, _dim_log2pi(g, y)])
     TtSy = TtNmy - TtNmF @ u
     TtST = TtNmT - TtNmF @ g.cho_solve(cf, FtNmT)
     result = g.ntuple([p0, TtSy, TtST])
@@ -430,9 +442,9 @@ def woodburylatent(g, y, Nsolve, F, Psolve, getc):
     g.pin_f64(lN)
     g.pin_f64(lP)
     logp = g.combine_f64(g.node(
-        lambda a, b, lp, ln: -0.5 * (a + b + lp + ln),
-        [rtNmr, g.dot(c, Pmc), lP, lN],
-        description='logp = -0.5 (r^T N^-1 r + c^T P^-1 c + lP + lN) [f64 combine]'))
+        lambda a, b, lp, ln, n2pi: -0.5 * (a + b + lp + ln + n2pi),
+        [rtNmr, g.dot(c, Pmc), lP, lN, _dim_log2pi(g, y, c)],
+        description='logp = -0.5 (r^T N^-1 r + c^T P^-1 c + lP + lN + (n+m) log 2pi) [f64 combine]'))
 
 
 @mm.graph
@@ -480,7 +492,8 @@ def globalwoodbury(g, ys, Nsolves, Fs, Pinv, means=None):
 
     lP = g.pin_f64(lP.sum()) # g.node(lambda x: jnp.sum(x), inputs=[lP]) # should be an op
 
-    logp = g.combine_logp_f64(ytNmy, g.dot(FtNmy, g.cho_solve(cf, FtNmy)), [lP, lS])  # Half A: f64 final combine
+    logp = g.combine_logp_f64(ytNmy, g.dot(FtNmy, g.cho_solve(cf, FtNmy)),
+                              [lP, lS, _dim_log2pi(g, *ys)])  # Half A: f64 final combine
 
 @mm.graph
 def globalwoodbury_fused(g, projected, Pinv):
@@ -678,7 +691,10 @@ def vectorwoodburyjointsolve(g, ys, Fs_outer, Nsolves, Fs_inner, Pinv,
     FtNmy_out = g.array([g.dot(Fs_outer[i], Nmys[i]) for i in range(len(ys))])       # (67, 28)
     FtNmF_cross_out = g.array([g.dot(Fs_outer[i], NmFs_in[i]) for i in range(len(ys))])  # (67, 28, 60)
     FtNmF_out = g.array([g.dot(Fs_outer[i], NmFs_out[i]) for i in range(len(ys))])   # (67, 28, 28)
-    ld = g.array(lNs) + lP + lS                                                       # (67,)
+    # per-pulsar logdet(2 pi Sigma_i): white noise, inner prior, inner Cholesky, n_i log(2 pi)
+    n2pis = g.node(lambda *arrays: LOG2PI * jnp.array([a.size for a in arrays], dtype=float),
+                   list(ys), description='n_i * log(2 pi)')
+    ld = g.array(lNs) + lP + lS + n2pis                                               # (67,)
 
     # Batched runtime: ~5 nodes instead of ~2000
     ytNmy_proj = ytNmy_consts - g.node(lambda a, b: jnp.einsum('ij,ij->i', a, b),
@@ -799,7 +815,8 @@ def vectorwoodburyjointsolve_refdelta(g, ys, Fs_outer, Nsolves, Fs_inner, Pinv, 
 
     # white-noise logdet (fixed; cancels in Delta logL but needed once so the
     # outer rung can build the absolute logL_ref that matches globalwoodbury_fused).
-    lN_sum = g.pin_f64(g.sum_all(lNs))
+    # The n log(2 pi) normalization rides along with it.
+    lN_sum = g.pin_f64(g.sum_all(lNs) + _dim_log2pi(g, *ys))
 
     # Emit the reference (constant) and increment (live) quantities as TWO
     # SEPARATE named outputs, NOT one bundled tuple. This is load-bearing for
@@ -840,7 +857,8 @@ def vectorwoodbury(g, ys, Nsolves, Fs, Pinv, means=None):
     mu = g.cho_solve(cf, FtNmy)
 
     cond = g.pair(mu, cf, name='cond')
-    logp = g.combine_logp_f64(ytNmy, g.sum(FtNmy * mu), [g.pin_f64(lP.sum()), lS.sum()])  # Half A: f64 final combine
+    logp = g.combine_logp_f64(ytNmy, g.sum(FtNmy * mu),
+                              [g.pin_f64(lP.sum()), lS.sum(), _dim_log2pi(g, *ys)])  # Half A: f64 final combine
 
 
 @mm.graph
@@ -895,7 +913,8 @@ def vectorwoodbury_refdelta(g, ys, Nsolves, Fs, Pinv, Pinv_ref, means=None):
     cfr, lSr = g.cho_factor(Pmr + G)
     ur = g.cho_solve(cfr, v)
     wr = g.node(lambda P, x: jnp.einsum('pij,pj->pi', P, x), [Pmr, ur], description='w_ref = Phi_ref^-1 u_ref')
-    logL_ref = g.combine_logp_f64(ytNmy, g.sum(v * ur), [g.pin_f64(lPr.sum()), lSr.sum()])
+    logL_ref = g.combine_logp_f64(ytNmy, g.sum(v * ur),
+                                  [g.pin_f64(lPr.sum()), lSr.sum(), _dim_log2pi(g, *ys)])
 
     # quadratic increment dQ = sum_i w_i^T dPhi_i w_ref_i, accumulated in f64.
     dQ = g.combine_f64(g.node(lambda W, D, Wr: jnp.sum(jnp.einsum('pi,pij,pj->p', W, D, Wr)),
@@ -1030,15 +1049,16 @@ def vectorgpcomponent(g, ys, Nsolves, Fs, prior, coeffs, means, ext_coeffs, ext_
 
     coefs = tuple(ext_coefs)
 
-    def _combine(yt, ld, cny, quad, pr, jac, *exts):
-        acc = -0.5 * yt + cny - 0.5 * quad - 0.5 * ld + pr + jac
+    def _combine(yt, ld, cny, quad, pr, jac, n2pi, *exts):
+        acc = -0.5 * yt + cny - 0.5 * quad - 0.5 * ld + pr + jac - 0.5 * n2pi
         for term, coef in zip(exts, coefs):
             acc = acc + coef * term
         return acc
 
     logp = g.combine_f64(g.node(
-        _combine, [ytNmy, ldN, cNmFty, quad_c, logpr, ldL, *ext_terms],
-        description='logp = -0.5 ytNmy + cNmFty - 0.5 quad - 0.5 ldN + logpr + ldL + ext [f64 combine]'))
+        _combine, [ytNmy, ldN, cNmFty, quad_c, logpr, ldL, _dim_log2pi(g, *ys, c), *ext_terms],
+        description='logp = -0.5 ytNmy + cNmFty - 0.5 quad - 0.5 ldN + logpr + ldL'
+                    ' - 0.5 (n+m) log 2pi + ext [f64 combine]'))
     g.named(logp, 'logp')
     # Decentered clogL returns this pair. Keep the node in float64 so
     # cast-on-read does not downcast the scalar to the working dtype.
@@ -1052,6 +1072,7 @@ def vectorresidualcomponent(g, ys, Nsolves, Fs, prior, coeffs, means, ext_coeffs
 
         r_i  = y_i - F_i @ c[i] - sum_e Fext_e,i @ ccw_e[i]
         logp = sum_i [-0.5 r_i^T N_i^-1 r_i - 0.5 logdet N_i] + prior(c - means) + ldL
+               - 0.5 (n + m) log(2 pi)
 
     One vector solve per pulsar, so nothing of shape (n_toa, k) goes through
     N^-1 when the noise has free parameters.
@@ -1069,9 +1090,10 @@ def vectorresidualcomponent(g, ys, Nsolves, Fs, prior, coeffs, means, ext_coeffs
         ldNs.append(g.pin_f64(lN))
 
     logp = g.combine_f64(g.node(
-        lambda a, ld, pr, jac: -0.5 * a - 0.5 * ld + pr + jac,
-        [g.pin_f64(g.sum_all(rtNmrs)), g.pin_f64(g.sum_all(ldNs)), logpr, ldL],
-        description='logp = -0.5 r^T N^-1 r - 0.5 ldN + logpr + ldL [f64 combine]'))
+        lambda a, ld, pr, jac, n2pi: -0.5 * a - 0.5 * ld + pr + jac - 0.5 * n2pi,
+        [g.pin_f64(g.sum_all(rtNmrs)), g.pin_f64(g.sum_all(ldNs)), logpr, ldL,
+         _dim_log2pi(g, *ys, c)],
+        description='logp = -0.5 r^T N^-1 r - 0.5 ldN + logpr + ldL - 0.5 (n+m) log 2pi [f64 combine]'))
 
     g.named(logp, 'logp')
     g.combine_f64(g.named(g.pair(logp, c), 'staged'))
@@ -2045,7 +2067,7 @@ def woodburyfast(g, y, allsolve, F, Pinv):
     # cond = g.pair(mu, cf, name='cond')
     # solve = g.pair(Nmy - NmF @ mu, ld, name='solve')
 
-    logp = g.combine_logp_f64(ytNmy, g.dot(FtNmy, mu), [lP, lS, lN])  # Half A: f64 final combine
+    logp = g.combine_logp_f64(ytNmy, g.dot(FtNmy, mu), [lP, lS, lN, _dim_log2pi(g, y)])  # Half A: f64 final combine
 
 # yt Km y = yt Nm y - yt Nm F (Pinv + FtNmF)^-1 Ft Nm y
 # Tt Km y = Tt Nm y - Tt Nm F (Pinv + FtNmF)^-1 Ft Nm y

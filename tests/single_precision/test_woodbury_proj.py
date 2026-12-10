@@ -12,7 +12,7 @@ docs/design/single_precision/adr/0004-timing-model-projection.md.
 
 Equivalence (the f64 oracle): the flat-prior limit is exactly the proper
 1e40-prior Woodbury minus the diverging prior-normalisation constant. Under
-discovery's logL convention (no n*log(2pi) term, and the dimension count is the
+discovery's logL convention (the n*log(2pi) term and the dimension count are the
 same on both sides), the only difference is the prior logdet block:
 
     logL_proj  ==  logL_woodbury  +  0.5 * m_tm * log(sigma_eps^2)
