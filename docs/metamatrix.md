@@ -184,6 +184,145 @@ hyperparameters can.
 - **Samplers.** The numpyro samplers ride on `logL`/`clogL` (which are checked),
   but no end-to-end sampling comparison has been run.
 
+## Decentering and transport
+
+On the metamath path, `ArrayLikelihood(decenter=True)` builds a
+`discovery.transport.ArrayTransport`: a free-standing reparameterization object
+that `clogL` applies to the sampled GP coefficients before any user `transform`.
+The same kind of object can be built by hand and passed as `transport=`.
+`likelihood.py` (the `matrix` path) keeps its in-likelihood decentering closure
+and has no `transport=` argument.
+
+Per pulsar, a transport stacks the bases of its blocks into $W$, freezes a
+reference noise $N_0$ and a reference residual $r_0$, and reads a conditioner
+precision $p(\theta)$ from the GP priors:
+
+$$
+\begin{aligned}
+G_0 &= W^\top N_0^{-1} W, \qquad b_0 = W^\top N_0^{-1} r_0 \quad\text{(baked once)},\\
+A(\theta) &= G_0 + \mathrm{diag}\,p(\theta) = L L^\top,\\
+q &= \mu + L^{-\top}\xi, \qquad \mu = A^{-1} b_0, \qquad
+\log\left|\frac{\partial q}{\partial \xi}\right| = -\sum_i \log L_{ii}.
+\end{aligned}
+$$
+
+The sampler sees the whitened $\xi$; the likelihood and the prior see the
+coefficients $q$. $\mu$ is a translation and never enters the Jacobian. For any
+positive-definite $A$ the map is a bijection with a tracked Jacobian, so the
+transformed density is exact however well $A$ approximates the posterior
+precision; only the conditioning of the sampled space depends on it.
+
+### `decenter=True`
+
+```python
+ds.config(kernels="metamath")
+
+al = ds.ArrayLikelihood(
+    psls,
+    commongp=commongp,
+    globalgp=globalgp,      # optional
+    extsignals=extsignals,  # optional
+    decenter=True,
+)
+```
+
+- A `commongp` is required, and `decenter=True` cannot be combined with
+  `transport=`; both raise `ValueError` at construction.
+- The transport has one block per `commongp` (exact diagonal prior precision),
+  plus, when a `globalgp` is present, a block conditioned on the reciprocal of
+  the diagonal of its $\Phi$ (the uncorrelated, CURN part). The exact dense
+  prior of the `globalgp` stays in the likelihood.
+- Each pulsar's own kernel `psl.N` is frozen as the reference noise, with no
+  parameters supplied. If that kernel has free parameters (for example a free
+  EFAC), building `clogL` raises a `ValueError` naming them; build the
+  transport explicitly instead (below).
+- With `extsignals=`, those signals are subtracted from the reference
+  residual, so $\mu$ is the conditional mode given the ExtSignal and follows
+  its parameters. The Jacobian does not depend on them.
+
+The recipes `decenter_intrinsic_rn`, `decenter_intrinsic_rn_global_hd`,
+`decenter_extsignal_cw` and `decenter_extsignal_cw_global_hd` in
+`discovery.recipes` are built this way.
+
+### Explicit transport
+
+With free white noise in `psls`, use a parameter-free reference $N_0 = \mathrm{diag}(\sigma_{\rm TOA}^2)$:
+
+```python
+from discovery import transport as tr
+
+per_psr = []
+for i, psr in enumerate(psrs):
+    per_psr.append(tr.Transport(
+        [tr.gp_block(commongp, psr_slot=i)],
+        reference_noise=tr.reference_noise(psr),
+        reference_residual=psr.residuals,
+    ))
+
+al = ds.ArrayLikelihood(psls, commongp=commongp,
+                        transport=tr.ArrayTransport(per_psr))
+```
+
+| API | Role |
+|---|---|
+| `tr.gp_block(gp, psr_slot=None)` | Block for a GP with a diagonal prior; conditioner precision is the exact $1/\Phi$. `psr_slot=i` selects one pulsar of a `commongp`. |
+| `tr.globalgp_curn_block(globalgp, psr_slot, npsr)` | Per-pulsar block for a dense global GP, conditioned on the reciprocal of the diagonal of $\Phi$. |
+| `tr.reference_noise(psr)` | $N_0 = \mathrm{diag}(\mathtt{toaerrs}^2)$: EFAC 1, no EQUAD/ECORR, no parameters. |
+| `tr.reference_noise_frozen(kernel, params0, description=None)` | Freeze a metamath kernel's solve at `params0` (e.g. a noisedict), which must pin every parameter of the kernel. |
+| `tr.Transport(blocks, *, reference_noise, reference_residual=None, origin="conditional_mode", origin_extsignals=None, psr_slot=None)` | One pulsar's map. `apply(params, xi)` returns `(q, ldJ)`; also `params`, `index`, `dimension`, `split(q)`, `validate(params)`, `diagnostics(params=None, noise_solve=None)`, `as_reparam()`. |
+| `tr.ArrayTransport(transports)` | The per-pulsar transports as one reparam on `(npsr, k)` coefficients. Requires equal dimension, a common `origin`, and either no ExtSignal origins or the same ones on every pulsar (each built with `psr_slot=i`). |
+
+`origin="zero"` whitens about zero (the prior mean) instead of the conditional
+mode: it needs no `reference_residual` and does not accept `origin_extsignals`.
+
+A caller-built transport is used as given. The likelihood's `extsignals` are
+not added to its origin (pass `origin_extsignals=` yourself), and its baked
+reference residual does not follow a later change of the pulsars' residuals:
+the density stays exact, but the transport remains centered on the old data
+until it is rebuilt. Its per-pulsar coefficient keys must match the
+likelihood's, in order; a mismatch raises `ValueError` when `clogL` is built.
+
+Failure semantics:
+
+- Construction raises: outside the metamath path (`NotImplementedError` from
+  `Transport`, `TypeError` from `reference_noise_frozen`), on inconsistent
+  shapes or keys, on zero or non-finite basis columns, on a
+  parameter-dependent basis, on a reference that leaves kernel parameters
+  unpinned, and on a baked Gram matrix $G_0$ that is materially indefinite.
+- `validate(params)` checks eagerly that every conditioner precision is finite
+  and non-negative and that $A$ is positive definite, and returns the
+  diagnostics.
+- `apply` runs under JAX and propagates NaN. No floor or ridge is applied to a
+  precision anywhere.
+
+### Baked constants are float64
+
+$G_0$, $b_0$, the ExtSignal products $W^\top N_0^{-1} F_{\rm ext}$ and the
+conditioner precisions are computed in `utils.bake_dtype()`: float64 whenever
+x64 is enabled, independent of `utils.config(working=float32)`. A float32
+solve through a pulsar's kernel can leave $G_0$ indefinite, after which
+$G_0 + \mathrm{diag}\,p$ fails to factorize for legal hyperparameters.
+Boundary code can request the same for any graph with
+`metamatrix.func(graph, working=jnp.float64)`.
+
+### Transport internals
+
+`transport.py` is a boundary module like `likelihood_metamath.py`: it may call
+`metamatrix.func` at construction to bake constants, and it enters the `clogL`
+graph only through the reparam contract `rp(params, c) -> (c_out, ldJ)` with
+`rp.params` (`as_reparam()`). Kernel methods in `metamath.py` stay graph-pure.
+
+- `ArrayLikelihood.clogL` puts the transport first in the reparam list, ahead
+  of `transform=`; Jacobians compose.
+- `ArrayTransport` evaluates a GP prior once for all pulsars when a block
+  position reads rows `0..npsr-1` of the same prior; otherwise it stacks the
+  per-pulsar precisions.
+- The factorization of $A$ calls `cho_factor` directly rather than the
+  `utils.config(factor=...)` alias, so that setting cannot change the map.
+- Tests: `tests/metamatrix/test_transport.py` (parity with the former decentering
+  closure, Jacobian, error paths, float64 bake) and
+  `tests/metamatrix/test_transport_structure.py`.
+
 ## Single precision (float32) on GPU
 
 GPUs are far faster in `float32`, but a PTA marginal `logL` subtracts large numbers
