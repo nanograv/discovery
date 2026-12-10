@@ -8,7 +8,6 @@ Cholesky reference is stable; the metamath logL must match it.
 import numpy as np
 
 import discovery as ds
-from discovery import metamatrix
 
 
 def _toy_pulsar(n=20, spacing_days=30.0):
@@ -36,8 +35,6 @@ def _dense_logl(y, sig2, F, Phi):
 
 
 def test_metamath_long_squared_exponential_matches_dense_logl():
-    assert "aaron-bug-8" in metamatrix.__file__, metamatrix.__file__
-
     psr = _toy_pulsar()
     # Bin width just under the 30-day TOA spacing, so each TOA is its own node.
     dt = 86400.0 * 29.0
