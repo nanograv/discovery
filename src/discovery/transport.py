@@ -588,6 +588,12 @@ class Transport(_Reparam):
             out["origin_extsignals"] = [name for *_, name in self._extsignals]
         if self._softclip:
             out["softclip"] = {name: zmax for name, _, zmax in self._softclip}
+        if self._tracking is not None:
+            gram = self._tracking
+            out["tracking"] = {
+                "params": gram.struct.params, "params0": gram.params0,
+                "n_classes": gram.n_class, "n_dense": gram.n_dense,
+                "n_epoch": gram.n_epoch}
         if params is None:
             if noise_solve is not None:
                 raise ValueError("diagnostics(noise_solve=...) requires params")

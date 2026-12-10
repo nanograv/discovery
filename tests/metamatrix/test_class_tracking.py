@@ -5,6 +5,7 @@ Synthetic 240-TOA pulsar with three backends and three-TOA ECORR epochs,
 checked against the kernel's own solve.
 """
 
+import json
 import types
 
 import numpy as np
@@ -202,6 +203,30 @@ def test_tracked_transport_is_the_frozen_one_at_the_moved_noise(origin):
     v = psr.residuals
     assert tracked.reference_noise_quadratic(v) == pytest.approx(
         _transports(psr, kernel, params0, params0)[1].reference_noise_quadratic(v))
+
+
+def test_diagnostics_report_the_tracking_and_its_bake_point():
+    psr = _psr()
+    kernel = ds.makenoise_measurement(psr, {}, ecorr=True)
+    params0 = _params0(psr)
+    moved = _moved(params0, efac=0.3)
+    tracked, frozen = _transports(psr, kernel, params0, params0)
+
+    assert "tracking" not in frozen.diagnostics()
+    tracking = tracked.diagnostics()["tracking"]
+    assert tracking == {
+        "params": sorted(params0), "params0": params0,
+        "n_classes": tracked._tracking.n_class,
+        "n_dense": tracked._tracking.n_dense,
+        "n_epoch": tracked._tracking.n_epoch}
+    assert tracking["n_classes"] > 0 and tracking["n_dense"] > 0
+    assert tracking["n_epoch"] > 0
+    json.dumps(tracking)
+
+    assert tracked.diagnostics() == _transports(
+        psr, kernel, params0, params0)[0].diagnostics()
+    assert tracked.diagnostics() != _transports(
+        psr, kernel, moved, moved)[0].diagnostics()
 
 
 def test_class_tracking_refusals():

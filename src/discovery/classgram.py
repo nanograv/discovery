@@ -181,6 +181,7 @@ class ClassGram:
             raise ValueError("classgram: the reference noise diagonal must "
                              "be finite and positive")
         self.struct = struct
+        self.params0 = {name: float(params0[name]) for name in struct.params}
         self.n_class = M = int(toa_class.max(initial=-1)) + 1
         self.n_epoch = E = struct.n_epoch
 
