@@ -39,6 +39,7 @@ class SeparableFourierPrior:
 
     orf_cholesky: jnp.ndarray
     orf_logdet: float
+    orf_diagonal: jnp.ndarray
     spectrum: Callable
 
     @classmethod
@@ -52,4 +53,17 @@ class SeparableFourierPrior:
         chol = np.linalg.cholesky(orf)
         return cls(orf_cholesky=utils.jnparray(chol),
                    orf_logdet=2.0 * float(np.sum(np.log(np.diag(chol)))),
+                   orf_diagonal=utils.jnparray(np.diag(orf)),
                    spectrum=spectrum)
+
+    @property
+    def params(self):
+        return list(self.spectrum.params)
+
+    def marginal_precision(self, params):
+        """``1 / diag(Gamma kron diag(phi))`` as an ``(npsr, k)`` array."""
+        # bake dtype: a float32 reciprocal of a (1 ns)^2-scale variance is
+        # quantised and its second derivative overflows.
+        phi = jnp.asarray(self.spectrum(params), dtype=utils.bake_dtype())
+        orf = jnp.asarray(self.orf_diagonal, dtype=utils.bake_dtype())
+        return 1.0 / (orf[:, None] * phi[None, :])
