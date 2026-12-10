@@ -632,6 +632,17 @@ def matrix_inv(amat, params={}):
             return jnp.linalg.inv(amat), jnp.linalg.slogdet(amat)[1]
         else:
             return jnp.eye(amat.shape[1]) * (1.0 / amat)[:, None, :], jnp.sum(jnp.log(jnp.abs(amat)), axis=1)
+    elif amat.ndim == 3:
+        # Batched dense prior, one (k, k) block per pulsar: (npsr, k, k).
+        if amat.shape[-2] != amat.shape[-1]:
+            raise ValueError(
+                "matrix_inv: ndim-3 array must be square on the last two axes, "
+                f"got shape {tuple(amat.shape)}"
+            )
+        return jnp.linalg.inv(amat), jnp.linalg.slogdet(amat)[1]
+    raise ValueError(
+        f"matrix_inv: unsupported ndim {amat.ndim} (shape {tuple(amat.shape)})"
+    )
 matrix_inv.args, matrix_inv.params = ['amat'], []
 
 
