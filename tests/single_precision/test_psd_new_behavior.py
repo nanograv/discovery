@@ -93,13 +93,16 @@ def test_fixed_gamma_brokenpowerlaw_matches_sampled(g):
 # --- 3. clip activation at pathological inputs --------------------------------
 @pytest.mark.parametrize("log10_A,expect_log", [(50.0, -9.0), (-200.0, -18.0)])
 def test_clip_powerlaw(log10_A, expect_log):
-    out = np.asarray(signals.make_powerlaw()(JF, JDF, log10_A, GAMMA))
+    # Clipping is opt-in. Float64 defaults are the unclipped closed form.
+    clipped = signals.make_powerlaw(low_clip=-18.0, high_clip=-9.0)
+    out = np.asarray(clipped(JF, JDF, log10_A, GAMMA))
     assert np.all(np.isfinite(out))
     _close(out, np.full_like(out, 10.0 ** expect_log))
 
 
 def test_clip_freespectrum_ceiling():
-    out = np.asarray(signals.make_freespectrum()(JF, JDF, jnp.full(NRHO, 50.0)))
+    clipped = signals.make_freespectrum(low_clip=-18.0, high_clip=-9.0)
+    out = np.asarray(clipped(JF, JDF, jnp.full(NRHO, 50.0)))
     assert np.all(np.isfinite(out))
     _close(out, np.full_like(out, 10.0 ** -9.0))
 
@@ -108,7 +111,10 @@ def test_clip_brokenpowerlaw_finite_no_overflow():
     # kappa=0.1 -> raw (f/fb)^10 would overflow; logaddexp form must stay finite.
     out = np.asarray(signals.make_brokenpowerlaw()(JF, JDF, LOG10_A, 6.0, -9.0))
     assert np.all(np.isfinite(out))
-    assert out.max() <= 10.0 ** -9.0 + 1e-30
+    clipped = signals.make_brokenpowerlaw(low_clip=-18.0, high_clip=-9.0)
+    capped = np.asarray(clipped(JF, JDF, LOG10_A, 6.0, -9.0))
+    assert np.all(np.isfinite(capped))
+    assert capped.max() <= 10.0 ** -9.0 + 1e-30
 
 
 def test_custom_clip_window_respected():

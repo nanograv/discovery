@@ -55,24 +55,19 @@ def psr():
 
 # --- independent linear-formula oracle PSDs (pre-rewrite bodies) --------------
 # Same signatures as the shipped factories, so the built model has an identical
-# sampled-parameter set. Evaluated linearly in float64 (no overflow at realistic
-# params); this is exactly the body the log-space factory replaced. The oracle
-# applies the *same* clip as the factory (defaults low=-18, high=-9): C1 then
-# isolates the log-space rewrite (does the log-space evaluation reproduce the
-# linear model?) from the deliberate clip feature (covered at the function level
-# in test_psd_characterization / test_psd_new_behavior).
-_LOW, _HIGH = 10.0 ** -18.0, 10.0 ** -9.0
+# sampled-parameter set. Evaluated linearly in float64. Float64 public defaults
+# are unclipped, so the oracle is the closed form with no clip. Opt-in clipping
+# is covered in test_psd_new_behavior.
 
 
 def oracle_powerlaw(f, df, log10_A, gamma):
-    phi = (10.0 ** (2.0 * log10_A) / 12.0 / jnp.pi ** 2
-           * const.fyr ** (gamma - 3.0) * f ** (-gamma) * df)
-    return jnp.clip(phi, _LOW, _HIGH)
+    return (10.0 ** (2.0 * log10_A) / 12.0 / jnp.pi ** 2
+            * const.fyr ** (gamma - 3.0) * f ** (-gamma) * df)
 
 
 def oracle_freespectrum(f, df, log10_rho: typing.Sequence):
     phi = 10.0 ** (2.0 * jnp.asarray(log10_rho))
-    return jnp.repeat(jnp.clip(phi, _LOW, _HIGH), 2)
+    return jnp.repeat(phi, 2)
 
 
 # --- model factories parameterized by the PSD --------------------------------
@@ -116,12 +111,9 @@ PL_ROWS = [
 
 ALT_ROUTES = ("matrix", "mh_patched", "mh_native")
 
-# With the oracle applying the SAME clip as the factory, the log-space rewrite
-# is essentially bit-faithful: Phi agrees to ~1e-14 (a few float64 ULPs from
-# 10**(sum of log10 terms) vs the linear product), and logL is bit-identical at
-# clip-inert params. (Diagnosed during the single-precision work: an earlier
-# ~1e-8 "discrepancy" was NOT reordering -- it was the low_clip=-18 floor raising
-# the steep-RN high-frequency tail, absent from a non-clipping oracle. See C2.)
+# Float64 defaults are unclipped, so the log-space rewrite is compared to the
+# linear closed form. Phi agrees to ~1e-14 (a few float64 ULPs from
+# 10**(sum of log10 terms) vs the linear product).
 # 1e-10 relative on logL~1e5 is ~1e-5 absolute -- orders above the ULP-level
 # reordering, far below any real model shift; tight enough to catch a real bug.
 PARITY_RTOL = 1e-10
@@ -215,8 +207,8 @@ def test_c2_headroom_report(psr, capsys):
         "posterior mass in the",
         "     clip-active region ~4e-6. Clip bites only where Phi>~(30us)^2 -- "
         "RN far above white noise,",
-        "     which the data already excludes. DECISION: keep high_clip=-9 "
-        "(posterior-inert).",
+        "     which the data already excludes. Float64 defaults stay unclipped; "
+        "high_clip=-9 is opt-in.",
         "   * FLOOR (-18): steep-RN high-freq tail underflows below it; floored "
         "bins are ~(1ns)^2,",
         "     shifting logL ~1e-3 but (same argument) posterior-inert. A real "
