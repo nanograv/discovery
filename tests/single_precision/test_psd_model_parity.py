@@ -44,13 +44,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from metamatrix._routes import build_routes      # noqa: E402
 
 
-DATA = Path(__file__).resolve().parents[2] / "data"
-B1855 = DATA / "v1p1_de440_pint_bipm2019-B1855+09.feather"
-
-
 @pytest.fixture(scope="module")
-def psr():
-    return ds.Pulsar.read_feather(B1855)
+def psr(load_pulsar):
+    return load_pulsar("B1855+09")
 
 
 # --- independent linear-formula oracle PSDs (pre-rewrite bodies) --------------

@@ -20,7 +20,6 @@ Tests:
   D3 gradients  -- jax.grad(logL) finite under float32 (sampler safety).
 """
 import contextlib
-from pathlib import Path
 
 import jax
 jax.config.update("jax_enable_x64", True)   # required for the float32 *working* knob
@@ -33,13 +32,10 @@ import discovery as ds
 from discovery import utils
 
 
-DATA = Path(__file__).resolve().parents[2] / "data"
-B1855 = DATA / "v1p1_de440_pint_bipm2019-B1855+09.feather"
-
-
 @pytest.fixture(scope="module")
-def psr():
-    return ds.Pulsar.read_feather(B1855)
+def psr(load_pulsar):
+    # all the TOAs: the float32 error is checked at the scale of a real pulsar
+    return load_pulsar("B1855+09", full=True)
 
 
 @contextlib.contextmanager
