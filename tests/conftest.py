@@ -88,8 +88,8 @@ def _restore_kernel_mode():
     """Snapshot the discovery kernel mode before each test and restore it after.
 
     Tests that switch modes (`ds.config(kernels=...)`) must not leak the last
-    mode into later tests. This autouse net snapshots the module default
-    (currently 'matrix'; metamath is opt-in) and restores it after every test,
+    mode into later tests. This autouse net snapshots the module default and
+    restores it after every test,
     so the suite is mode-independent regardless of any per-test reset
     convention. Import is lazy so tests that never touch discovery pay nothing
     at collection time.
@@ -104,3 +104,14 @@ def _restore_kernel_mode():
         yield
     finally:
         ds.config(kernels=saved)
+
+
+@pytest.fixture(scope="module", autouse=True, params=["metamath", "matrix"])
+def default_kernels(request):
+    """Run every test twice, with each kernel as the default."""
+    import discovery as ds
+
+    saved = ds.config()
+    ds.config(kernels=request.param)
+    yield
+    ds.config(kernels=saved)

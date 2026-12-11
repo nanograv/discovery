@@ -48,6 +48,7 @@ def build_routes(factory, force=("logL", "conditional", "clogL",
     out = {}
 
     # matrix reference
+    ds.config(kernels="matrix")
     out["matrix"] = factory()
     _force(out["matrix"], force)
 

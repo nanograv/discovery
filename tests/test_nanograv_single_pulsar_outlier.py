@@ -640,7 +640,9 @@ def _chrom_outlier_likelihood(psr, Tspan):
 def j0437_chrom(j0437_psr):
     """(psrl, parts, hmc_sites, gibbs_sites) for the callable-F likelihood."""
     psr = j0437_psr
-    psrl = _chrom_outlier_likelihood(psr, 20 * 86400 * 365.25)
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(ds._kernels, "_mode", "matrix")  # the outlier model is matrix-only
+        psrl = _chrom_outlier_likelihood(psr, 20 * 86400 * 365.25)
     parts = _partition_params(psrl)
 
     nd = psr.noisedict

@@ -9,6 +9,7 @@ from . import matrix
 from . import signals
 from . import metamatrix
 from . import metamath
+from . import _kernels
 from . import summary
 from . import utils
 
@@ -97,6 +98,11 @@ class PulsarLikelihood(summary.SummaryMixin):
             y = [0.0]
 
         noise, y = noise[0], y[0]
+
+        if _kernels.get_mode() == "metamath" and type(noise).__module__ == metamath.__name__:
+            raise TypeError(
+                "The legacy likelihood.PulsarLikelihood was given metamath kernels. Use discovery.PulsarLikelihood, "
+                "or call discovery.config(kernels='matrix') before building the signals.")
 
         if any(getattr(gp, 'project', False) for gp in cgps + vgps):
             raise NotImplementedError(

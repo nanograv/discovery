@@ -11,7 +11,7 @@ NCOMP = 14
 
 
 @pytest.fixture(scope="module")
-def os_obj():
+def os_obj(default_kernels):
     psrs = [ds.Pulsar.read_feather(DATA / f"v1p1_de440_pint_bipm2019-{name}.feather") for name in PSRNAMES]
     Tspan = ds.getspan(psrs)
     gbl = ds.GlobalLikelihood([

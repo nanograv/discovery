@@ -11,7 +11,7 @@ import jax.numpy as jnp
 import pytest
 
 import discovery as ds
-from discovery import matrix
+from discovery import _kernels as matrix  # follows the active kernels
 from discovery.signals import (
     make_combined_crn,
     fourierbasis,
@@ -999,7 +999,6 @@ class TestMakegpFourierFixed:
 
     def test_constant_phi_is_1d_novar_for_powerlaw(self, psr):
         """A power-law PSD is diagonal, so the cached prior is a 1D novar."""
-        from discovery import matrix
         gv = makegp_fourier(psr, ds.powerlaw, 20, name='rn')
         gc = makegp_fourier(psr, ds.powerlaw, 20, name='rn',
                             noisedict=_powerlaw_noisedict(gv.Phi.params))
@@ -1071,7 +1070,6 @@ class TestFixedGPLikelihoodEquivalence:
 
     @staticmethod
     def _white(psr, sigma=1e-6):
-        from discovery import matrix
         return matrix.NoiseMatrix1D_novar(jnp.full(len(psr.toas), sigma ** 2))
 
     def test_logL_matches_variable_at_fixed_point(self, psr):

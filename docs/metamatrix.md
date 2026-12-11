@@ -21,29 +21,23 @@ stay live.
 
 You almost never touch the graph layer directly. User-facing factories
 (`makegp_*`, `makenoise_measurement`, recipes, likelihoods) build models the
-same way as before. The graph path (**metamath**) is opt-in; the default
-backend remains the legacy closure path (**matrix**).
+same way as before. The graph path (**metamath**) is the default; the
+legacy closure path (**matrix**) remains available.
 
 ## Defaults and the kernel switch
 
-At import time Discovery selects the legacy closure backend:
+At import time Discovery selects the graph backend:
 
 ```python
 import discovery as ds
-assert ds.config() == "matrix"   # default
+assert ds.config() == "metamath"   # default
 ```
 
-To use the graph path, select it **before** constructing models:
-
-```python
-ds.config(kernels="metamath")
-# build models *after* this call
-```
-
-To force the legacy path explicitly (or roll back after selecting metamath):
+To use the legacy path, select it **before** constructing models:
 
 ```python
 ds.config(kernels="matrix")
+# build models *after* this call
 ```
 
 Notes:
@@ -703,7 +697,7 @@ The step-by-step plan and the conditions for each step are in
 - [Model cookbook](tutorials/cookbook_models) — runnable gallery of every tested model.
 - [API reference](api/index) — `[source]` links to each function/class.
 - `dev_architecture/metamatrix/` — design notes, exit plan, coverage audit.
-| Dual backends | Both `matrix` and `metamath` selectable; default `matrix`. Metamath is opt-in via `ds.config(kernels="metamath")`. |
+| Dual backends | Both `matrix` and `metamath` selectable; default `metamath`. Select the legacy path with `ds.config(kernels="matrix")`. |
 | `cglogL` | On the metamath path `ArrayLikelihood.cglogL` raises `NotImplementedError`. The `matrix` path keeps it; there it is not covered by the parity tests and needs the optional `jaxopt` and `matfree` packages, which are not declared dependencies. |
 | `globalgp` without `commongp` | `ArrayLikelihood` raises `NotImplementedError`. |
 | `reference=`, `clogl_form=`, `transport=` | Arguments of the metamath `ArrayLikelihood` only; `likelihood.py` has none of them. |
@@ -715,9 +709,9 @@ The step-by-step plan and the conditions for each step are in
 ```python
 import discovery as ds
 
-ds.config()                          # 'matrix'
-ds.config(kernels='matrix')          # legacy path (default)
-ds.config(kernels='metamath')        # graph path (opt-in)
+ds.config()                          # 'metamath'
+ds.config(kernels='metamath')        # graph path (default)
+ds.config(kernels='matrix')          # legacy path
 
 al = ds.ArrayLikelihood(
     psls,

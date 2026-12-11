@@ -12,7 +12,8 @@ jax.config.update('jax_enable_x64', True)
 import jax.numpy as jnp
 
 import discovery as ds
-from discovery import matrix
+from discovery import matrix, metamath
+from discovery.likelihood_metamath import ffunc
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
@@ -307,18 +308,21 @@ class TestPulsarLikelihoodWithDelay:
         p0 = ds.sample_uniform(psl_rn.logL.params, priordict=newdict)
         p0['B1855+09_rednoise_log10_A'] = -30.0
 
+        # metamath has one Woodbury class, whose inner kernel is .N
+        mm = ds.config() == "metamath"
+
         # no-rn: psl.N is WoodburyKernel_varN directly
         kernel_no_rn = psl_no_rn.N
-        assert isinstance(kernel_no_rn, matrix.WoodburyKernel_varN)
+        assert isinstance(kernel_no_rn, metamath.WoodburyKernel if mm else matrix.WoodburyKernel_varN)
 
         # with-rn: psl.N is WoodburyKernel_varNP, inner N_var is WoodburyKernel_varN
         kernel_rn = psl_rn.N # .N_var
-        assert isinstance(kernel_rn, matrix.WoodburyKernel_varNP)
+        assert isinstance(kernel_rn, metamath.WoodburyKernel if mm else matrix.WoodburyKernel_varNP)
 
         T = kernel_no_rn.F # doesn't really matter what this is...
 
-        kterms_no_rn = kernel_no_rn.make_kernelterms(psl_no_rn.y, T)
-        kterms_rn = kernel_rn.N_var.make_kernelterms(psl_rn.y, T)
+        kterms_no_rn = ffunc(kernel_no_rn.make_kernelterms(psl_no_rn.y, T))
+        kterms_rn = ffunc((kernel_rn.N if mm else kernel_rn.N_var).make_kernelterms(psl_rn.y, T))
 
         a_no_rn, b_no_rn, c_no_rn = kterms_no_rn(p0)
         a_rn, b_rn, c_rn = kterms_rn(p0)
@@ -356,13 +360,16 @@ class TestPulsarLikelihoodWithDelay:
         p0 = ds.sample_uniform(psl_rn.logL.params, priordict=newdict)
         p0['B1855+09_rednoise_log10_A'] = -30.0
 
+        # metamath has one Woodbury class, whose inner kernel is .N
+        mm = ds.config() == "metamath"
+
         # no-rn: psl.N is WoodburyKernel_varN directly
         kernel_no_rn = psl_no_rn.N
-        assert isinstance(kernel_no_rn, matrix.WoodburyKernel_varN)
+        assert isinstance(kernel_no_rn, metamath.WoodburyKernel if mm else matrix.WoodburyKernel_varN)
 
         # with-rn: psl.N is WoodburyKernel_varNP, inner N_var is WoodburyKernel_varN
-        kernel_rn = psl_rn.N.N_var
-        assert isinstance(kernel_rn, matrix.WoodburyKernel_varN)
+        kernel_rn = psl_rn.N.N if mm else psl_rn.N.N_var
+        assert isinstance(kernel_rn, metamath.WoodburyKernel if mm else matrix.WoodburyKernel_varN)
 
         T = kernel_no_rn.F
 

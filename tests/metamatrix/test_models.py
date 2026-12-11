@@ -12,6 +12,7 @@ from ._comparison import assert_close
 
 @pytest.mark.parametrize("build", [nanograv.makemodel_curn, nanograv.makemodel_hd])
 def test_nanograv(psrs, build):
+    ds.config(kernels="matrix")
     ref = build(psrs)
     np.random.seed(0)
     p0 = ds.sample_uniform(ref.logL.params)
