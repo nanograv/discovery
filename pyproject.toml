@@ -25,7 +25,7 @@ requires-python = ">=3.12"
 # Lower bounds: releases from roughly the last two years (SPEC 0 style).
 # CI tests both these minimums (the "lowest" job) and the latest releases.
 dependencies = [
-    "jax[cpu]>=0.5",
+    "jax[cpu]>=0.12.0",
     "numpy>=2.3",
     "scipy>=1.15",
     "pandas>=2.3",
