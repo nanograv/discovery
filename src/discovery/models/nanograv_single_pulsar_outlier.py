@@ -3,6 +3,9 @@
 
 See `nanograv_single_pulsar_outlier.md` for design notes and the
 statistical model.
+
+Matrix backend only: the Gibbs step reads `psrl.N.N_var` and `psrl.N.F`,
+which metamath does not expose, so this always builds `likelihood.PulsarLikelihood`.
 """
 
 import dataclasses
@@ -18,6 +21,7 @@ import numpyro
 import numpyro.distributions as dist
 import numpyro.infer
 
+from .. import _kernels
 from .. import likelihood
 from .. import prior
 from .. import signals
@@ -59,7 +63,8 @@ def make_outlier_likelihood(psr, *,
             empty — the outlier analysis treats WN as variable.
 
     Returns:
-        A configured `PulsarLikelihood`.
+        A configured matrix `PulsarLikelihood`. The session kernel mode is
+        restored on the way out, including when construction raises.
     """
     if Tspan is None:
         Tspan = signals.getspan(psr)
@@ -68,13 +73,24 @@ def make_outlier_likelihood(psr, *,
     if noisedict is None:
         noisedict = {}
 
-    return likelihood.PulsarLikelihood([
-        psr.residuals,
-        signals.makenoise_measurement(psr, noisedict=noisedict, outliers=True),
-        signals.makegp_timing(psr, svd=True, variable=True),
-        signals.makegp_ecorr(psr, variable=True),
-        signals.makegp_fourier(psr, psd, components, T=Tspan, name=rn_name),
-    ])
+    # Gibbs reads N.N_var and N.F, which only the matrix Woodbury kernel
+    # exposes. signals.* follows the process-global kernel mode, so a
+    # metamath session would hand metamath kernels to this matrix likelihood
+    # and die inside CompoundGP. Build the pieces with matrix kernels, then
+    # put the session mode back. Not ds.PulsarLikelihood: that name is
+    # rebound by ds.config.
+    previous = _kernels.get_mode()
+    _kernels.set_mode("matrix")
+    try:
+        return likelihood.PulsarLikelihood([
+            psr.residuals,
+            signals.makenoise_measurement(psr, noisedict=noisedict, outliers=True),
+            signals.makegp_timing(psr, svd=True, variable=True),
+            signals.makegp_ecorr(psr, variable=True),
+            signals.makegp_fourier(psr, psd, components, T=Tspan, name=rn_name),
+        ])
+    finally:
+        _kernels.set_mode(previous)
 
 
 def _partition_params(psrl):

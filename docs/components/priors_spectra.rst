@@ -57,7 +57,7 @@ Implements:
 
 .. math::
 
-   S(f) = \\frac{10^{2 \log_{10}(A)}}{12\pi^2} f^{-\gamma} T_{\mathrm{yr}}^{\gamma-3} \, \Delta f
+   S(f) = \frac{10^{2 \log_{10}(A)}}{12\pi^2} f^{-\gamma} T_{\mathrm{yr}}^{\gamma-3} \, \Delta f
 
 where :math:`\log_{10}(A)` = ``log10_A`` is the log-amplitude, :math:`\gamma` = ``gamma`` is the
 spectral index, and :math:`T_{\mathrm{yr}} = 365.25 \times 86400` s converts to per-year normalization.

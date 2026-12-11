@@ -1,49 +1,33 @@
-# Discovery Documentation
+# Build the Documentation
 
-This directory contains the Sphinx documentation for the Discovery project.
-
-## Building the Documentation
-
-### Prerequisites
-
-Install the documentation dependencies:
+With an active Python environment (see [Installation](installation.rst)), run
+these commands from the repository root:
 
 ```bash
-pip install -e ".[docs]"
+python -m pip install -e ".[docs]"
+make -C docs html
 ```
 
-### Build HTML Documentation
-
-```bash
-cd docs
-make html
-```
-
-The built documentation will be in `_build/html/`. Open `_build/html/index.html` in your browser to view it.
-
-### Clean Build Artifacts
-
-```bash
-cd docs
-make clean
-```
+Open `docs/_build/html/index.html` in your browser. If `make` is unavailable,
+run `python -m sphinx -b html docs docs/_build/html` from the repository root.
+To remove build artifacts, run `make -C docs clean`.
 
 ## Documentation Structure
 
 - `conf.py` - Sphinx configuration file
 - `index.rst` - Main documentation index
-- `api/` - Auto-generated API reference documentation
-- `_static/` - Static files (images, CSS, etc.)
-- `_build/` - Build output (not tracked in git)
+- `guide/` and `tutorials/` - User guides and worked examples
+- `api/` - API reference pages that pull in Python docstrings
+- `_build/` - Build output (not tracked in Git)
 
 ## Adding Documentation
 
-The API documentation is automatically generated from docstrings in the source code. To add or update documentation:
+Write guides in reStructuredText or Markdown, and use NumPy-style docstrings
+for API documentation. Add new pages to the appropriate `toctree` in
+`index.rst` or a section index so they appear in the site navigation. Rebuild
+and preview the HTML after making changes.
 
-1. Update docstrings in the Python source files using numpy docstring format
-2. Rebuild the documentation with `make html`
-
-### Numpy Docstring Format
+### NumPy Docstring Format
 
 Use numpy-style docstrings with sections like:
 
@@ -84,10 +68,11 @@ def example_function(param1, param2):
 
 The documentation is configured in `conf.py` with:
 
-- **Theme**: Read the Docs theme (`sphinx_rtd_theme`)
+- **Theme**: PyData Sphinx Theme (`pydata_sphinx_theme`)
 - **Extensions**:
+  - `myst_nb` - Renders Markdown and notebooks (notebooks are not executed during the build)
   - `sphinx.ext.autodoc` - Auto-generate documentation from docstrings
   - `sphinx.ext.napoleon` - Support for numpy-style docstrings
-  - `numpydoc` - Enhanced numpy docstring support
+  - `numpydoc` - Enhanced support for NumPy-style docstrings
   - `sphinx.ext.mathjax` - Math equation rendering
   - `sphinx.ext.intersphinx` - Links to other documentation

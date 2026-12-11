@@ -20,7 +20,7 @@ Key Features
    - Just-in-time (JIT) compilation for optimized execution
    - Automatic differentiation for gradient-based inference
    - Seamless GPU acceleration with CUDA
-   - Efficient vectorization with vmap
+   - Efficient vectorization with ``vmap``
 
 **High Performance**
    - Optimized for modern hardware (GPUs, TPUs)
@@ -36,14 +36,8 @@ Key Features
 Requirements
 ------------
 
-Discovery needs a modern Python environment with:
-
-- ``numpy`` - Numerical computing
-- ``scipy`` - Scientific computing
-- ``jax`` - Autodiff and GPU support
-- ``pyarrow`` - Efficient data storage
-
-Discovery will be happier running on an Nvidia GPU with CUDA-enabled JAX.
+Discovery needs Python 3.12 or newer with numpy, scipy, jax, pyarrow.
+It will be happier running on an Nvidia GPU with CUDA-enabled JAX.
 
 Optional Dependencies
 ~~~~~~~~~~~~~~~~~~~~~
@@ -51,7 +45,7 @@ Optional Dependencies
 Discovery's subpackages require additional dependencies:
 
 - ``discovery.flow`` - Normalizing flow samplers
-- ``discovery.samplers`` - Various sampling backends (numpyro, etc.)
+- ``discovery.samplers`` - Various sampling backends (NumPyro, etc.)
 
 See :doc:`/installation` for installation instructions.
 

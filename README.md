@@ -29,12 +29,21 @@ cd discovery
 pip install -e .
 ```
 
-To install the documentation build dependencies, use `pip install -e ".[docs]"`.
+_Discovery_ needs a modern Python with `numpy`, `scipy`, `jax`, and `pyarrow`. It
+runs on CPU and is happiest on an Nvidia GPU with CUDA-enabled JAX. Some
+subpackages (e.g. `discovery.samplers`, `discovery.flow`) and the docs build need
+extra dependencies — install those with extras, e.g. `pip install -e ".[docs]"`.
 
 ## Documentation
 
-See the [Discovery documentation](https://nanograv.github.io/discovery/) for
-guides, tutorials, and the API reference.
+Full documentation — guide, tutorials, the model cookbook, and the API
+reference — is at **https://nanograv.github.io/discovery/**.
+
+Graph-backend (metamatrix) notes for users and developers live in the Sphinx
+docs under *Development* (`docs/metamatrix.md`, `docs/metamatrix_dev.md`).
+Durable design notes (ADRs, research math, deletion checklist) are under
+`docs/design/`.
+
 
 ## Citing _Discovery_
 
@@ -58,4 +67,3 @@ If you use _Discovery_ in your research, please cite it. This entry uses the Zen
 
 Each release also has its own DOI. To cite the exact version you used, find it on the [Zenodo page](https://doi.org/10.5281/zenodo.17711453). 
 If your bibliography style does not recognize `@software`, change it to `@misc`.
-

@@ -6,6 +6,8 @@ from scipy import interpolate
 
 from . import const
 from . import matrix
+from . import utils
+from . import _kernels as kernels
 
 AU_light_sec = const.AU / const.c  # 1 AU in light seconds
 AU_pc = const.AU / const.pc        # 1 AU in parsecs (for DM normalization)
@@ -78,13 +80,13 @@ def dm_solar(n_earth, theta, r_earth):
     -----
     For small elongation angles (pi - theta < 1e-5), the function uses a
     close approach approximation to avoid numerical instabilities. Otherwise,
-    it uses the full integral formula from the 1/r^2 density model.
+    it uses the full integral formula from the 1/r^2 density model [1]_.
 
     References
     ----------
     .. [1] You, X. P., Hobbs, G., Coles, W. A., et al. 2007, MNRAS, 378, 493
            "Dispersion measure variations and their effect on precision pulsar timing"
-           https://doi.org/10.1111/j.1365-2966.2007.11617.x
+           https://arxiv.org/abs/astro-ph/0702366
     """
     return matrix.jnp.where(np.pi - theta >= 1e-5,
                     _dm_solar(n_earth, theta, r_earth),
@@ -239,8 +241,8 @@ def makegp_timedomain_solar_dm(psr, covariance, dt=1.0, Umat=None, nodes=None, c
     # fixed noise parameter analysis: if all hyperparameters are supplied in noisedict,
     # evaluate the covariance once and return a cached ConstantGP.
     if noisedict and all(par in noisedict for par in argmap):
-        gp = matrix.ConstantGP(matrix.NoiseMatrix2D_novar(getphi(noisedict)), Umat)
+        gp = utils.ConstantGP(kernels.NoiseMatrix2D_novar(getphi(noisedict)), Umat)
     else:
-        gp = matrix.VariableGP(matrix.NoiseMatrix2D_var(getphi), Umat)
+        gp = utils.VariableGP(kernels.NoiseMatrix2D_var(getphi), Umat)
     gp.index = {f'{psr.name}_{name}_coefficients({Umat.shape[1]})': slice(0, Umat.shape[1])}
     return gp
