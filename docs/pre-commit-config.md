@@ -1,6 +1,10 @@
-# pre-commit-config.yaml
+---
+orphan: true
+---
 
-Pre-commit is a Python package which can be used to create 'git' hooks which scan can prior to checkins.
-The included configuration focuses on python actions which will help to prevent users from commiting code which will fail during builds.
-In general, only formatting actions are automatiicaly performed. These include auto-formatting with 'black', or sorting dependacies with 'isort'. 
-Linting actions are left to the discretion of the user.
+# Pre-commit configuration
+
+The `pre-commit` Python package runs Git hooks that check changes before you commit them.
+The configuration in `.pre-commit-config.yaml` focuses on Python checks that help prevent build failures.
+In general, only formatting runs automatically. Examples include formatting code with Black and sorting imports with isort.
+Linting is left to the user's discretion.

@@ -1,7 +1,14 @@
+---
+orphan: true
+---
+
+# Pylint Configuration
+
+```ini
 [MASTER]
 
-# A comma-separated list of package or module names from where C extensions may
-# be loaded. Extensions are loading into the active Python interpreter and may
+# A comma-separated list of packages or modules that may supply C extensions.
+# Extensions are loaded into the active Python interpreter and may
 # run arbitrary code.
 extension-pkg-whitelist=numpy,torch,cv2,pyodbc,pydantic,ciso8601,netcdf4,scipy
 
@@ -26,7 +33,7 @@ jobs=0
 # complex, nested conditions.
 limit-inference-results=100
 
-# List of plugins (as comma separated values of python module names) to load,
+# List of plugins (comma-separated Python module names) to load,
 # usually to register additional checkers.
 
 # Pickle collected data for later comparisons.
@@ -35,7 +42,7 @@ persistent=yes
 # Specify a configuration file.
 #rcfile=
 
-# When enabled, pylint would attempt to guess common misconfiguration and emit
+# When enabled, Pylint attempts to guess common misconfiguration and emit
 # user-friendly hints instead of false-positive error messages.
 suggestion-mode=yes
 
@@ -54,7 +61,7 @@ confidence=
 # can either give multiple identifiers separated by comma (,) or put this
 # option multiple times (only on the command line, not in the configuration
 # file where it should appear only once). You can also use "--disable=all" to
-# disable everything first and then reenable specific checks. For example, if
+# disable everything first and then re-enable specific checks. For example, if
 # you want to run only the similarities checker, you can use "--disable=all
 # --enable=similarities". If you want to run only the classes checker, but have
 # no Warning level messages displayed, use "--disable=all --enable=classes
@@ -76,7 +83,7 @@ enable=c-extension-no-member
 # global evaluation report (RP0004).
 evaluation=10.0 - ((float(5 * error + warning + refactor + convention) / statement) * 10)
 
-# Template used to display messages. This is a python new-style format string
+# Template used to display messages. This is a Python new-style format string
 # used to format the message information. See doc for all details.
 #msg-template=
 
@@ -97,7 +104,7 @@ score=yes
 # Maximum number of nested blocks for function / method body
 max-nested-blocks=5
 
-# Complete name of functions that never returns. When checking for
+# Fully qualified names of functions that never return. When checking for
 # inconsistent-return-statements if a never returning function is called then
 # it will be considered as an explicit return statement and no message will be
 # printed.
@@ -505,3 +512,4 @@ preferred-modules=
 # "BaseException, Exception".
 overgeneral-exceptions=BaseException,
                        Exception
+```

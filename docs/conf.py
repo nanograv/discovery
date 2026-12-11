@@ -3,9 +3,12 @@
 # For the full list of built-in configuration values, see the documentation:
 # https://www.sphinx-doc.org/en/master/usage/configuration.html
 
-import os
 import sys
-sys.path.insert(0, os.path.abspath('../src'))
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
+
+from discovery import __version__ as discovery_version
 
 # -- Project information -----------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#project-information
@@ -13,7 +16,7 @@ sys.path.insert(0, os.path.abspath('../src'))
 project = 'Discovery'
 copyright = '2026, Michele Vallisneri'
 author = 'Michele Vallisneri'
-release = '0.5'
+release = discovery_version
 
 # -- General configuration ---------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#general-configuration
@@ -73,6 +76,7 @@ autosummary_generate = True
 intersphinx_mapping = {
     'python': ('https://docs.python.org/3', None),
     'numpy': ('https://numpy.org/doc/stable/', None),
+    'pandas': ('https://pandas.pydata.org/pandas-docs/stable/', None),
     'scipy': ('https://docs.scipy.org/doc/scipy/', None),
     'jax': ('https://jax.readthedocs.io/en/latest/', None),
 }
@@ -84,7 +88,6 @@ exclude_patterns = ['_build', 'Thumbs.db', '.DS_Store', 'design/old_readme']
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#options-for-html-output
 
 html_theme = 'pydata_sphinx_theme'
-html_static_path = ['_static']
 
 # Theme options
 html_theme_options = {

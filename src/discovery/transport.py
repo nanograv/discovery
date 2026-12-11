@@ -914,7 +914,7 @@ def decenter(psls, commongp, globalgp=None, extsignals=None):
     apply time, so the mean follows those parameters.
 
     A per-pulsar kernel with free parameters cannot be frozen and raises;
-    build the `Transport`s by hand with a pinned reference noise instead.
+    build the ``Transport`` objects by hand with a pinned reference noise instead.
     """
     cgps = commongp if isinstance(commongp, list) else [commongp]
     npsr = len(psls)

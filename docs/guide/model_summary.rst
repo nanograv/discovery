@@ -1,15 +1,11 @@
 Inspecting a model
 ==================
 
-Once you have assembled a likelihood it is easy to lose track of exactly what
-went into it: which signals are present, how many basis functions each one
-contributes. Given the way objects are built in discovery, it can also be
-difficult to figure out what parts of a ``Likelihood`` object correspond to
-which mathematical terms.
+Once you have assembled a likelihood, it is easy to lose track of which
+signals are present, how many basis functions each signal contributes, and
+where each mathematical term appears in the likelihood object.
 
-For this reason, discovery offers a few ways to visualize the model, and
-also offers some directions to the user on where to find pieces of the model
-they may want to use.
+Discovery offers several ways to visualize the model and locate its components.
 
 A first look
 ------------
@@ -58,8 +54,8 @@ marker (see *Toggles* below to change this).
 Multiple pulsars
 ----------------
 
-For a :class:`~discovery.GlobalLikelihood` or
-:class:`~discovery.ArrayLikelihood` the summary prints one block per pulsar,
+For a :class:`~discovery.likelihood.GlobalLikelihood` or
+:class:`~discovery.likelihood.ArrayLikelihood`, the summary prints one block per pulsar,
 followed by a **common / correlated signals** section for shared red noise,
 correlated (e.g. Hellings–Downs) processes, and external deterministic
 signals. Correlated signals report their overlap-reduction function and the
@@ -89,7 +85,7 @@ covariance — with each signal's *live handle* alongside it::
 
 Those handles are real: ``model.signals[4]`` *is* the red-noise component, and
 ``.F`` (its basis) / ``.Phi`` (its prior) / ``.index`` (its coefficient slice)
-are returned by reference — no copies. For a multi-pulsar model the per-pulsar
+are returned by reference — no copies. For a multi-pulsar model, the per-pulsar
 handles are ``psls[k].signals[i]``, and shared signals carry ``commongp`` /
 ``globalgp`` with each pulsar's slice into the stacked basis.
 
@@ -97,7 +93,7 @@ If you've ever wondered what all of the ``.N.N.N`` structure
 corresponds to — ``model.tree(literal=True)`` mirrors
 the *actual nested kernel* that the likelihood computes with
 (``model.N``, ``model.N.N``, …). With the default
-``concat=True`` the constant GPs are fused into a single Woodbury layer, shown
+``concat=True``, the constant GPs are fused into a single Woodbury layer, shown
 with their column slices::
 
     ├─ + rednoise       GP, variable prior     7758×60     →  N
@@ -129,6 +125,4 @@ behaves identically under either kernel backend
 API
 ---
 
-.. automodule:: discovery.summary
-   :members: summary, summary_frame, summary_html, tree, SignalInfo
-   :undoc-members:
+See :doc:`/api/summary` for function signatures and the ``SignalInfo`` reference.

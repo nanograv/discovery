@@ -1,19 +1,14 @@
 Pulsar Data
 ===========
 
-Discovery uses lightweight ``Pulsar`` objects saved as Arrow Feather files for efficient data storage and loading.
-
-Data Format
------------
-
-Pulsar data is stored in the `Apache Arrow Feather format <https://arrow.apache.org/docs/python/feather.html>`_, which provides:
-
+Discovery uses lightweight ``Pulsar`` objects stored in the
+`Apache Arrow Feather format <https://arrow.apache.org/docs/python/feather.html>`_.
 
 Converting from Enterprise
 --------------------------
 
 If you have existing `Enterprise <https://github.com/nanograv/enterprise>`_ ``Pulsar`` objects,
-you can convert them to Discovery format:
+you can convert them to Discovery's format:
 
 .. code-block:: python
 
@@ -27,7 +22,7 @@ you can convert them to Discovery format:
    ds.Pulsar.save_feather(ent_psr, 'B1855+09.feather', noisedict)
 
 The ``noisedict`` parameter is optional and allows you to include default noise parameter
-values (e.g., EFAC, EQUAD values) in the Feather file.
+values (e.g., EFAC and EQUAD) in the Feather file.
 
 Loading Pulsar Data
 -------------------
@@ -58,11 +53,11 @@ A Discovery ``Pulsar`` object contains:
 
 **Observing Information**
    - ``psr.freqs`` - Observing frequencies (MHz)
-   - ``psr.backends`` - Backend/receiver identifiers
+   - ``psr.backend_flags`` - Backend/receiver identifiers
    - ``psr.flags`` - Additional observational flags
 
 **Timing Model**
-   - ``psr.Mmat`` - Design matrix for timing model
+   - ``psr.Mmat`` - Design matrix for the timing model
    - ``psr.pos`` - Pulsar sky position (unit vector)
 
 **Solar System**
@@ -104,10 +99,10 @@ Accessing residuals:
 
 .. code-block:: python
 
-   # Residuals as numpy array
+   # Residuals as a NumPy array
    res = psr.residuals
 
-   # Can be used directly in likelihood
+   # Use the residuals directly in the likelihood
    signals = [res, ...]
 
 See Also

@@ -34,6 +34,11 @@ are not session handoffs or lab harnesses.
 
 ## What does *not* live here
 
+The design pages summarize findings that inform current decisions, such as
+how to validate float32 posterior agreement. Raw experiment tables, process
+notes, session handoffs, branch-diff snapshots, and offline harness scripts
+stay in `dev_architecture/` at the repository root. Official regression
+
 Process notes, session handoffs, experiment “finding” tables, branch-diff
 snapshots, and offline harness scripts are not part of the documentation and
 are not kept in the repository; the former top-level `dev_architecture/`

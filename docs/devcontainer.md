@@ -1,7 +1,12 @@
-# GitHub Codespace
+---
+orphan: true
+---
 
-The project's Codespace configuration is located in ".devcontainer". It includes the "Dockerfile" for the development container.
-The project can be opened directly in a Codespace. 
+# GitHub Codespaces
+
+The `.devcontainer` directory contains the configuration for GitHub Codespaces,
+including the development container's `Dockerfile`. You can open the project
+in a codespace.
 
 ## Running Unit Tests
 
@@ -11,6 +16,6 @@ The project can be opened directly in a Codespace.
 ### Python
 ### Pylance
 
-## Installing pre-released Extensions
+## Installing Pre-release Extensions
 ### Pylint
 ### Black
