@@ -2150,6 +2150,9 @@ def make_freespectrum(*, scale=1.0, low_clip=-_math.inf, high_clip=_math.inf):
 
 freespectrum = make_freespectrum()
 
+def flat_tail_powerlaw(f, df, log10_A, gamma, log10k):
+    k2 = 10.0**(2.0 * log10k) 
+    return jnp.maximum(powerlaw(f, df, log10_A, gamma), k2)
 
 def make_combined_crn(components, irn_psd, crn_psd, crn_prefix: typing.Optional[str] = 'crn_'):
     """
