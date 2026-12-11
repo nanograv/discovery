@@ -640,8 +640,8 @@ path. For day-to-day model building see the <a class="reference internal" href="
 transition, not a second product line.</p>
 <p><strong>Current state.</strong></p>
 <ul class="simple">
-<li><p>Default: <code class="docutils literal notranslate"><span class="pre">discovery.config()</span></code> → <code class="docutils literal notranslate"><span class="pre">&quot;matrix&quot;</span></code>. Metamath is opt-in
-(<code class="docutils literal notranslate"><span class="pre">ds.config(kernels=&quot;metamath&quot;)</span></code> before constructing models).</p></li>
+<li><p>Default: <code class="docutils literal notranslate"><span class="pre">discovery.config()</span></code> → <code class="docutils literal notranslate"><span class="pre">&quot;metamath&quot;</span></code>. The legacy path is selected with
+<code class="docutils literal notranslate"><span class="pre">ds.config(kernels=&quot;matrix&quot;)</span></code> before constructing models.</p></li>
 <li><p>Production code builds kernels through the <code class="docutils literal notranslate"><span class="pre">_kernels</span></code> factory;
 <code class="docutils literal notranslate"><span class="pre">signals.py</span></code>, <code class="docutils literal notranslate"><span class="pre">measurement_noise.py</span></code> and <code class="docutils literal notranslate"><span class="pre">deterministic.py</span></code> do not hard-code
 matrix classes.</p></li>
@@ -1110,10 +1110,8 @@ set_mode("matrix")    → fall through to matrix.* (monkeypatch still flows)
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">build_routes(factory)</span></code> builds the model once per route and touches the cached
 frontends inside each route, because they resolve kernel names lazily. The
-matrix route is built without setting the mode: it relies on the default being
-<code class="docutils literal notranslate"><span class="pre">&quot;matrix&quot;</span></code>, and the native route restores <code class="docutils literal notranslate"><span class="pre">&quot;matrix&quot;</span></code> when it is done. A future
-default flip must make the matrix route set its mode explicitly, or every
-comparison becomes a self-comparison under metamath.</p>
+matrix route sets its mode explicitly, because the default is <code class="docutils literal notranslate"><span class="pre">&quot;metamath&quot;</span></code> and
+otherwise every comparison would become a self-comparison under metamath.</p>
 </section>
 <section id="coverage">
 <h3>9.3 Coverage<a class="headerlink" href="#coverage" title="Link to this heading">#</a></h3>

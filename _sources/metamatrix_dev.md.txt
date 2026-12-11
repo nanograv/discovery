@@ -14,8 +14,8 @@ transition, not a second product line.
 
 **Current state.**
 
-- Default: `discovery.config()` → `"matrix"`. Metamath is opt-in
-  (`ds.config(kernels="metamath")` before constructing models).
+- Default: `discovery.config()` → `"metamath"`. The legacy path is selected with
+  `ds.config(kernels="matrix")` before constructing models.
 - Production code builds kernels through the `_kernels` factory;
   `signals.py`, `measurement_noise.py` and `deterministic.py` do not hard-code
   matrix classes.
@@ -363,10 +363,8 @@ set_mode("matrix")    → fall through to matrix.* (monkeypatch still flows)
 
 `build_routes(factory)` builds the model once per route and touches the cached
 frontends inside each route, because they resolve kernel names lazily. The
-matrix route is built without setting the mode: it relies on the default being
-`"matrix"`, and the native route restores `"matrix"` when it is done. A future
-default flip must make the matrix route set its mode explicitly, or every
-comparison becomes a self-comparison under metamath.
+matrix route sets its mode explicitly, because the default is `"metamath"` and
+otherwise every comparison would become a self-comparison under metamath.
 
 ### 9.3 Coverage
 

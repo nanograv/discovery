@@ -645,23 +645,19 @@ constant pieces fold away at construction time and parameter-dependent pieces
 stay live.</p>
 <p>You almost never touch the graph layer directly. User-facing factories
 (<code class="docutils literal notranslate"><span class="pre">makegp_*</span></code>, <code class="docutils literal notranslate"><span class="pre">makenoise_measurement</span></code>, recipes, likelihoods) build models the
-same way as before. The graph path (<strong>metamath</strong>) is opt-in; the default
-backend remains the legacy closure path (<strong>matrix</strong>).</p>
+same way as before. The graph path (<strong>metamath</strong>) is the default; the
+legacy closure path (<strong>matrix</strong>) remains available.</p>
 </section>
 <section id="defaults-and-the-kernel-switch">
 <h2>Defaults and the kernel switch<a class="headerlink" href="#defaults-and-the-kernel-switch" title="Link to this heading">#</a></h2>
-<p>At import time Discovery selects the legacy closure backend:</p>
+<p>At import time Discovery selects the graph backend:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">discovery</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ds</span>
-<span class="k">assert</span> <span class="n">ds</span><span class="o">.</span><span class="n">config</span><span class="p">()</span> <span class="o">==</span> <span class="s2">"matrix"</span>   <span class="c1"># default</span>
+<span class="k">assert</span> <span class="n">ds</span><span class="o">.</span><span class="n">config</span><span class="p">()</span> <span class="o">==</span> <span class="s2">"metamath"</span>   <span class="c1"># default</span>
 </pre></div>
 </div>
-<p>To use the graph path, select it <strong>before</strong> constructing models:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">ds</span><span class="o">.</span><span class="n">config</span><span class="p">(</span><span class="n">kernels</span><span class="o">=</span><span class="s2">"metamath"</span><span class="p">)</span>
-<span class="c1"># build models *after* this call</span>
-</pre></div>
-</div>
-<p>To force the legacy path explicitly (or roll back after selecting metamath):</p>
+<p>To use the legacy path, select it <strong>before</strong> constructing models:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">ds</span><span class="o">.</span><span class="n">config</span><span class="p">(</span><span class="n">kernels</span><span class="o">=</span><span class="s2">"matrix"</span><span class="p">)</span>
+<span class="c1"># build models *after* this call</span>
 </pre></div>
 </div>
 <p>Notes:</p>
@@ -1402,7 +1398,7 @@ exercised on real analyses (this review is part of that).</p></li>
 <li><p><a class="reference internal" href="tutorials/cookbook_models.html"><span class="doc std std-doc">Model cookbook</span></a> — runnable gallery of every tested model.</p></li>
 <li><p><a class="reference internal" href="api/index.html"><span class="doc std std-doc">API reference</span></a> — <code class="docutils literal notranslate"><span class="pre">[source]</span></code> links to each function/class.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">dev_architecture/metamatrix/</span></code> — design notes, exit plan, coverage audit.
-| Dual backends | Both <code class="docutils literal notranslate"><span class="pre">matrix</span></code> and <code class="docutils literal notranslate"><span class="pre">metamath</span></code> selectable; default <code class="docutils literal notranslate"><span class="pre">matrix</span></code>. Metamath is opt-in via <code class="docutils literal notranslate"><span class="pre">ds.config(kernels=&quot;metamath&quot;)</span></code>. |
+| Dual backends | Both <code class="docutils literal notranslate"><span class="pre">matrix</span></code> and <code class="docutils literal notranslate"><span class="pre">metamath</span></code> selectable; default <code class="docutils literal notranslate"><span class="pre">metamath</span></code>. Select the legacy path with <code class="docutils literal notranslate"><span class="pre">ds.config(kernels=&quot;matrix&quot;)</span></code>. |
 | <code class="docutils literal notranslate"><span class="pre">cglogL</span></code> | On the metamath path <code class="docutils literal notranslate"><span class="pre">ArrayLikelihood.cglogL</span></code> raises <code class="docutils literal notranslate"><span class="pre">NotImplementedError</span></code>. The <code class="docutils literal notranslate"><span class="pre">matrix</span></code> path keeps it; there it is not covered by the parity tests and needs the optional <code class="docutils literal notranslate"><span class="pre">jaxopt</span></code> and <code class="docutils literal notranslate"><span class="pre">matfree</span></code> packages, which are not declared dependencies. |
 | <code class="docutils literal notranslate"><span class="pre">globalgp</span></code> without <code class="docutils literal notranslate"><span class="pre">commongp</span></code> | <code class="docutils literal notranslate"><span class="pre">ArrayLikelihood</span></code> raises <code class="docutils literal notranslate"><span class="pre">NotImplementedError</span></code>. |
 | <code class="docutils literal notranslate"><span class="pre">reference=</span></code>, <code class="docutils literal notranslate"><span class="pre">clogl_form=</span></code>, <code class="docutils literal notranslate"><span class="pre">transport=</span></code> | Arguments of the metamath <code class="docutils literal notranslate"><span class="pre">ArrayLikelihood</span></code> only; <code class="docutils literal notranslate"><span class="pre">likelihood.py</span></code> has none of them. |
@@ -1414,9 +1410,9 @@ exercised on real analyses (this review is part of that).</p></li>
 <h2>Quick reference<a class="headerlink" href="#quick-reference" title="Link to this heading">#</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">discovery</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ds</span>
 
-<span class="n">ds</span><span class="o">.</span><span class="n">config</span><span class="p">()</span>                          <span class="c1"># 'matrix'</span>
-<span class="n">ds</span><span class="o">.</span><span class="n">config</span><span class="p">(</span><span class="n">kernels</span><span class="o">=</span><span class="s1">'matrix'</span><span class="p">)</span>          <span class="c1"># legacy path (default)</span>
-<span class="n">ds</span><span class="o">.</span><span class="n">config</span><span class="p">(</span><span class="n">kernels</span><span class="o">=</span><span class="s1">'metamath'</span><span class="p">)</span>        <span class="c1"># graph path (opt-in)</span>
+<span class="n">ds</span><span class="o">.</span><span class="n">config</span><span class="p">()</span>                          <span class="c1"># 'metamath'</span>
+<span class="n">ds</span><span class="o">.</span><span class="n">config</span><span class="p">(</span><span class="n">kernels</span><span class="o">=</span><span class="s1">'metamath'</span><span class="p">)</span>        <span class="c1"># graph path (default)</span>
+<span class="n">ds</span><span class="o">.</span><span class="n">config</span><span class="p">(</span><span class="n">kernels</span><span class="o">=</span><span class="s1">'matrix'</span><span class="p">)</span>          <span class="c1"># legacy path</span>
 
 <span class="n">al</span> <span class="o">=</span> <span class="n">ds</span><span class="o">.</span><span class="n">ArrayLikelihood</span><span class="p">(</span>
     <span class="n">psls</span><span class="p">,</span>
