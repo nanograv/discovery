@@ -1,7 +1,7 @@
 Installation
 ============
 
-Discovery requires Python 3.10 or later. The default installation runs on CPU;
+Discovery requires Python 3.12 or newer. The default installation runs on CPU;
 no GPU is needed for the tutorials.
 
 Install with pip
