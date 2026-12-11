@@ -1,7 +1,9 @@
 Basic Likelihood
 ================
 
-This tutorial demonstrates how to build likelihoods in Discovery, from single pulsars to pulsar timing arrays.
+This tutorial develops the model from :doc:`/quickstart` and extends it to
+multiple pulsars. Run the code from the repository root so the example
+``data/`` paths resolve.
 
 Single Pulsar Likelihood
 -------------------------
@@ -25,12 +27,11 @@ A basic likelihood combines residuals, noise, and signal components:
 .. code-block:: python
 
    signals = [
-       psr.residuals,                                  # Data vector
-       ds.makenoise_measurement(psr, psr.noisedict),  # White noise (EFAC/EQUAD)
-       ds.makegp_ecorr(psr, psr.noisedict),           # ECORR noise
-       ds.makegp_timing(psr, svd=True),               # Timing model
-       ds.makegp_fourier(psr, ds.powerlaw, 30,        # Red noise
-                        name='rednoise')
+       psr.residuals,
+       ds.makenoise_measurement(psr, psr.noisedict),
+       ds.makegp_ecorr(psr, psr.noisedict),
+       ds.makegp_timing(psr, svd=True),
+       ds.makegp_fourier(psr, ds.powerlaw, components=30, name='rednoise'),
    ]
 
    psl = ds.PulsarLikelihood(signals)
@@ -46,18 +47,12 @@ The likelihood automatically names parameters based on pulsar name and component
 .. code-block:: python
 
    print(psl.logL.params)
-   # ['B1855+09_rednoise_log10_A', 'B1855+09_rednoise_gamma']
+   # ['B1855+09_rednoise_gamma', 'B1855+09_rednoise_log10_A']
 
-Parameters in ``noisedict`` are **fixed** and excluded from the parameter list:
-
-.. code-block:: python
-
-   # These are fixed (in psr.noisedict):
-   # - B1855+09_430_ASP_efac, B1855+09_430_ASP_equad, etc.
-
-   # These are free (not in noisedict):
-   # - B1855+09_rednoise_log10_A
-   # - B1855+09_rednoise_gamma
+We pass ``psr.noisedict`` to the measurement-noise and ECORR constructors,
+so they use the stored values and do not add free parameters for this pulsar.
+We do not pass it to the Fourier GP constructor, so the red-noise amplitude
+and spectral index remain free.
 
 Evaluating the Likelihood
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -91,199 +86,130 @@ JAX provides automatic differentiation:
    grads = grad_logl(params)
    # {'B1855+09_rednoise_log10_A': ..., 'B1855+09_rednoise_gamma': ...}
 
-Multi-Pulsar Analysis: GlobalLikelihood
-----------------------------------------
+Multi-Pulsar Analysis
+---------------------
 
-For analyzing multiple pulsars with a correlated process (e.g., gravitational wave background),
-use ``GlobalLikelihood``:
+Both ``ArrayLikelihood`` and ``GlobalLikelihood`` can model a spatially
+correlated gravitational-wave (GW) background. Choose based on how you want
+to build the pulsar models:
+
+- Use ``ArrayLikelihood`` to batch a GP across pulsars that use the same
+  basis size and prior form for that component. The GP parameters can still
+  differ by pulsar.
+- Use ``GlobalLikelihood`` to assemble individually specified
+  ``PulsarLikelihood`` models, for example when only one pulsar needs an
+  extra noise component. The models can be combined with or without a
+  correlated process.
 
 Loading Multiple Pulsars
-~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+Load five pulsars and define the measurement-noise, ECORR, and timing-model
+components used by both examples. ``Tspan`` sets the common Fourier frequency
+spacing.
 
 .. code-block:: python
 
    import glob
 
-   psrs = [ds.Pulsar.read_feather(f)
-           for f in glob.glob('data/v1p1_de440_pint_bipm2019-*.feather')]
-
+   paths = sorted(glob.glob('data/v1p1_de440_pint_bipm2019-*.feather'))
+   psrs = [ds.Pulsar.read_feather(path) for path in paths[:5]]
    Tspan = ds.getspan(psrs)
 
-Building Individual Likelihoods
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-Create a ``PulsarLikelihood`` for each pulsar:
-
-.. code-block:: python
-
-   pulsarlikelihoods = []
-   for psr in psrs:
-       psl = ds.PulsarLikelihood([
+   def base_signals(psr):
+       return [
            psr.residuals,
            ds.makenoise_measurement(psr, psr.noisedict),
            ds.makegp_ecorr(psr, psr.noisedict),
            ds.makegp_timing(psr, svd=True),
-           ds.makegp_fourier(psr, ds.powerlaw, 30, T=Tspan,
-                            name='rednoise')
-       ])
-       pulsarlikelihoods.append(psl)
+       ]
 
-Adding a Correlated Process
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ArrayLikelihood: Vectorized Red Noise
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Create a global likelihood with Hellings-Downs correlated GW background:
-
-.. code-block:: python
-
-   gbl = ds.GlobalLikelihood(
-       pulsarlikelihoods,
-       globalgp=ds.makegp_fourier_global(
-           psrs, ds.powerlaw, ds.hd_orf, 14, T=Tspan,
-           name='gw'
-       )
-   )
-
-   logl = gbl.logL
-
-Parameters now include both pulsar-specific and common terms:
+For a common uncorrelated red-noise (CURN) model, use ``commongp`` to batch
+intrinsic red noise and a common-spectrum process. Each pulsar has its own
+intrinsic red-noise parameters. The ``crn_log10_A`` and ``crn_gamma`` parameters
+are shared, but the common process does not correlate different pulsars.
 
 .. code-block:: python
 
-   print(gbl.logL.params)
-   # ['B1855+09_rednoise_log10_A', 'B1855+09_rednoise_gamma',
-   #  'B1937+21_rednoise_log10_A', 'B1937+21_rednoise_gamma',
-   #  ...,
-   #  'gw_log10_A', 'gw_gamma']
-
-Multi-Pulsar Analysis: ArrayLikelihood
----------------------------------------
-
-``ArrayLikelihood`` is optimized for **vectorized operations across pulsars**. When all pulsars
-have the same noise model structure (same number of components, same prior forms),
-ArrayLikelihood can batch operations for dramatic speedups, especially on GPUs.
-
-Common Red Noise Model
-~~~~~~~~~~~~~~~~~~~~~~~
-
-First, create likelihoods with identical noise model structures:
-
-.. code-block:: python
-
-   pulsarlikelihoods = [
-       ds.PulsarLikelihood([
-           psr.residuals,
-           ds.makenoise_measurement(psr, psr.noisedict),
-           ds.makegp_ecorr(psr, psr.noisedict),
-           ds.makegp_timing(psr, svd=True, constant=1e-6)
-       ]) for psr in psrs
-   ]
-
-Now add a vectorized common red noise model:
-
-.. code-block:: python
+   array_psls = [ds.PulsarLikelihood(base_signals(psr)) for psr in psrs]
 
    curn = ds.ArrayLikelihood(
-       pulsarlikelihoods,
+       array_psls,
        commongp=ds.makecommongp_fourier(
            psrs, ds.makepowerlaw_crn(14), 30, T=Tspan,
-           common=['crn_log10_A', 'crn_gamma'],
-           name='red_noise'
-       )
-   )
-
-The :func:`~discovery.signals.makepowerlaw_crn` function combines intrinsic red noise
-(with per-pulsar amplitude and spectral index) and a common process (with shared parameters).
-This allows efficient vectorization: all pulsars use the same prior form, enabling batched
-operations across the pulsar array.
-
-GW Background with ArrayLikelihood
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-.. code-block:: python
-
-   hd = ds.ArrayLikelihood(
-       pulsarlikelihoods,
-       commongp=ds.makecommongp_fourier(
-           psrs, ds.powerlaw, 30, T=Tspan,
-           name='red_noise'
+           common=['crn_log10_A', 'crn_gamma'], name='rednoise',
        ),
-       globalgp=ds.makegp_fourier_global(
-           psrs, ds.powerlaw, ds.hd_orf, 14, T=Tspan,
-           name='gw'
-       )
    )
 
-   logl = hd.logL
-
-This implements per-pulsar red noise (vectorized across pulsars) plus a GW background
-with Hellings-Downs correlation.
-
-Adding a Prior
---------------
-
-Define priors for free parameters:
+To model a GW background instead of CURN, batch only the intrinsic red noise
+in ``commongp`` and add a separate ``globalgp`` with Hellings–Downs correlations:
 
 .. code-block:: python
 
-   # Use Discovery's default priors
-   logprior = ds.makelogprior_uniform(logl.params)
+   gw_background = ds.makegp_fourier_global(
+       psrs, ds.powerlaw, ds.hd_orf, 14, T=Tspan, name='gw',
+   )
+   hd = ds.ArrayLikelihood(
+       array_psls,
+       commongp=ds.makecommongp_fourier(
+           psrs, ds.powerlaw, 30, T=Tspan, name='rednoise',
+       ),
+       globalgp=gw_background,
+   )
 
-   # Or specify custom priors
-   priordict = {
-       'gw_log10_A': [-18, -11],
-       'gw_gamma': [0, 7]
-   }
-   logprior = ds.makelogprior_uniform(logl.params, priordict)
+GlobalLikelihood: An Extra Noise Component for One Pulsar
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-   # JIT-compile
-   logp = jax.jit(logprior)
-
-Complete Example
-----------------
-
-Here's a complete multi-pulsar HD analysis:
+Build each pulsar's intrinsic red noise into its own likelihood. To illustrate
+how the models can differ, add a dispersion-measure (DM) GP only for B1855+09.
+The same GW background still correlates all five pulsars.
 
 .. code-block:: python
 
-   import discovery as ds
-   import jax
-   import glob
+   individual_psls = []
+   for psr in psrs:
+       signals = base_signals(psr)
+       signals.append(ds.makegp_fourier(
+           psr, ds.powerlaw, 30, T=Tspan, name='rednoise',
+       ))
+       if psr.name == 'B1855+09':
+           signals.append(ds.makegp_fourier(
+               psr, ds.powerlaw, 14, T=Tspan,
+               fourierbasis=ds.fourierbasis_dm, name='dm_gp',
+           ))
+       individual_psls.append(ds.PulsarLikelihood(signals))
 
-   # Load data
-   psrs = [ds.Pulsar.read_feather(f)
-           for f in glob.glob('data/v1p1_de440_pint_bipm2019-*.feather')[:5]]
-   Tspan = ds.getspan(psrs)
+   gbl = ds.GlobalLikelihood(individual_psls, globalgp=gw_background)
 
-   # Build global likelihood with HD correlation
-   gbl = ds.GlobalLikelihood(
-       [ds.PulsarLikelihood([
-           psr.residuals,
-           ds.makenoise_measurement(psr, psr.noisedict),
-           ds.makegp_ecorr(psr, psr.noisedict),
-           ds.makegp_timing(psr, svd=True),
-           ds.makegp_fourier(psr, ds.powerlaw, 30, T=Tspan,
-                            name='rednoise')
-       ]) for psr in psrs],
-       globalgp=ds.makegp_fourier_global(
-           psrs, ds.powerlaw, ds.hd_orf, 14, T=Tspan,
-           name='gw'
-       )
-   )
+   print(sorted(set(gbl.logL.params) - set(hd.logL.params)))
+   # ['B1855+09_dm_gp_gamma', 'B1855+09_dm_gp_log10_A']
 
-   # Define prior
-   logprior = ds.makelogprior_uniform(gbl.logL.params)
+Adding Priors and Evaluating the Models
+---------------------------------------
 
-   # JIT-compile
-   logl = jax.jit(gbl.logL)
-   logp = jax.jit(logprior)
-   grad_logl = jax.jit(jax.grad(logl))
+Both likelihoods expose free parameters through ``logL.params``. The example
+below overrides the default range for the GW log-amplitude; omit
+``priordict`` to use Discovery's defaults.
 
-   # Sample from prior
-   params = ds.sample_uniform(gbl.logL.params)
+.. code-block:: python
 
-   # Evaluate
-   print(f"Log-likelihood: {logl(params)}")
-   print(f"Log-posterior: {logl(params) + logp(params)}")
+   priordict = {'gw_(.*_)?log10_A': [-17, -12]}
+
+   for label, model in [('ArrayLikelihood', hd), ('GlobalLikelihood', gbl)]:
+       logl = jax.jit(model.logL)
+       logp = jax.jit(ds.makelogprior_uniform(model.logL.params, priordict))
+       params = ds.sample_uniform(model.logL.params, priordict)
+       value = logl(params)
+       print(f'{label} log-likelihood: {value}')
+       print(f'{label} log-posterior: {value + logp(params)}')
+
+The prior helper uses the first matching regular expression for each parameter.
+Override a built-in range by reusing its pattern from ``ds.priordict_standard``.
+The resulting function returns zero inside the bounds and negative infinity
+outside, up to a constant normalization.
 
 Next Steps
 ----------
@@ -291,4 +217,5 @@ Next Steps
 - :doc:`simulations` - Generating synthetic data
 - :doc:`optimal_statistic` - Optimal statistic analysis
 - :doc:`/components/noise_signals` - Available signal components
-- :doc:`/advanced/batched_interface` - ArrayLikelihood details
+- :doc:`curn_example` - A worked common uncorrelated red-noise analysis
+- :doc:`/api/likelihood` - Likelihood API reference

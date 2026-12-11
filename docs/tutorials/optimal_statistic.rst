@@ -66,23 +66,24 @@ The result dictionary contains:
 - ``'os'``: Optimal statistic value
 - ``'os_sigma'``: Standard deviation
 - ``'snr'``: Signal-to-noise ratio (OS / OS sigma)
-- ``'log10_A'``: Reconstructed GW amplitude
+- ``'log10_A'``: Input log-amplitude from ``params``, not an estimate from the statistic
 
 Overlap Reduction Functions
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-By default, the OS uses Hellings-Downs correlation (``hd_orfa``). You can specify others:
+By default, the OS uses the Hellings–Downs template (``hd_orfa``). The
+``orf`` argument also accepts other angular templates (see :doc:`/components/orf`):
 
 .. code-block:: python
 
    # Monopole correlation
-   result_mono = os_obj.os(params, orfa=ds.monopole_orfa)
+   result_mono = os_obj.os(params, orf=ds.monopole_orfa)
 
    # Dipole correlation
-   result_dip = os_obj.os(params, orfa=ds.dipole_orfa)
+   result_dip = os_obj.os(params, orf=ds.dipole_orfa)
 
    # Hellings-Downs (default)
-   result_hd = os_obj.os(params, orfa=ds.hd_orfa)
+   result_hd = os_obj.os(params, orf=ds.hd_orfa)
 
 JIT Compilation
 ---------------
@@ -96,7 +97,7 @@ The OS can be JIT-compiled for performance:
    # JIT-compile
    os_jit = jax.jit(os_obj.os)
 
-   # For using non-default orfa, specify static argument
+   # Pass a non-default ORF as a static argument
    os_mono_jit = jax.jit(os_obj.os, static_argnums=1)
    result = os_mono_jit(params, ds.monopole_orfa)
 
