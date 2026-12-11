@@ -1,15 +1,20 @@
-"""Float64 public PSDs must follow the unclipped closed form.
+"""Public PSDs follow the unclipped closed form; the Fourier GP constructors
+clip the prior on the residuals instead.
 
-Default factories clipped Phi to [1e-18, 1e-9] s^2. That window is a per-bin
-variance, so psd2cov (df=1) and the solar-wind amplitude corners lost every
-dependence on amplitude.
+Default factories used to clip Phi to [1e-18, 1e-9] s^2 inside the PSD
+function. That window is a per-bin variance in seconds, so psd2cov (df=1) and
+solar-wind Fourier GPs lost every dependence on amplitude. The constructors
+know the basis, so their window follows its units.
 """
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
+import pytest
 
 import discovery as ds
-from discovery import const
+from discovery import const, solar
 from test_measurement_noise import MockPulsar
 
 # Corners named in the report.
@@ -21,6 +26,8 @@ _DMGP_LOG10_A = -12.0
 _DMGP_GAMMA = 4.0
 
 _TSPAN = 15.0 * 365.25 * 86400.0
+_B1855 = (Path(__file__).resolve().parents[1] / "data"
+          / "v1p1_de440_pint_bipm2019-B1855+09.feather")
 _KAPPA = 0.1
 
 
@@ -92,18 +99,65 @@ def test_fftcov_phi_scales_with_amplitude():
     np.testing.assert_allclose(phis[1:] / phis[:-1], 100.0, rtol=1e-6)
 
 
-def test_sw_gp_phi_matches_closed_form():
+def test_sw_gp_phi_follows_amplitude_inside_the_residual_window():
+    """The reported case: a solar-wind Fourier GP on B1855+09. Its basis is a
+    delay per unit electron density, so the constructor's window of 1 ns to
+    1 ms on the residuals is a window on (cm^-3)^2 for phi. Inside it phi is
+    the closed form; the corners of the standard prior land on the bounds."""
+    psr = ds.Pulsar.read_feather(_B1855)
+    f, df, F = solar.fourierbasis_solar_dm(psr, 5)
+    gp = ds.makegp_fourier(psr, ds.powerlaw, 5, name="sw_gp",
+                           fourierbasis=solar.fourierbasis_solar_dm)
+
+    def phi(log10_A):
+        return gp.Phi.getN({f"{psr.name}_sw_gp_log10_A": log10_A,
+                            f"{psr.name}_sw_gp_gamma": _SW_GAMMA})
+
+    for la in (-8.0, -6.0, -4.0):
+        _assert_close(phi(la), _closed_powerlaw(f, df, la, _SW_GAMMA))
+
+    scale = np.max(np.abs(F)) ** 2
+    low, high = (10.0 ** edge / scale for edge in ds.signals.FOURIER_CLIP)
+    _assert_close(phi(_SW_LOG10_A[0]), np.full(len(f), low))
+    _assert_close(phi(_SW_LOG10_A[-1]), np.full(len(f), high))
+
+
+def test_fourier_gp_clip_is_a_residual_window():
+    """On the ordinary basis (max F^2 = 1) the window is in s^2. `clip=None`
+    turns it off, and each pulsar of a common GP gets its own bounds."""
     psr = _pulsar()
-    gp = ds.makegp_fourier(psr, ds.powerlaw, 5, name="sw_gp")
-    f, df, _ = ds.fourierbasis(psr, 5)
-    for la in _SW_LOG10_A:
-        phi = gp.Phi.getN(
-            {
-                f"{psr.name}_sw_gp_log10_A": la,
-                f"{psr.name}_sw_gp_gamma": _SW_GAMMA,
-            }
-        )
-        _assert_close(phi, _closed_powerlaw(f, df, la, _SW_GAMMA))
+    f, df, F = ds.fourierbasis(psr, 5)
+    assert np.max(np.abs(F)) == pytest.approx(1.0, rel=1e-3)
+    params = {f"{psr.name}_red_log10_A": -6.0, f"{psr.name}_red_gamma": 2.0}
+    closed = _closed_powerlaw(f, df, -6.0, 2.0)
+    assert closed.min() > 1e-6
+
+    clipped = ds.makegp_fourier(psr, ds.powerlaw, 5, name="red")
+    np.testing.assert_allclose(clipped.Phi.getN(params), 1e-6, rtol=1e-3)
+    free = ds.makegp_fourier(psr, ds.powerlaw, 5, name="red", clip=None)
+    _assert_close(free.Phi.getN(params), closed)
+    narrow = ds.makegp_fourier(psr, ds.powerlaw, 5, name="red", clip=(-18.0, -9.0))
+    np.testing.assert_allclose(narrow.Phi.getN(params), 1e-9, rtol=1e-3)
+
+    def scaled_basis(psr, components, T=None):
+        f, df, F = ds.fourierbasis(psr, components, T=T)
+        return f, df, 1e-3 * F
+
+    # the second pulsar's basis is a thousand times smaller, so its window on
+    # phi is a million times higher
+    other = _pulsar()
+    other.name = "J1111+1111"
+
+    def basis(p, components, T=None):
+        f, df, F = ds.fourierbasis(p, components, T=T)
+        return f, df, (1e-3 if p is other else 1.0) * F
+
+    gp = ds.makecommongp_fourier([psr, other], ds.powerlaw, 5, T=_TSPAN,
+                                 fourierbasis=basis, name="red")
+    phi = np.asarray(gp.Phi.getN({
+        **params, "J1111+1111_red_log10_A": -6.0, "J1111+1111_red_gamma": 2.0}))
+    np.testing.assert_allclose(phi[0], 1e-6, rtol=1e-3)
+    np.testing.assert_allclose(phi[1], 1.0, rtol=1e-3)
 
 
 def test_other_public_psds_match_closed_form():
