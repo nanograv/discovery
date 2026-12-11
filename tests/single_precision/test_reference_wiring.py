@@ -73,7 +73,10 @@ def _draw(params, seed):
 
 @pytest.mark.parametrize("recipe", RECIPES)
 def test_reference_matches_baseline_f64(psrs, recipe):
-    """logL with reference == logL without reference (f64), arbitrary live params."""
+    """logL with reference == logL without reference (f64), arbitrary live params.
+
+    The tolerance is relative: with a live point far from the reference and a
+    prior at its ceiling, the reference path loses a few digits (3e-10 seen)."""
     with _metamath():
         base = recipe(psrs)
         params = base.logL.params
@@ -84,7 +87,7 @@ def test_reference_matches_baseline_f64(psrs, recipe):
             rd = recipe(psrs)
             rd.reference = theta_ref
             L_rd = float(rd.logL(theta))
-            np.testing.assert_allclose(L_rd, L_base, rtol=0, atol=1e-4,
+            np.testing.assert_allclose(L_rd, L_base, rtol=1e-9, atol=0,
                                        err_msg=f"{recipe.__name__} seed={seed}")
 
 
