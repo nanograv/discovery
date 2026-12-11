@@ -30,11 +30,12 @@ class MockPulsar:
 
 
 def _flat_prior_precision(C, M, y):
-    """Flat-prior precision A and discovery's marginal (no n log 2pi)."""
+    """Flat-prior precision A and discovery's marginal (with -n/2 log 2pi)."""
     Ci = np.linalg.inv(C)
     G = M.T @ Ci @ M
     A = Ci - Ci @ M @ np.linalg.solve(G, M.T @ Ci)
-    logL = -0.5 * y @ A @ y - 0.5 * (np.linalg.slogdet(C)[1] + np.linalg.slogdet(G)[1])
+    logL = -0.5 * y @ A @ y - 0.5 * (np.linalg.slogdet(C)[1] + np.linalg.slogdet(G)[1]
+                                     + len(y) * np.log(2 * np.pi))
     return A, logL
 
 

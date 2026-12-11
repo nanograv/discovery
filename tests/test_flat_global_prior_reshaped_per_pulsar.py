@@ -77,8 +77,8 @@ def _diagonal_clogl(psrs, rn, crn, params):
         phi = np.concatenate([phi_rn[i], phi_crn[i]])
         white = psr.toaerrs**2
         residual = psr.residuals - basis @ coeff
-        total += -0.5 * np.sum(residual**2 / white) - 0.5 * np.sum(np.log(white))
-        total += -0.5 * np.sum(coeff**2 / phi) - 0.5 * np.sum(np.log(phi))
+        total += -0.5 * np.sum(residual**2 / white) - 0.5 * np.sum(np.log(2 * np.pi * white))
+        total += -0.5 * np.sum(coeff**2 / phi) - 0.5 * np.sum(np.log(2 * np.pi * phi))
     return total
 
 

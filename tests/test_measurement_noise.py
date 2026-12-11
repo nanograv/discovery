@@ -953,12 +953,11 @@ def test_chromequad_likelihood_fixed_equals_variable(ecorr, tnequad):
     np.testing.assert_allclose(l_var, l_fixed, rtol=1e-12)
     np.testing.assert_allclose(jax.jit(variable.logL)(p0), l_fixed, rtol=1e-12)
 
-    # direct Gaussian log-likelihood with the reference (diagonal) covariance;
-    # discovery drops the constant -n/2 log(2 pi)
+    # direct Gaussian log-likelihood with the reference (diagonal) covariance
     if not ecorr:
         N = _expected_noise(psr, nd, tnequad=tnequad)
         r = psr.residuals
-        expected = -0.5 * np.sum(r**2 / N) - 0.5 * np.sum(np.log(N))
+        expected = -0.5 * np.sum(r**2 / N) - 0.5 * np.sum(np.log(N)) - 0.5 * len(r) * np.log(2 * np.pi)
         np.testing.assert_allclose(l_fixed, expected, rtol=1e-12)
 
 

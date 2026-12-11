@@ -45,6 +45,8 @@ from .utils import (
     vsmup_ind_correct,
 )
 
+from .utils import LOG2PI as _LOG2PI
+
 # CG solver / Lanczos-Hutchinson logdet estimator are optional (need matfree
 # and jaxopt). Re-export them only if utils managed to define them.
 try:
@@ -297,14 +299,15 @@ class NoiseMatrix1D_novar(NoiseMatrix, ConstantKernel):
         if callable(y):
             y_var = y
             N, ld = jnparray(self.N), np.logdet(self.N)
+            nlog2pi = len(self.N) * _LOG2PI
 
             def kernelproduct(params):
                 yp = y_var(params)
 
-                return -0.5 * jnp.sum(yp**2 / N) - 0.5 * ld
+                return -0.5 * jnp.sum(yp**2 / N) - 0.5 * (ld + nlog2pi)
             kernelproduct.params = sorted(set(y.params))
         else:
-            product = -0.5 * np.sum(y**2 / self.N) - 0.5 * np.logdet(self.N)
+            product = -0.5 * np.sum(y**2 / self.N) - 0.5 * (np.logdet(self.N) + len(y) * _LOG2PI)
 
             def kernelproduct(params):
                 return product
@@ -523,12 +526,12 @@ class NoiseMatrix1D_var(NoiseMatrix, VariableKernel):
         self.Phi_inv = None
 
     def make_kernelproduct(self, y):
-        y2, getN = jnparray(y**2), self.getN
+        y2, getN, nlog2pi = jnparray(y**2), self.getN, len(y) * _LOG2PI
 
         # closes on y2, getN
         def kernelproduct(params):
             N = getN(params)
-            return -0.5 * jnp.sum(y2 / N) - 0.5 * jnp.logdet(N)
+            return -0.5 * jnp.sum(y2 / N) - 0.5 * (jnp.logdet(N) + nlog2pi)
 
         kernelproduct.params = getN.params
 
@@ -796,17 +799,18 @@ class WoodburyKernel_novar(ConstantKernel):
         if callable(y):
             y_var, N_solve_1d = y, self.N.make_solve_1d()
             NmF, cf, ld = jnparray(self.NmF), (jnparray(self.cf[0]), bool(self.cf[1])), self.ld
+            nlog2pi = self.F.shape[0] * _LOG2PI
 
             def kernelproduct(params):
                 yp = y_var(params)
 
                 Nmy = N_solve_1d(yp)[0] - self.NmF @ jsp.linalg.cho_solve(cf, NmF.T @ yp)
 
-                return -0.5 * yp @ Nmy - 0.5 * ld
+                return -0.5 * yp @ Nmy - 0.5 * (ld + nlog2pi)
             kernelproduct.params = sorted(set(y.params))
         else:
             Nmy = self.N.solve_1d(y)[0] - self.NmF @ sp.linalg.cho_solve(self.cf, self.NmF.T @ y)
-            product = -0.5 * y @ Nmy - 0.5 * self.ld
+            product = -0.5 * y @ Nmy - 0.5 * (self.ld + len(y) * _LOG2PI)
 
             # closes on product
             def kernelproduct(params={}):
@@ -840,7 +844,7 @@ class WoodburyKernel_novar(ConstantKernel):
         sol = sp.linalg.cho_solve(self.cf, FtNmy)
         sol2 = sp.linalg.cho_solve(self.cf, FtNmT)
 
-        a = -0.5 * (ytNmy - FtNmy.T @ sol) - 0.5 * self.ld
+        a = -0.5 * (ytNmy - FtNmy.T @ sol) - 0.5 * (self.ld + len(y) * _LOG2PI)
         b = jnparray(TtNmy - TtNmF @ sol)
         c = jnparray(TtNmT - TtNmF @ sol2)
 
@@ -976,7 +980,7 @@ class WoodburyKernel_varFP(VariableKernel):
             cf = matrix_factor(Pinv + FtNmF)
             ytXy = NmFty.T @ matrix_solve(cf, NmFty)
 
-            return -0.5 * (ytNmy - ytXy) - 0.5 * (ldN + ldP + matrix_norm * jnp.logdet(jnp.diag(cf[0])))
+            return -0.5 * (ytNmy - ytXy) - 0.5 * (ldN + ldP + matrix_norm * jnp.logdet(jnp.diag(cf[0])) + yp.shape[0] * _LOG2PI)
 
         kernelproduct.params = sorted(set(F_var.params + P_var_inv.params + y_var.params))
 
@@ -989,6 +993,7 @@ class WoodburyKernel_varFP(VariableKernel):
         Nmy, _  = self.N.solve_1d(y)
         ytNmy = y @ Nmy
 
+        nlog2pi = len(y) * _LOG2PI
         y, ytNmy = jnparray(y), jnparray(ytNmy)
         F_var, N_solve_2d = self.F, self.N.make_solve_2d()
         P_var_inv = self.P_var.make_inv()
@@ -1003,7 +1008,7 @@ class WoodburyKernel_varFP(VariableKernel):
             cf = matrix_factor(Pinv + FtNmF)
             ytXy = NmFty.T @ matrix_solve(cf, NmFty)
 
-            return -0.5 * (ytNmy - ytXy) - 0.5 * (ldN + ldP + matrix_norm * jnp.logdet(jnp.diag(cf[0])))
+            return -0.5 * (ytNmy - ytXy) - 0.5 * (ldN + ldP + matrix_norm * jnp.logdet(jnp.diag(cf[0])) + nlog2pi)
 
         kernelproduct.params = sorted(set(F_var.params + P_var_inv.params))
 
@@ -1060,7 +1065,7 @@ class WoodburyKernel_varNP(VariableKernel):
             cf = matrix_factor(Pinv + FtNmF)
             ytXy = NmFty.T @ matrix_solve(cf, NmFty)
 
-            return -0.5 * (ytNmy - ytXy) - 0.5 * (ldN + ldP + matrix_norm * jnp.logdet(jnp.diag(cf[0])))
+            return -0.5 * (ytNmy - ytXy) - 0.5 * (ldN + ldP + matrix_norm * jnp.logdet(jnp.diag(cf[0])) + yp.shape[0] * _LOG2PI)
 
         kernelproduct.params = sorted(set(self.N_var.params + P_var_inv.params + Ffunc.params + y_var.params))
 
@@ -1070,6 +1075,7 @@ class WoodburyKernel_varNP(VariableKernel):
         if callable(y):
             return self.make_kernelproduct_vary(y)
 
+        nlog2pi = len(y) * _LOG2PI
         y = jnparray(y)
 
         N_solve_1d = self.N_var.make_solve_1d()
@@ -1099,7 +1105,7 @@ class WoodburyKernel_varNP(VariableKernel):
             cf = matrix_factor(Pinv + FtNmF)
             ytXy = NmFty.T @ matrix_solve(cf, NmFty)
 
-            return -0.5 * (ytNmy - ytXy) - 0.5 * (ldN + ldP + matrix_norm * jnp.logdet(jnp.diag(cf[0])))
+            return -0.5 * (ytNmy - ytXy) - 0.5 * (ldN + ldP + matrix_norm * jnp.logdet(jnp.diag(cf[0])) + nlog2pi)
 
         kernelproduct.params = sorted(set(self.N_var.params + P_var_inv.params + Ffunc.params))
 
@@ -1107,13 +1113,14 @@ class WoodburyKernel_varNP(VariableKernel):
 
 
     def make_kernelproduct_gpcomponent(self, y):
-        # -0.5 (y - F a)^T N^-1 (y - F a) - 0.5 a^T P^-1 a
+        # -0.5 (y - F a)^T N^-1 (y - F a) - 0.5 log |2 pi N| - 0.5 a^T P^-1 a - 0.5 log |2 pi P|
 
         N_solve_1d = self.N_var.make_solve_1d()
         P_solve = self.P_var.make_solve_1d()
 
         cvars = list(self.index.keys())
 
+        nmlog2pi = (len(y) + self.F.shape[1]) * _LOG2PI
         y, Fmat = jnparray(y), jnparray(self.F)
 
         def kernelproduct(params):
@@ -1123,7 +1130,7 @@ class WoodburyKernel_varNP(VariableKernel):
             yp = y - Fmat @ c
             Nmyp, ldN = N_solve_1d(params, yp)
 
-            return -0.5 * (yp @ Nmyp + c @ Pmc + ldP + ldN)
+            return -0.5 * (yp @ Nmyp + c @ Pmc + ldP + ldN + nmlog2pi)
 
         kernelproduct.params = sorted(set(self.N_var.params + self.P_var.params + cvars))
 
@@ -1278,6 +1285,8 @@ class WoodburyKernel_varNP(VariableKernel):
             Ffunc = lambda params: _F
             Ffunc.params = []
 
+        nlog2pi = len(y) * _LOG2PI
+
         # closes on P_var_inv, Nsolve1d, Nsolve2d
         def kernelterms(params):
             F = Ffunc(params)
@@ -1299,7 +1308,7 @@ class WoodburyKernel_varNP(VariableKernel):
             sol = matrix_solve(cf, FtNmy)
             sol2 = matrix_solve(cf, FtNmT)
 
-            a = -0.5 * (ytNmy - FtNmy.T @ sol) - 0.5 * (ldN + ldP + matrix_norm * jnp.logdet(jnp.diag(cf[0])))
+            a = -0.5 * (ytNmy - FtNmy.T @ sol) - 0.5 * (ldN + ldP + matrix_norm * jnp.logdet(jnp.diag(cf[0])) + nlog2pi)
             b = TtNmy - TtNmF @ sol
             c = TtNmT - TtNmF @ sol2
 
@@ -1493,6 +1502,7 @@ class WoodburyKernel_varP(VariableKernel):
         FtNmF = self.F.T @ NmF
 
         y_var = y
+        nlog2pi = self.F.shape[0] * _LOG2PI
         NmF, FtNmF, ldN = jnparray(NmF), jnparray(FtNmF), jnparray(ldN)
         P_var_inv = self.P_var.make_inv()
         N_solve_1d = self.N.make_solve_1d()
@@ -1509,7 +1519,7 @@ class WoodburyKernel_varP(VariableKernel):
             cf = matrix_factor(Pinv + FtNmF)
             ytXy = FtNmy.T @ matrix_solve(cf, FtNmy)
 
-            return -0.5 * (ytNmy - ytXy) - 0.5 * (ldN + ldP + matrix_norm * jnp.logdet(jnp.diag(cf[0])))
+            return -0.5 * (ytNmy - ytXy) - 0.5 * (ldN + ldP + matrix_norm * jnp.logdet(jnp.diag(cf[0])) + nlog2pi)
         kernel.params = sorted(set(y.params + P_var_inv.params))
 
         return kernel
@@ -1525,6 +1535,7 @@ class WoodburyKernel_varP(VariableKernel):
         ytNmy = y @ Nmy
         FtNmy = NmF.T @ y
 
+        nlog2pi = len(y) * _LOG2PI
         FtNmF, FtNmy, ytNmy, ldN = jnparray(FtNmF), jnparray(FtNmy), jnparray(ytNmy), jnparray(ldN)
         P_var_inv = self.P_var.make_inv()
 
@@ -1545,7 +1556,7 @@ class WoodburyKernel_varP(VariableKernel):
             # ytXy = FtNmy.T @ VT.T @ np.diag(1/S) @ U.T @ FtNmy
             # matrix_norm, cf = 1.0, (np.diag(S), None)
 
-            logp = -0.5 * (ytNmy - ytXy) - 0.5 * (ldN + ldP + matrix_norm * jnp.logdet(jnp.diag(cf[0])))
+            logp = -0.5 * (ytNmy - ytXy) - 0.5 * (ldN + ldP + matrix_norm * jnp.logdet(jnp.diag(cf[0])) + nlog2pi)
 
             if kmean is not None:
                 # -0.5 a0t.FtNmF.a0 + 0.5 a0t.FtNmF.Sm.FtNmF.a0 + a0t.FtNmy - a0t.FtNmF.Sm.FtNmy
@@ -1572,6 +1583,7 @@ class WoodburyKernel_varP(VariableKernel):
         Nmy, ldN = self.N.solve_1d(y)
         ytNmy = y @ Nmy
 
+        nmlog2pi = (len(y) + self.F.shape[1]) * _LOG2PI
         ytNmy, NmFty, FtNmF = jnparray(ytNmy), jnparray(NmFty), jnparray(FtNmF)
         P_solve = self.P_var.make_solve_1d()
         cvars = self.index
@@ -1587,7 +1599,7 @@ class WoodburyKernel_varP(VariableKernel):
             Pmc, ldP = P_solve(params, c)
 
             ret = (-0.5 * ytNmy + c @ NmFty - 0.5 * c @ (FtNmF @ c)
-                   -0.5 * ldN - 0.5 * c @ Pmc - 0.5 * ldP + ldL)    # c @ Pmc was c @ (Pm @ c)
+                   -0.5 * ldN - 0.5 * c @ Pmc - 0.5 * ldP - 0.5 * nmlog2pi + ldL)    # c @ Pmc was c @ (Pm @ c)
             return (ret, c) if transform is not None else ret
         kernelproduct.params = sorted(set(self.P_var.params + list(cvars) + ([] if transform is None else transform.params)))
 
@@ -1609,6 +1621,7 @@ class WoodburyKernel_varP(VariableKernel):
         TtNmT = T.T @ NmT
 
         y_var = y
+        nlog2pi = self.F.shape[0] * _LOG2PI
         P_var_inv = self.P_var.make_inv()
         Ft, Tt = jnparray(self.F.T), jnparray(T.T)
         FtNmF, FtNmT = jnparray(FtNmF), jnparray(FtNmT)
@@ -1630,7 +1643,7 @@ class WoodburyKernel_varP(VariableKernel):
             sol = matrix_solve(cf, FtNmy)
             sol2 = matrix_solve(cf, FtNmT)
 
-            a = -0.5 * (ytNmy - FtNmy.T @ sol) - 0.5 * (ldN + ldP + matrix_norm * jnp.logdet(jnp.diag(cf[0])))
+            a = -0.5 * (ytNmy - FtNmy.T @ sol) - 0.5 * (ldN + ldP + matrix_norm * jnp.logdet(jnp.diag(cf[0])) + nlog2pi)
             b = TtNmy - TtNmF @ sol
             c = TtNmT - TtNmF @ sol2
 
@@ -1666,6 +1679,7 @@ class WoodburyKernel_varP(VariableKernel):
 
         P_var_inv = self.P_var.make_inv()
 
+        nlog2pi = len(y) * _LOG2PI
         FtNmF, FtNmy, FtNmT, ytNmy = jnparray(FtNmF), jnparray(FtNmy), jnparray(FtNmT), jnparray(ytNmy)
         TtNmy, TtNmT, TtNmF = jnparray(TtNmy), jnparray(TtNmT), jnparray(TtNmF)
         # closes on P_var_inv, FtNmF, FtNmy, FtMmT, ytNmy, TtNmy, TtNmT, TtNmF
@@ -1676,7 +1690,7 @@ class WoodburyKernel_varP(VariableKernel):
             sol = matrix_solve(cf, FtNmy)
             sol2 = matrix_solve(cf, FtNmT)
 
-            a = -0.5 * (ytNmy - FtNmy.T @ sol) - 0.5 * (ldN + ldP + matrix_norm * jnp.logdet(jnp.diag(cf[0])))
+            a = -0.5 * (ytNmy - FtNmy.T @ sol) - 0.5 * (ldN + ldP + matrix_norm * jnp.logdet(jnp.diag(cf[0])) + nlog2pi)
             b = TtNmy - TtNmF @ sol
             c = TtNmT - TtNmF @ sol2
 
@@ -1741,7 +1755,7 @@ class WoodburyKernel_varN(VariableKernel):
             cf = matrix_factor(Pinv + FtNmF)
             ytXy = NmFty.T @ matrix_solve(cf, NmFty)
 
-            return -0.5 * (ytNmy - ytXy) - 0.5 * (ldN + ldP + matrix_norm * jnp.logdet(jnp.diag(cf[0])))
+            return -0.5 * (ytNmy - ytXy) - 0.5 * (ldN + ldP + matrix_norm * jnp.logdet(jnp.diag(cf[0])) + yp.shape[0] * _LOG2PI)
 
         kernelproduct.params = sorted(set(self.N_var.params + Ffunc.params + y_var.params))
 
@@ -1753,6 +1767,7 @@ class WoodburyKernel_varN(VariableKernel):
         N_solve_1d = self.N_var.make_solve_1d()
         N_solve_2d = self.N_var.make_solve_2d()
 
+        nlog2pi = len(y) * _LOG2PI
         y = jnparray(y)
         F, Pinv, ldP = jnparray(self.F), jnparray(self.Pinv), jnparray(self.ldP)
 
@@ -1764,7 +1779,7 @@ class WoodburyKernel_varN(VariableKernel):
             Nmy = N_solve_1d(params, y)[0] - NmF @ matrix_solve(cf, NmF.T @ y)
             ld = ldN + ldP + matrix_norm * jnp.logdet(jnp.diag(cf[0]))
 
-            return -0.5 * y @ Nmy - 0.5 * ld
+            return -0.5 * y @ Nmy - 0.5 * (ld + nlog2pi)
         kernelproduct.params = self.N_var.params
 
         return kernelproduct
@@ -1775,6 +1790,7 @@ class WoodburyKernel_varN(VariableKernel):
         N_solve_1d = self.N_var.make_solve_1d()
         N_solve_2d = self.N_var.make_solve_2d()
 
+        nlog2pi = self.F.shape[0] * _LOG2PI
         T = jnparray(T)
         F, Pinv, ldP = jnparray(self.F), jnparray(self.Pinv), jnparray(self.ldP)
 
@@ -1802,7 +1818,7 @@ class WoodburyKernel_varN(VariableKernel):
 
             ld = ldN + ldP + matrix_norm * jnp.logdet(jnp.diag(cf[0]))
 
-            a = -0.5 * (ytNmy - FtNmy.T @ sol) - 0.5 * ld
+            a = -0.5 * (ytNmy - FtNmy.T @ sol) - 0.5 * (ld + nlog2pi)
             b = TtNmy - TtNmF @ sol
             c = TtNmT - TtNmF @ sol2
 
@@ -1818,6 +1834,7 @@ class WoodburyKernel_varN(VariableKernel):
         N_solve_1d = self.N_var.make_solve_1d()
         N_solve_2d = self.N_var.make_solve_2d()
 
+        nlog2pi = len(y) * _LOG2PI
         y, T = jnparray(y), jnparray(T)
         F, Pinv, ldP = jnparray(self.F), jnparray(self.Pinv), jnparray(self.ldP)
 
@@ -1843,7 +1860,7 @@ class WoodburyKernel_varN(VariableKernel):
 
             ld = ldN + ldP + matrix_norm * jnp.logdet(jnp.diag(cf[0]))
 
-            a = -0.5 * (ytNmy - FtNmy.T @ sol) - 0.5 * ld
+            a = -0.5 * (ytNmy - FtNmy.T @ sol) - 0.5 * (ld + nlog2pi)
             b = TtNmy - TtNmF @ sol
             c = TtNmT - TtNmF @ sol2
 
@@ -2065,6 +2082,7 @@ class VectorWoodburyKernel_varP(VariableKernel):
 
         P_var_inv = self.P_var.make_inv()
         FtNmF, ldN = jnparray(FtNmFs), float(sum(ldNs))
+        nlog2pi = sum(F.shape[0] for F in self.Fs) * _LOG2PI
 
         def kernelproduct(params):
             Pinv, ldP = P_var_inv(params)
@@ -2084,7 +2102,7 @@ class VectorWoodburyKernel_varP(VariableKernel):
             ytXy = jnp.sum(NmFty * matrix_solve(cf, NmFty)) # was NmFty.T @ jsp.linalg.cho_solve(...)
 
             i1, i2 = jnp.diag_indices(cf[0].shape[1], ndim=2) # it's hard to vectorize numpy.diag!
-            return -0.5 * (ytNmy - ytXy) - 0.5 * (ldN + jnp.sum(ldP) + matrix_norm * jnp.logdet(cf[0][:,i1,i2]))
+            return -0.5 * (ytNmy - ytXy) - 0.5 * (ldN + jnp.sum(ldP) + matrix_norm * jnp.logdet(cf[0][:,i1,i2]) + nlog2pi)
 
         kernelproduct.params = sorted(set(P_var_inv.params + sum([yp.params for yp in yprods], [])))
 
@@ -2096,6 +2114,7 @@ class VectorWoodburyKernel_varP(VariableKernel):
         N_solve_1ds = [N.make_solve_1d() for N in self.Ns]
         N_solve_2ds = [N.make_solve_2d() for N in self.Ns]
         P_var_inv = self.P_var.make_inv()
+        nlog2pi = sum(F.shape[0] for F in self.Fs) * _LOG2PI
 
         # closes on self.Fs, ys - will it be a problem?
         def kernelproduct(params):
@@ -2126,7 +2145,7 @@ class VectorWoodburyKernel_varP(VariableKernel):
             ytXy = jnp.sum(NmFty * matrix_solve(cf, NmFty)) # was NmFty.T @ jsp.linalg.cho_solve(...)
 
             i1, i2 = jnp.diag_indices(cf[0].shape[1], ndim=2) # it's hard to vectorize numpy.diag!
-            logp = -0.5 * (ytNmy - ytXy) - 0.5 * (ldN + jnp.sum(ldP) + matrix_norm * jnp.logdet(cf[0][:,i1,i2]))
+            logp = -0.5 * (ytNmy - ytXy) - 0.5 * (ldN + jnp.sum(ldP) + matrix_norm * jnp.logdet(cf[0][:,i1,i2]) + nlog2pi)
 
             if kmeans is not None:
                 a0 = kmeans(params)   # (npsr, ngp)
@@ -2169,6 +2188,7 @@ class VectorWoodburyKernel_varP(VariableKernel):
         P_var_inv = self.P_var.make_inv()
         FtNmF, NmFty = jnparray(FtNmFs), jnparray(NmFtys)
         ytNmy, ldN = float(sum(ytNmys)), float(sum(ldNs))
+        nlog2pi = sum(F.shape[0] for F in self.Fs) * _LOG2PI
 
         def kernelproduct(params):
             Pinv, ldP = P_var_inv(params)            # Pinv.shape = FtNmF.shape = [npsr, ngp, ngp]
@@ -2182,7 +2202,7 @@ class VectorWoodburyKernel_varP(VariableKernel):
             ytXy = jnp.sum(NmFty * matrix_solve(cf, NmFty)) # was NmFty.T @ jsp.linalg.cho_solve(...)
 
             i1, i2 = jnp.diag_indices(cf[0].shape[1], ndim=2) # it's hard to vectorize numpy.diag!
-            logp = -0.5 * (ytNmy - ytXy) - 0.5 * (ldN + jnp.sum(ldP) + matrix_norm * jnp.sum(jnp.log(jnp.abs(cf[0][:, i1, i2]))))
+            logp = -0.5 * (ytNmy - ytXy) - 0.5 * (ldN + jnp.sum(ldP) + matrix_norm * jnp.sum(jnp.log(jnp.abs(cf[0][:, i1, i2]))) + nlog2pi)
 
             if kmeans is not None:
                 a0 = kmeans(params)   # (npsr, ngp)
@@ -2278,6 +2298,9 @@ class VectorWoodburyKernel_varP(VariableKernel):
         else:
             cvarsall = [{par: sl} for par, sl in self.index.items()]
 
+        nmlog2pi = (sum(F.shape[0] for F in self.Fs)
+                    + sum(sl.stop - sl.start for cvars in cvarsall for sl in cvars.values())) * _LOG2PI
+
         def fold(params):
             return jnp.array([jnp.concatenate([params[cvar] for cvar in cvars])
                               for cvars in cvarsall])
@@ -2304,7 +2327,7 @@ class VectorWoodburyKernel_varP(VariableKernel):
 
                 ret = (-0.5 * ytNmy + jnp.sum(c * NmFty)
                        - 0.5 * jnp.einsum('ij,ijk,ik', c, FtNmF, c)
-                       - 0.5 * ldN + logpr + ldL
+                       - 0.5 * ldN + logpr - 0.5 * nmlog2pi + ldL
                        + extcontrib(params, c))
                 return (ret, c) if staged else ret
 
@@ -2330,7 +2353,7 @@ class VectorWoodburyKernel_varP(VariableKernel):
 
                 ret = (-0.5 * ytNmy + jnp.sum(c * NmFty)
                        - 0.5 * jnp.einsum('ij,ijk,ik', c, FtNmF, c)
-                       - 0.5 * ldN + prior_term + ldL
+                       - 0.5 * ldN + prior_term - 0.5 * nmlog2pi + ldL
                        + extcontrib(params, c))  # note Pm is 1D
                 return (ret, c) if staged else ret
 
@@ -2375,6 +2398,7 @@ class VectorWoodburyKernel_varP(VariableKernel):
         FtNmF, FtNmT = jnparray(FtNmFs), jnparray(FtNmTs)
         TtNmT, TtNmF = jnparray(TtNmTs), jnparray(TtNmFs)
         ldN = float(sum(ldNs))
+        nlog2pi = sum(F.shape[0] for F in self.Fs) * _LOG2PI
 
         def kernelterms(params):
             Pinv, ldP = P_var_inv(params)
@@ -2395,7 +2419,7 @@ class VectorWoodburyKernel_varP(VariableKernel):
             sol2 = matrix_solve(cf, FtNmT)
 
             i1, i2 = jnp.diag_indices(cf[0].shape[1], ndim=2)
-            a = -0.5 * (ytNmy - jnp.sum(FtNmy * sol)) - 0.5 * (ldN + jnp.sum(ldP) + matrix_norm * jnp.logdet(cf[0][:,i1,i2]))
+            a = -0.5 * (ytNmy - jnp.sum(FtNmy * sol)) - 0.5 * (ldN + jnp.sum(ldP) + matrix_norm * jnp.logdet(cf[0][:,i1,i2]) + nlog2pi)
             b = TtNmy - jnp.sum(TtNmF * sol[:, jnp.newaxis, :], axis=2)
             c = TtNmT - TtNmF @ sol2 # fine as is!
 
@@ -2437,6 +2461,7 @@ class VectorWoodburyKernel_varP(VariableKernel):
         FtNmF, FtNmy, FtNmT = jnparray(FtNmFs), jnparray(FtNmys), jnparray(FtNmTs)
         ldN, ytNmy = float(sum(ldNs)), float(sum(ytNmys))
         TtNmy, TtNmT, TtNmF = jnparray(TtNmys), jnparray(TtNmTs), jnparray(TtNmFs)
+        nlog2pi = sum(F.shape[0] for F in self.Fs) * _LOG2PI
         def kernelterms(params):
             Pinv, ldP = P_var_inv(params)
 
@@ -2450,7 +2475,7 @@ class VectorWoodburyKernel_varP(VariableKernel):
             sol2 = matrix_solve(cf, FtNmT)
 
             i1, i2 = jnp.diag_indices(cf[0].shape[1], ndim=2)
-            a = -0.5 * (ytNmy - jnp.sum(FtNmy * sol)) - 0.5 * (ldN + jnp.sum(ldP) + matrix_norm * jnp.logdet(cf[0][:,i1,i2]))
+            a = -0.5 * (ytNmy - jnp.sum(FtNmy * sol)) - 0.5 * (ldN + jnp.sum(ldP) + matrix_norm * jnp.logdet(cf[0][:,i1,i2]) + nlog2pi)
             b = TtNmy - jnp.sum(TtNmF * sol[:, jnp.newaxis, :], axis=2)
             c = TtNmT - TtNmF @ sol2 # fine as is!
 
