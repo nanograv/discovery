@@ -23,7 +23,6 @@ The decisive HD-scale f32-vs-f64 accuracy table was measured offline, not
 asserted here. See ADRs 0001, 0003 in docs/design/single_precision/adr/.
 """
 import contextlib
-from pathlib import Path
 
 import jax
 jax.config.update("jax_enable_x64", True)
@@ -36,12 +35,7 @@ import discovery as ds
 import discovery.recipes as R
 from discovery import utils
 
-DATA = Path(__file__).resolve().parents[2] / "data"
-ARRAY_FEATHERS = [
-    "v1p1_de440_pint_bipm2019-B1855+09.feather",
-    "v1p1_de440_pint_bipm2019-B1937+21.feather",
-    "v1p1_de440_pint_bipm2019-J1909-3744.feather",
-]
+ARRAY_PULSARS = ["B1855+09", "B1937+21", "J1909-3744"]
 
 # CURN single-level + fused HD: the two paths that gain a refdelta twin.
 RECIPES = [
@@ -51,8 +45,8 @@ RECIPES = [
 
 
 @pytest.fixture(scope="module")
-def psrs():
-    return [ds.Pulsar.read_feather(DATA / f) for f in ARRAY_FEATHERS]
+def psrs(load_pulsar):
+    return [load_pulsar(name) for name in ARRAY_PULSARS]
 
 
 @contextlib.contextmanager
@@ -84,12 +78,11 @@ def test_reference_matches_baseline_f64(psrs, recipe):
     with _metamath():
         base = recipe(psrs)
         params = base.logL.params
-        theta_ref = _draw(params, 0)
+        rd = recipe(psrs)
+        rd.reference = _draw(params, 0)
         for seed in (1, 2, 3):
             theta = _draw(params, seed)
             L_base = float(base.logL(theta))
-            rd = recipe(psrs)
-            rd.reference = theta_ref
             L_rd = float(rd.logL(theta))
             np.testing.assert_allclose(L_rd, L_base, rtol=1e-7, atol=0,
                                        err_msg=f"{recipe.__name__} seed={seed}")

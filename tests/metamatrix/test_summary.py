@@ -135,9 +135,11 @@ def test_literal_tree_fuses_constant_gps(psr, _matrix_backend):
     model = R.full_rn(psr)
     lit = model.tree(literal=True)
     assert "fused" in lit
-    # ECORR (360) then timing (166) -> 526, matching the live fused basis
-    assert model.N.N.F.shape[1] == 526
-    assert "[:, 0:360]" in lit and "[:, 360:526]" in lit
+    # ECORR then timing, matching the live fused basis
+    n_ecorr, n_timing = (gp.F.shape[1] for gp in model.signals[2:4])
+    n_total = n_ecorr + n_timing
+    assert model.N.N.F.shape[1] == n_total
+    assert f"[:, 0:{n_ecorr}]" in lit and f"[:, {n_ecorr}:{n_total}]" in lit
 
     # concat=False chains them into separate layers (no fusion)
     assert "fused" not in R.full_rn_concat_false(psr).tree(literal=True)

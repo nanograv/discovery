@@ -14,7 +14,6 @@ the migration adds:
      never appear in a built model's sampled-parameter set.
 """
 import inspect
-from pathlib import Path
 
 import jax
 jax.config.update("jax_enable_x64", True)
@@ -123,13 +122,9 @@ def test_custom_clip_window_respected():
 
 
 # --- 4. no-leak guard: closure config never reaches model params --------------
-DATA = Path(__file__).resolve().parents[2] / "data"
-B1855 = DATA / "v1p1_de440_pint_bipm2019-B1855+09.feather"
-
-
 @pytest.fixture(scope="module")
-def psr():
-    return ds.Pulsar.read_feather(B1855)
+def psr(load_pulsar):
+    return load_pulsar("B1855+09")
 
 
 def _rn_model(psr, psd):

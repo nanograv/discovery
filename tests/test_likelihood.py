@@ -529,11 +529,9 @@ class TestLikelihood:
         return ds.PulsarLikelihood([psr.residuals, ds.makenoise_measurement(psr),
                                     ds.makegp_timing(psr, svd=True), quad, rn])
 
-    def test_varNP_callable_F_params(self):
+    def test_varNP_callable_F_params(self, load_pulsar):
         """Regression: WoodburyKernel_varNP methods must list the callable F's params."""
-        data_dir = Path(__file__).resolve().parent.parent / "data"
-        psrs = [ds.Pulsar.read_feather(data_dir / f"v1p1_de440_pint_bipm2019-{name}.feather")
-                for name in ['B1855+09', 'B1937+21']]
+        psrs = [load_pulsar(name) for name in ['B1855+09', 'B1937+21']]
         T = ds.getspan(psrs)
 
         N = self._varF_only_model(psrs[0], T).N
@@ -556,14 +554,11 @@ class TestLikelihood:
 class TestConditionalAllVariable:
     """Regression: all-variable GPs must support conditional / sample_conditional."""
 
-    def _psr(self):
-        data_dir = Path(__file__).resolve().parent.parent / "data"
-        return ds.Pulsar.read_feather(
-            data_dir / "v1p1_de440_pint_bipm2019-B1855+09.feather"
-        )
+    @pytest.fixture
+    def psr(self, load_pulsar):
+        return load_pulsar("B1855+09")
 
-    def test_conditional_variable_timing_plus_red(self):
-        psr = self._psr()
+    def test_conditional_variable_timing_plus_red(self, psr):
         N = ds.matrix.NoiseMatrix1D_novar(psr.toaerrs ** 2)
         tm = ds.makegp_timing(psr, svd=True, variable=True)
         # name="rednoise" so params match priordict_standard (not bare "red")
@@ -594,9 +589,8 @@ class TestConditionalAllVariable:
         for name, sli in like.N.index.items():
             assert np.asarray(draws[name]).shape == (sli.stop - sli.start,)
 
-    def test_conditional_red_only_does_not_crash(self):
+    def test_conditional_red_only_does_not_crash(self, psr):
         """Minimal simple-branch smoke: measurement + one variable Fourier GP."""
-        psr = self._psr()
         N = ds.matrix.NoiseMatrix1D_novar(psr.toaerrs ** 2)
         red = ds.makegp_fourier(psr, ds.powerlaw, components=10, name="rednoise")
         like = ds.PulsarLikelihood([psr.residuals, N, red])

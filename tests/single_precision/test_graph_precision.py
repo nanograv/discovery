@@ -16,7 +16,6 @@ Requires the metamath backend (ds.config(kernels='metamath')) -- the cast lives
 in the metamath graph; the legacy matrix.py path is unaffected.
 """
 import contextlib
-from pathlib import Path
 
 import jax
 jax.config.update("jax_enable_x64", True)
@@ -29,25 +28,19 @@ import discovery as ds
 from discovery import utils
 
 
-DATA = Path(__file__).resolve().parents[2] / "data"
-B1855 = DATA / "v1p1_de440_pint_bipm2019-B1855+09.feather"
-
 # Three long-baseline pulsars for the array/fused-path test.
-ARRAY_FEATHERS = [
-    "v1p1_de440_pint_bipm2019-B1855+09.feather",
-    "v1p1_de440_pint_bipm2019-B1937+21.feather",
-    "v1p1_de440_pint_bipm2019-J1909-3744.feather",
-]
+ARRAY_PULSARS = ["B1855+09", "B1937+21", "J1909-3744"]
 
 
 @pytest.fixture(scope="module")
-def psr():
-    return ds.Pulsar.read_feather(B1855)
+def psr(load_pulsar):
+    # all the TOAs: the float32 error is checked at the scale of a real pulsar
+    return load_pulsar("B1855+09", full=True)
 
 
 @pytest.fixture(scope="module")
-def psrs():
-    return [ds.Pulsar.read_feather(DATA / f) for f in ARRAY_FEATHERS]
+def psrs(load_pulsar):
+    return [load_pulsar(name) for name in ARRAY_PULSARS]
 
 
 @contextlib.contextmanager
