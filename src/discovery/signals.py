@@ -1275,7 +1275,33 @@ def make_dmfourierbasis(alpha=2.0, tndm=False):
                   DeprecationWarning, stacklevel=2)
     return make_fourierbasis_dm(alpha=alpha, tndm=tndm)
 
-def makegp_fourier(psr, prior, components, T=None, mean=None, fourierbasis=fourierbasis, common=[], exclude=['f', 'df'], name='fourierGP', noisedict={}):
+# Default window for a diagonal Fourier prior, as log10 of the largest residual
+# variance a mode contributes, in s^2: a nanosecond up to a millisecond (the
+# pulse period of the pulsars timing arrays use). The floor also keeps
+# 1 / phi^2 inside float32.
+FOURIER_CLIP = (-18.0, -6.0)
+
+
+def _clip_bounds(fmats, clip):
+    """Linear (low, high) bounds on phi for each basis in `fmats`, or None.
+
+    The window `clip` is on phi * max(F^2), the peak residual variance of a
+    mode, so it follows the units of the basis (DM, chromatic, solar wind).
+    A parameter-dependent basis has no fixed scale and is not clipped."""
+    if clip is None or any(callable(F) for F in fmats):
+        return None
+    scale = np.array([np.max(np.abs(np.asarray(F, dtype=np.float64))) ** 2 for F in fmats])
+    return 10.0 ** clip[0] / scale, 10.0 ** clip[1] / scale
+
+
+def _clip_phi(phi, bounds, diag_ndim=1):
+    """Clip a diagonal prior; a dense one (`ndim > diag_ndim`) passes through."""
+    if bounds is None or phi.ndim != diag_ndim:
+        return phi
+    return jnp.clip(phi, utils.to_working(bounds[0]), utils.to_working(bounds[1]))
+
+
+def makegp_fourier(psr, prior, components, T=None, mean=None, fourierbasis=fourierbasis, common=[], exclude=['f', 'df'], name='fourierGP', noisedict={}, clip=FOURIER_CLIP):
     argspec = inspect.getfullargspec(prior)
     # ncomp handles whether components is int, dictionary (keyed off parameters), or array of Fourier modes
     ncomp = lambda arg: components[arg] if isinstance(components, dict) else \
@@ -1291,8 +1317,12 @@ def makegp_fourier(psr, prior, components, T=None, mean=None, fourierbasis=fouri
     f, df, fmat = fourierbasis(psr, components, T=T)
 
     # f, df = utils.jnparray(f), utils.jnparray(df)
+    bounds = _clip_bounds([fmat], clip)
+    if bounds is not None:
+        bounds = bounds[0][0], bounds[1][0]
+
     def priorfunc(params):
-        return prior(f, df, *[params[arg] for arg in argmap])
+        return _clip_phi(prior(f, df, *[params[arg] for arg in argmap]), bounds)
     priorfunc.params = argmap
     priorfunc.type = getattr(prior, 'type', None)
 
@@ -1342,7 +1372,7 @@ def makegp_fourier(psr, prior, components, T=None, mean=None, fourierbasis=fouri
 
 # for use in ArrayLikelihood. Same process for all pulsars.
 def makecommongp_fourier(psrs, prior, components, T, fourierbasis=fourierbasis, means=None, common=[], exclude=['f', 'df'], vector=False,
-                         name='fourierCommonGP', meansname='meanFourierCommonGP'):
+                         name='fourierCommonGP', meansname='meanFourierCommonGP', clip=FOURIER_CLIP):
     argspec = inspect.getfullargspec(prior)
 
     # ncomp handles whether components is int, dictionary (keyed off parameters), or array of Fourier modes
@@ -1364,12 +1394,16 @@ def makecommongp_fourier(psrs, prior, components, T, fourierbasis=fourierbasis, 
     fs, dfs, fmats = zip(*[fourierbasis(psr, components, T=T) for psr in psrs])
     f, df = fs[0], dfs[0]
 
+    bounds = _clip_bounds(fmats, clip)
+    if bounds is not None:
+        bounds = bounds[0][:, None], bounds[1][:, None]
+
     if vector:
         vprior = jax.vmap(prior, in_axes=[None, None] +
                                          [0 if f'({len(psrs)})' in arg else None for arg in argmap])
 
         def priorfunc(params):
-            return vprior(f, df, *[params[arg] for arg in argmap])
+            return _clip_phi(vprior(f, df, *[params[arg] for arg in argmap]), bounds, 2)
 
         priorfunc.params = sorted(argmap)
         priorfunc.type = getattr(prior, 'type', None)
@@ -1380,7 +1414,7 @@ def makecommongp_fourier(psrs, prior, components, T, fourierbasis=fourierbasis, 
         def priorfunc(params):
             vpars = [utils.jnparray([params[arg] for arg in argmap]) if isinstance(argmap, list) else params[argmap]
                     for argmap in argmaps]
-            return vprior(f, df, *vpars)
+            return _clip_phi(vprior(f, df, *vpars), bounds, 2)
 
         priorfunc.params = sorted(set(sum([argmap if isinstance(argmap, list) else [argmap] for argmap in argmaps], [])))
         priorfunc.type = getattr(prior, 'type', None)
@@ -1477,7 +1511,7 @@ def makegp_fourier_allpsr(psrs, prior, components, T=None, fourierbasis=fourierb
 
 
 def makeglobalgp_fourier(psrs, priors, orfs, components, T, fourierbasis=fourierbasis, means=None, common=[], exclude=['f', 'df'],
-                         name='fourierGlobalGP', meansname='meanFourierGlobalGP'):
+                         name='fourierGlobalGP', meansname='meanFourierGlobalGP', clip=FOURIER_CLIP):
     # ncomp handles whether components is int, dictionary (keyed off parameters), or array of Fourier modes
     ncomp = components if isinstance(components, (int, np.integer)) else len(components)
 
@@ -1494,10 +1528,26 @@ def makeglobalgp_fourier(psrs, priors, orfs, components, T, fourierbasis=fourier
     fs, dfs, fmats = zip(*[fourierbasis(psr, components, T=T) for psr in psrs])
     f, df = utils.jnparray(fs[0]), utils.jnparray(dfs[0])
 
+    # one spectrum is shared by all pulsars: clip it at the widest basis scale
+    bounds = _clip_bounds(fmats, clip)
+    if bounds is not None:
+        bounds = bounds[0].min(), bounds[1].min()
+
+        def _clipped(raw):
+            def prior(f, df, *args):
+                return _clip_phi(raw(f, df, *args), bounds)
+            prior.__signature__ = inspect.signature(raw)
+            for attr in ('fourier_covariance', 'type'):
+                if hasattr(raw, attr):
+                    setattr(prior, attr, getattr(raw, attr))
+            return prior
+    else:
+        _clipped = lambda raw: raw
+
     orfmats = [utils.jnparray([[orf(p1.pos, p2.pos) for p1 in psrs] for p2 in psrs]) for orf in orfs]
 
     if len(priors) == 1 and len(orfs) == 1:
-        prior, orfmat, argmap = priors[0], orfmats[0], argmaps[0]
+        prior, orfmat, argmap = _clipped(priors[0]), orfmats[0], argmaps[0]
 
         def priorfunc(params):
             phi = prior(f, df, *[params[arg] for arg in argmap])
@@ -1536,7 +1586,7 @@ def makeglobalgp_fourier(psrs, priors, orfs, components, T, fourierbasis=fourier
             invprior, factors = None, None
     else:
         def priorfunc(params):
-            phis = [prior(f, df, *[params[arg] for arg in argmap]) for prior, argmap in zip(priors, argmaps)]
+            phis = [_clipped(prior)(f, df, *[params[arg] for arg in argmap]) for prior, argmap in zip(priors, argmaps)]
 
             return sum(jnp.block([[jnp.make2d(val * phi) for val in row] for row in orfmat])
                        for phi, orfmat in zip(phis, orfmats))
