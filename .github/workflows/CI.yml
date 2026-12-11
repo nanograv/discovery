@@ -43,13 +43,13 @@ jobs:
         if [ "$DEPS" = lowest ]; then
           # Hold discovery's own dependencies at their lower bounds.
           uv pip compile pyproject.toml --resolution lowest-direct -o "$RUNNER_TEMP/constraints.txt"
-          uv pip install -e . pytest pytest-cov numpyro -c "$RUNNER_TEMP/constraints.txt"
+          uv pip install -e . pytest pytest-cov pytest-xdist numpyro -c "$RUNNER_TEMP/constraints.txt"
         else
-          uv pip install -e . pytest pytest-cov numpyro
+          uv pip install -e . pytest pytest-cov pytest-xdist numpyro
         fi
         uv pip list
     - name: Test with pytest
-      run: pytest -v --junitxml=report/junit.xml
+      run: pytest -v -n auto --dist loadfile --durations=20 --junitxml=report/junit.xml
     - name: Upload test report
       if: ${{ !cancelled() }}
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
