@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Nested reference+delta increment for the fused path (VERIFIED f64) &#8212; Discovery 0.6.0 documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../_static/plot_directive.css" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx_autodoc_typehints.css?v=057ac668" />
+    <link rel="stylesheet" type="text/css" href="../../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+
+    <script src="../../_static/documentation_options.js?v=8fa8b3e9"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
+    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'design/single_precision/research_nested';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="../../_static/searchtools.js"></script>
+    <script src="../../_static/language_data.js"></script>
+    <script src="../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">Discovery 0.6.0 documentation</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../installation.html">
+    Installation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../quickstart.html">
+    Quick Start
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guide/overview.html">
+    Overview
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guide/model_summary.html">
+    Inspecting a model
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/basic_likelihood.html">
+    Basic Likelihood
+  </a>
+</li>
+
+            <li class="nav-item dropdown">
+                <button class="btn dropdown-toggle nav-item" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false"
+                aria-controls="pst-nav-more-links">
+                    More
+                </button>
+                <ul id="pst-nav-more-links" class="dropdown-menu">
+                    
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../tutorials/curn_example.html">
+    How best to run a CURN model
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../tutorials/params_example.html">
+    Fast likelihood evaluation with Params
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../tutorials/optimal_statistic.html">
+    Optimal Statistic
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../tutorials/simulations.html">
+    Simulations
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../tutorials/cookbook_models.html">
+    Model cookbook
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../tutorials/cw_extsignal_example.html">
+    Sampling a continuous-wave signal on its own Fourier basis
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../examples.html">
+    More examples
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../components/noise_signals.html">
+    Noise and Signal Components
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../components/chromatic_noise.html">
+    Chromatic noise analyses
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../components/priors_spectra.html">
+    GP Priors and Spectra
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../components/orf.html">
+    Overlap Reduction Functions
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../components/delays.html">
+    Deterministic Delays
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../guide/data_model.html">
+    Data Model
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../guide/pulsar_data.html">
+    Pulsar Data
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../advanced/conditional_sampling.html">
+    Conditional Sampling of GP Coefficients
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../advanced/single_precision.html">
+    Single-precision likelihoods (and the reference–delta trick)
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../metamatrix.html">
+    Metamatrix: graph-based kernels (user guide)
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../api/index.html">
+    API Reference
+  </a>
+</li>
+
+                </ul>
+            </li>
+            
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+        
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../installation.html">
+    Installation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../quickstart.html">
+    Quick Start
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guide/overview.html">
+    Overview
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guide/model_summary.html">
+    Inspecting a model
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/basic_likelihood.html">
+    Basic Likelihood
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/curn_example.html">
+    How best to run a CURN model
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/params_example.html">
+    Fast likelihood evaluation with Params
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/optimal_statistic.html">
+    Optimal Statistic
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/simulations.html">
+    Simulations
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/cookbook_models.html">
+    Model cookbook
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/cw_extsignal_example.html">
+    Sampling a continuous-wave signal on its own Fourier basis
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../examples.html">
+    More examples
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../components/noise_signals.html">
+    Noise and Signal Components
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../components/chromatic_noise.html">
+    Chromatic noise analyses
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../components/priors_spectra.html">
+    GP Priors and Spectra
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../components/orf.html">
+    Overlap Reduction Functions
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../components/delays.html">
+    Deterministic Delays
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guide/data_model.html">
+    Data Model
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guide/pulsar_data.html">
+    Pulsar Data
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../advanced/conditional_sampling.html">
+    Conditional Sampling of GP Coefficients
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../advanced/single_precision.html">
+    Single-precision likelihoods (and the reference–delta trick)
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../metamatrix.html">
+    Metamatrix: graph-based kernels (user guide)
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../api/index.html">
+    API Reference
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+      </div>
+    
+  </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Nested reference+delta increment for the fused path (VERIFIED f64)</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="nested-reference-delta-increment-for-the-fused-path-verified-f64">
+<h1>Nested reference+delta increment for the fused path (VERIFIED f64)<a class="headerlink" href="#nested-reference-delta-increment-for-the-fused-path-verified-f64" title="Link to this heading">#</a></h1>
+<blockquote>
+<div><p><strong>Status (verified, exact).</strong> Checked against an mpmath (60-digit) ground truth
+with the decomposition and the brute-force dense <span class="math notranslate nohighlight">\(\Sigma\)</span> built from <em>identical</em>
+inputs: the fused decomposition is algebraically <strong>exact</strong> (matches brute <span class="math notranslate nohighlight">\(\ln L\)</span> to
+<span class="math notranslate nohighlight">\(\sim2\times10^{-14}\)</span>, <span class="math notranslate nohighlight">\(=\)</span> the f64<span class="math notranslate nohighlight">\(\to\)</span>mpmath input-conversion residual), and the
+<strong>f64 increment formula holds machine precision (<span class="math notranslate nohighlight">\(\sim10^{-16}\)</span> absolute) at every
+move size</strong> (<span class="math notranslate nohighlight">\(10^{-1}\ldots10^{-9}\)</span>). The three formerly-flagged points in §6 are
+resolved.</p>
+<p>The point worth keeping: a naive f64 <em>difference</em> of two <span class="math notranslate nohighlight">\(\ln L\)</span>’s (<span class="math notranslate nohighlight">\(\sim10^3\)</span> each,
+dense <span class="math notranslate nohighlight">\(\Sigma\)</span> solve at <span class="math notranslate nohighlight">\(\mathrm{cond}\sim10^3\)</span>) is only good to <span class="math notranslate nohighlight">\(\sim10^{-9}\)</span> — a
+<span class="math notranslate nohighlight">\(\sim7\)</span>-digit loss. The direct increment avoids that subtraction and stays at
+<span class="math notranslate nohighlight">\(\sim 10^{-16}\)</span>. That 7-digit gap is exactly what destroys the naive path in float32
+and exactly what reference+delta sidesteps.</p>
+</div></blockquote>
+<p>Companion to <code class="docutils literal notranslate"><span class="pre">research_refdelta.md</span></code>. That note worked out the
+single-level increments (§2 quadratic, §3 merged logdet) and the sampled-WN extension
+(§7, two perturbations). <strong>This note carries them into the fused two-level path</strong>
+(<code class="docutils literal notranslate"><span class="pre">vectorwoodburyjointsolve</span></code> → <code class="docutils literal notranslate"><span class="pre">globalwoodbury_fused</span></code>), where the inner per-pulsar
+intrinsic-red-noise (IRN) GP <em>and</em> the outer cross-pulsar (GW) GP are both sampled.</p>
+<p>The result is mechanical: it is the §2 inner resolvent increment (batched per pulsar),
+propagated through the <em>linear</em> projection, fed as the <span class="math notranslate nohighlight">\(\Delta v\)</span>/<span class="math notranslate nohighlight">\(\Delta G\)</span> of the §7
+outer two-perturbation increment. Batching is preserved because the inner step stays
+per-pulsar.</p>
+<hr class="docutils" />
+<section id="quantities-matched-to-the-code">
+<h2>0. Quantities, matched to the code<a class="headerlink" href="#quantities-matched-to-the-code" title="Link to this heading">#</a></h2>
+<p>Per pulsar <span class="math notranslate nohighlight">\(i\)</span>, all <strong>fixed</strong> (white noise <span class="math notranslate nohighlight">\(N_i\)</span> frozen, bases fixed) → fold to f64
+constants (<code class="docutils literal notranslate"><span class="pre">vectorwoodburyjointsolve</span></code>):</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>symbol</p></th>
+<th class="head"><p>code</p></th>
+<th class="head"><p>definition</p></th>
+<th class="head"><p>shape</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(a_i\)</span></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ytNmy_consts[i]</span></code></p></td>
+<td><p><span class="math notranslate nohighlight">\(y_i^{\mathsf T} N_i^{-1} y_i\)</span> (leaf data term, <strong>pinned f64</strong>)</p></td>
+<td><p>scalar</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(b_{\mathrm{in},i}\)</span></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">FtNmy_in[i]</span></code></p></td>
+<td><p><span class="math notranslate nohighlight">\(F_{\mathrm{in},i}^{\mathsf T} N_i^{-1} y_i\)</span></p></td>
+<td><p><span class="math notranslate nohighlight">\(m_{\mathrm{in}}\)</span></p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(b_{\mathrm{out},i}\)</span></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">FtNmy_out[i]</span></code></p></td>
+<td><p><span class="math notranslate nohighlight">\(F_{\mathrm{out},i}^{\mathsf T} N_i^{-1} y_i\)</span></p></td>
+<td><p><span class="math notranslate nohighlight">\(m_{\mathrm{out}}\)</span></p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(G_{\mathrm{in},i}\)</span></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">FtNmF_in[i]</span></code></p></td>
+<td><p><span class="math notranslate nohighlight">\(F_{\mathrm{in},i}^{\mathsf T} N_i^{-1} F_{\mathrm{in},i}\)</span></p></td>
+<td><p><span class="math notranslate nohighlight">\(m_{\mathrm{in}}\times m_{\mathrm{in}}\)</span></p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(G_{\mathrm{out},i}\)</span></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">FtNmF_out[i]</span></code></p></td>
+<td><p><span class="math notranslate nohighlight">\(F_{\mathrm{out},i}^{\mathsf T} N_i^{-1} F_{\mathrm{out},i}\)</span></p></td>
+<td><p><span class="math notranslate nohighlight">\(m_{\mathrm{out}}\times m_{\mathrm{out}}\)</span></p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(H_i\)</span></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">FtNmF_cross[i]</span></code></p></td>
+<td><p><span class="math notranslate nohighlight">\(F_{\mathrm{in},i}^{\mathsf T} N_i^{-1} F_{\mathrm{out},i}\)</span> (<code class="docutils literal notranslate"><span class="pre">FtNmF_cross_out[i]</span></code><span class="math notranslate nohighlight">\(=H_i^{\mathsf T}\)</span>)</p></td>
+<td><p><span class="math notranslate nohighlight">\(m_{\mathrm{in}}\times m_{\mathrm{out}}\)</span></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>Sampled:</strong> inner prior <span class="math notranslate nohighlight">\(\Phi_{\mathrm{in},i}\)</span> (per-pulsar IRN, diagonal for
+power-law) and outer prior <span class="math notranslate nohighlight">\(\Phi_{\mathrm{gw}}\)</span> (dense across pulsars via the ORF). The
+code carries the inverses <span class="math notranslate nohighlight">\(P^{\mathrm{m}}_{\mathrm{in},i}=\Phi_{\mathrm{in},i}^{-1}\)</span>,
+<span class="math notranslate nohighlight">\(P^{\mathrm{m}}_{\mathrm{gw}}=\Phi_{\mathrm{gw}}^{-1}\)</span>.</p>
+<p><strong>Inner solve</strong> (batched over <span class="math notranslate nohighlight">\(i\)</span>):</p>
+<div class="math notranslate nohighlight">
+\[C_{\mathrm{in},i} = \Phi_{\mathrm{in},i}^{-1} + G_{\mathrm{in},i},\qquad
+\mu_{y,i} = C_{\mathrm{in},i}^{-1} b_{\mathrm{in},i},\qquad
+\mu_{F,i} = C_{\mathrm{in},i}^{-1} H_i .\]</div>
+<p><strong>Projection</strong> (per pulsar):</p>
+<div class="math notranslate nohighlight">
+\[\tilde a_i = a_i - b_{\mathrm{in},i}^{\mathsf T}\mu_{y,i},\qquad
+\tilde b_i = b_{\mathrm{out},i} - H_i^{\mathsf T}\mu_{y,i},\qquad
+\tilde G_i = G_{\mathrm{out},i} - H_i^{\mathsf T}\mu_{F,i},\]</div>
+<p>(i.e. <code class="docutils literal notranslate"><span class="pre">ytNmy_proj[i]</span></code>, <code class="docutils literal notranslate"><span class="pre">FtNmy_proj[i]</span></code>, <code class="docutils literal notranslate"><span class="pre">FtNmF_proj[i]</span></code>).</p>
+<p><strong>Outer solve</strong> (<code class="docutils literal notranslate"><span class="pre">globalwoodbury_fused</span></code>), stacking over pulsars
+(<span class="math notranslate nohighlight">\(\tilde a = \sum_i \tilde a_i\)</span>, <span class="math notranslate nohighlight">\(\tilde b = \mathrm{stack}_i\,\tilde b_i\)</span>,
+<span class="math notranslate nohighlight">\(\tilde G = \mathrm{blockdiag}_i\,\tilde G_i\)</span>):</p>
+<div class="math notranslate nohighlight">
+\[C_{\mathrm{out}} = \Phi_{\mathrm{gw}}^{-1} + \tilde G,\qquad
+\nu = C_{\mathrm{out}}^{-1}\tilde b,\qquad
+\ln L = -\tfrac12\big[\,\tilde a - \tilde b^{\mathsf T}\nu + \mathcal L_{\det}\,\big] + \text{const},\]</div>
+<p>where the cross-pulsar coupling enters only through <span class="math notranslate nohighlight">\(\Phi_{\mathrm{gw}}^{-1}\)</span> (the dense
+ORF block).</p>
+<p><strong>Log-determinant</strong> (<span class="math notranslate nohighlight">\(\theta\)</span>-dependent part; <span class="math notranslate nohighlight">\(\ln\det N_i\)</span> is fixed and cancels). Using
+the §3 identity <span class="math notranslate nohighlight">\(\ln\det\Phi + \ln\det C = \ln\det(I+\Phi G)\)</span> at each level:</p>
+<div class="math notranslate nohighlight">
+\[\mathcal L_{\det} = \underbrace{\sum_i \ln\det\!\big(I + \Phi_{\mathrm{in},i} G_{\mathrm{in},i}\big)}_{\text{inner, batched per pulsar}} \;+\; \underbrace{\ln\det\!\big(I + \Phi_{\mathrm{gw}} \tilde G\big)}_{\text{outer}} .\]</div>
+<p>The total GP-explained quadratic is
+<span class="math notranslate nohighlight">\(Q_{\mathrm{tot}} = \sum_i b_{\mathrm{in},i}^{\mathsf T}\mu_{y,i} + \tilde b^{\mathsf T}\nu\)</span>
+(inner + outer explained), and <span class="math notranslate nohighlight">\(\tilde a - \tilde b^{\mathsf T}\nu = a_{\mathrm{leaf}} - Q_{\mathrm{tot}}\)</span>
+with <span class="math notranslate nohighlight">\(a_{\mathrm{leaf}} = \sum_i a_i\)</span> <strong>fixed</strong> — so the fixed leaf cancels in the
+difference, as required.</p>
+</section>
+<hr class="docutils" />
+<section id="reference-baselines-computed-once-f64">
+<h2>1. Reference baselines (computed once, f64)<a class="headerlink" href="#reference-baselines-computed-once-f64" title="Link to this heading">#</a></h2>
+<p>Supply two reference covariances: <span class="math notranslate nohighlight">\(\Phi^{\mathrm{ref}}_{\mathrm{in},i}\)</span> (per pulsar) and
+<span class="math notranslate nohighlight">\(\Phi^{\mathrm{ref}}_{\mathrm{gw}}\)</span>. Evaluate <em>everything in §0 at the reference</em> in f64
+and store <span class="math notranslate nohighlight">\(C^{\mathrm{ref}}_{\mathrm{in},i}\)</span>, <span class="math notranslate nohighlight">\(\mu^{\mathrm{ref}}_{y,i}\)</span>,
+<span class="math notranslate nohighlight">\(\mu^{\mathrm{ref}}_{F,i}\)</span>, <span class="math notranslate nohighlight">\(\tilde a^{\mathrm{ref}}_i\)</span>, <span class="math notranslate nohighlight">\(\tilde b^{\mathrm{ref}}_i\)</span>,
+<span class="math notranslate nohighlight">\(\tilde G^{\mathrm{ref}}_i\)</span>, <span class="math notranslate nohighlight">\(C^{\mathrm{ref}}_{\mathrm{out}}\)</span>,
+<span class="math notranslate nohighlight">\(\nu_{\mathrm{ref}} = (C^{\mathrm{ref}}_{\mathrm{out}})^{-1}\tilde b^{\mathrm{ref}}\)</span>, and
+<span class="math notranslate nohighlight">\(\ln L_{\mathrm{ref}}\)</span>. Under fixed white noise these all fold to f64 constants
+automatically.</p>
+</section>
+<hr class="docutils" />
+<section id="inner-increments-batched-per-pulsar-2-resolvent">
+<h2>2. Inner increments (batched per pulsar) — §2 resolvent<a class="headerlink" href="#inner-increments-batched-per-pulsar-2-resolvent" title="Link to this heading">#</a></h2>
+<p>With <span class="math notranslate nohighlight">\(\Delta\Phi_{\mathrm{in},i} = \Phi_{\mathrm{in},i} - \Phi^{\mathrm{ref}}_{\mathrm{in},i}\)</span>
+(diagonal; form in log-space, §5 of the companion) and
+<span class="math notranslate nohighlight">\(\Delta D_{\mathrm{in},i} = \Phi_{\mathrm{in},i}^{-1} - (\Phi^{\mathrm{ref}}_{\mathrm{in},i})^{-1}\)</span>,
+the resolvent identity gives</p>
+<div class="math notranslate nohighlight">
+\[\Delta\mu_{y,i} = \big(C_{\mathrm{in},i}^{-1} - (C^{\mathrm{ref}}_{\mathrm{in},i})^{-1}\big) b_{\mathrm{in},i} = -\,C_{\mathrm{in},i}^{-1}\,\Delta D_{\mathrm{in},i}\,\mu^{\mathrm{ref}}_{y,i},\qquad
+\Delta\mu_{F,i} = -\,C_{\mathrm{in},i}^{-1}\,\Delta D_{\mathrm{in},i}\,\mu^{\mathrm{ref}}_{F,i}.\]</div>
+<p>Because <span class="math notranslate nohighlight">\(\Phi_{\mathrm{in}}\)</span> is <strong>diagonal</strong>, form <span class="math notranslate nohighlight">\(\Delta D_{\mathrm{in},i}\)</span> per mode
+(<span class="math notranslate nohighlight">\(1/\Phi_{\mathrm{in},j} - 1/\Phi^{\mathrm{ref}}_{\mathrm{in},j}\)</span>, computed safely as
+<span class="math notranslate nohighlight">\(-\Delta\Phi_j/(\Phi_j\Phi^{\mathrm{ref}}_j)\)</span> — no inverse-difference cancellation). Both
+<span class="math notranslate nohighlight">\(\Delta\mu\)</span>’s reuse the same <span class="math notranslate nohighlight">\(C_{\mathrm{in},i}^{-1}\Delta D_{\mathrm{in},i}\)</span> applied to
+the reference <span class="math notranslate nohighlight">\(\mu\)</span>’s → one batched per-pulsar solve. <strong>Batching preserved.</strong></p>
+</section>
+<hr class="docutils" />
+<section id="projection-increments-per-pulsar-linear-direct">
+<h2>3. Projection increments (per pulsar) — linear, direct<a class="headerlink" href="#projection-increments-per-pulsar-linear-direct" title="Link to this heading">#</a></h2>
+<p><span class="math notranslate nohighlight">\(b_{\mathrm{in},i}, b_{\mathrm{out},i}, H_i\)</span> are fixed, so the projected increments are
+linear in the inner <span class="math notranslate nohighlight">\(\Delta\mu\)</span>:</p>
+<div class="math notranslate nohighlight">
+\[\Delta\tilde a_i = -\,b_{\mathrm{in},i}^{\mathsf T}\Delta\mu_{y,i},\qquad
+\Delta\tilde b_i = -\,H_i^{\mathsf T}\Delta\mu_{y,i},\qquad
+\Delta\tilde G_i = -\,H_i^{\mathsf T}\Delta\mu_{F,i}.\]</div>
+<p>No big-minus-big: each is a small contraction of the (small) inner increment. Stack to
+<span class="math notranslate nohighlight">\(\Delta\tilde b = \mathrm{stack}_i\,\Delta\tilde b_i\)</span>,
+<span class="math notranslate nohighlight">\(\Delta\tilde G = \mathrm{blockdiag}_i\,\Delta\tilde G_i\)</span>,
+<span class="math notranslate nohighlight">\(\Delta\tilde a = \sum_i \Delta\tilde a_i\)</span>.</p>
+</section>
+<hr class="docutils" />
+<section id="outer-increment-7-two-perturbation">
+<h2>4. Outer increment — §7 two-perturbation<a class="headerlink" href="#outer-increment-7-two-perturbation" title="Link to this heading">#</a></h2>
+<p>The outer level sees <strong>two</strong> perturbations:
+<span class="math notranslate nohighlight">\(\Delta D_{\mathrm{gw}} = \Phi_{\mathrm{gw}}^{-1} - (\Phi^{\mathrm{ref}}_{\mathrm{gw}})^{-1}\)</span>
+(from the GW prior; route via <span class="math notranslate nohighlight">\(\Delta\Phi_{\mathrm{gw}} = \Phi_{\mathrm{gw}} - \Phi^{\mathrm{ref}}_{\mathrm{gw}}\)</span>, dense ORF)
+and <span class="math notranslate nohighlight">\(\Delta\tilde G\)</span> (from the inner GP). Combined:
+<span class="math notranslate nohighlight">\(\Delta K_{\mathrm{out}} = \Delta D_{\mathrm{gw}} + \Delta\tilde G\)</span>. Apply the companion’s
+§7 forms with <span class="math notranslate nohighlight">\(v\to\tilde b\)</span>, <span class="math notranslate nohighlight">\(C\to C_{\mathrm{out}}\)</span>.</p>
+<p><strong>Quadratic</strong> (<span class="math notranslate nohighlight">\(\nu = C_{\mathrm{out}}^{-1}\tilde b\)</span>,
+<span class="math notranslate nohighlight">\(\nu_{\mathrm{ref}} = (C^{\mathrm{ref}}_{\mathrm{out}})^{-1}\tilde b^{\mathrm{ref}}\)</span>):</p>
+<div class="math notranslate nohighlight">
+\[\Delta Q_{\mathrm{out}} = \Delta\tilde b^{\mathsf T}\nu \;+\; (\tilde b^{\mathrm{ref}})^{\mathsf T}\,C_{\mathrm{out}}^{-1}\big(\Delta\tilde b - \Delta K_{\mathrm{out}}\,\nu_{\mathrm{ref}}\big).\]</div>
+<p><strong>Outer logdet</strong> (merged, §3/§7), with
+<span class="math notranslate nohighlight">\(S_{0,\mathrm{out}} = I + \Phi^{\mathrm{ref}}_{\mathrm{gw}}\tilde G^{\mathrm{ref}}\)</span> and
+<strong>current</strong> <span class="math notranslate nohighlight">\(\tilde G\)</span> (see §6.1):</p>
+<div class="math notranslate nohighlight">
+\[\Delta\mathcal L_{\det,\mathrm{out}} = \operatorname{slogdet}\!\Big(I + S_{0,\mathrm{out}}^{-1}\big(\Phi^{\mathrm{ref}}_{\mathrm{gw}}\,\Delta\tilde G + \Delta\Phi_{\mathrm{gw}}\,\tilde G\big)\Big).\]</div>
+<p><strong>Inner logdet increment</strong> (batched per pulsar, §3, <span class="math notranslate nohighlight">\(G_{\mathrm{in},i}\)</span> fixed,
+<span class="math notranslate nohighlight">\(S_{0,\mathrm{in},i} = I + \Phi^{\mathrm{ref}}_{\mathrm{in},i} G_{\mathrm{in},i}\)</span>):</p>
+<div class="math notranslate nohighlight">
+\[\Delta\mathcal L_{\det,\mathrm{in},i} = \operatorname{slogdet}\!\Big(I + S_{0,\mathrm{in},i}^{-1}\,\Delta\Phi_{\mathrm{in},i}\,G_{\mathrm{in},i}\Big),\qquad
+\Delta\mathcal L_{\det} = \sum_i \Delta\mathcal L_{\det,\mathrm{in},i} + \Delta\mathcal L_{\det,\mathrm{out}}.\]</div>
+</section>
+<hr class="docutils" />
+<section id="assembly">
+<h2>5. Assembly<a class="headerlink" href="#assembly" title="Link to this heading">#</a></h2>
+<div class="math notranslate nohighlight">
+\[\Delta\ln L = -\tfrac12\big[(\Delta\tilde a - \Delta Q_{\mathrm{out}}) + \Delta\mathcal L_{\det}\big],\qquad
+\ln L(\theta) = \underbrace{\ln L_{\mathrm{ref}}}_{\text{f64}} + \underbrace{\Delta\ln L}_{\text{f32}}\]</div>
+<p>(final scalar add in f64). Equivalently <span class="math notranslate nohighlight">\(\tfrac12\Delta Q_{\mathrm{tot}} - \tfrac12\Delta\mathcal L_{\det}\)</span>
+with <span class="math notranslate nohighlight">\(\Delta Q_{\mathrm{tot}} = -\Delta\tilde a + \Delta Q_{\mathrm{out}}\)</span>. Everything past
+the inner batched solve lives in the small <span class="math notranslate nohighlight">\(n_{\mathrm{gp}}\)</span> space and is f32-safe.</p>
+</section>
+<hr class="docutils" />
+<section id="verification-done-and-the-resolved-points">
+<h2>6. Verification (done) and the resolved points<a class="headerlink" href="#verification-done-and-the-resolved-points" title="Link to this heading">#</a></h2>
+<p>A standalone check (now <code class="docutils literal notranslate"><span class="pre">tests/single_precision/test_refdelta_nested.py</span></code>) builds the
+nested likelihood two ways and compares the increment to an mpmath (60-digit) ground
+truth. <strong>Both the decomposition and the brute-force <span class="math notranslate nohighlight">\(\Sigma\)</span> must be built from
+identical inputs</strong> — an early version built <span class="math notranslate nohighlight">\(\Sigma\)</span> in f64 and the decomposition in
+mpmath, which manufactured a spurious <span class="math notranslate nohighlight">\(\sim5\times10^{-10}\)</span> “disagreement” that was
+really a <span class="math notranslate nohighlight">\(10^{-14}\)</span> input mismatch amplified by <span class="math notranslate nohighlight">\(\mathrm{cond}\cdot|\ln L|\)</span>. Once fixed
+(2 pulsars, <span class="math notranslate nohighlight">\(m_{\mathrm{in}}=4\)</span>, <span class="math notranslate nohighlight">\(m_{\mathrm{out}}=3\)</span>, <span class="math notranslate nohighlight">\(|\ln L|\sim1670\)</span>):</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">decomp</span> <span class="o">-</span> <span class="n">brute</span>  <span class="p">(</span><span class="n">both</span> <span class="n">mpmath</span><span class="p">,</span> <span class="n">exact</span> <span class="n">identity</span><span class="p">)</span>         <span class="mf">2e-14</span>   <span class="o">&lt;-</span> <span class="n">algebraically</span> <span class="n">exact</span>
+<span class="n">move</span>    <span class="n">f64</span> <span class="n">FORMULA</span> <span class="n">err</span>     <span class="n">f64</span> <span class="n">BRUTE</span><span class="o">-</span><span class="n">difference</span> <span class="n">err</span>
+<span class="mf">1e-1</span>    <span class="mf">3.0e-16</span>             <span class="mf">1.4e-9</span>
+<span class="mf">1e-3</span>    <span class="mf">3.6e-17</span>             <span class="mf">1.8e-9</span>
+<span class="mf">1e-6</span>    <span class="mf">1.2e-16</span>             <span class="mf">1.4e-9</span>
+<span class="mf">1e-9</span>    <span class="mf">1.5e-17</span>             <span class="mf">1.9e-9</span>
+</pre></div>
+</div>
+<p>The formula holds <span class="math notranslate nohighlight">\(\sim10^{-16}\)</span> regardless of move size; the brute <em>difference</em> is
+pinned at <span class="math notranslate nohighlight">\(\sim10^{-9}\)</span> (its own conditioning, not the formula’s). Earlier numbers that
+called <span class="math notranslate nohighlight">\(\sim10^{-9}\)</span> a “f64 floor” were comparing the exact formula against that
+inaccurate brute reference — the formula was never the limit.</p>
+<p>Resolutions of the formerly-flagged points:</p>
+<ol class="arabic simple">
+<li><p><strong><span class="math notranslate nohighlight">\(\Delta\mathcal L_{\det,\mathrm{out}}\)</span></strong> uses <strong>current</strong> <span class="math notranslate nohighlight">\(\tilde G\)</span> in the
+<span class="math notranslate nohighlight">\(\Delta\Phi_{\mathrm{gw}}\tilde G\)</span> term. Proof:
+<span class="math notranslate nohighlight">\(\Phi_{\mathrm{gw}}\tilde G - \Phi^{\mathrm{ref}}_{\mathrm{gw}}\tilde G^{\mathrm{ref}} = \Phi^{\mathrm{ref}}_{\mathrm{gw}}\Delta\tilde G + \Delta\Phi_{\mathrm{gw}}\tilde G\)</span>
+identically, so the boxed §4 form follows with current <span class="math notranslate nohighlight">\(\tilde G\)</span>.</p></li>
+<li><p><strong>Sign/convention:</strong> compute <span class="math notranslate nohighlight">\(\ln\det(I+\Phi G)\)</span> directly via the §3 identity at each
+level (don’t reconstruct from the code’s separate <code class="docutils literal notranslate"><span class="pre">lP</span></code>/<code class="docutils literal notranslate"><span class="pre">lS</span></code>; map onto this when
+wiring the graph, but the math object is <span class="math notranslate nohighlight">\(\ln\det(I+\Phi G)\)</span>).</p></li>
+<li><p><strong><span class="math notranslate nohighlight">\(\Delta Q_{\mathrm{out}}\)</span> cross term</strong> is the exact resolvent identity (current
+<span class="math notranslate nohighlight">\(C_{\mathrm{out}}^{-1}\)</span>, <span class="math notranslate nohighlight">\(\nu\)</span>; reference <span class="math notranslate nohighlight">\(\tilde b^{\mathrm{ref}}\)</span>, <span class="math notranslate nohighlight">\(\nu_{\mathrm{ref}}\)</span>)
+— no approximation; collapses to §2/§3 when <span class="math notranslate nohighlight">\(\Delta\tilde G = 0\)</span>.</p></li>
+</ol>
+<p>Caveat for the test: draw <span class="math notranslate nohighlight">\(\Phi_{\mathrm{gw}}\)</span> conditioned (the toy occasionally hit an
+ill-conditioned random SPD, harmless here but worth avoiding in CI).</p>
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#quantities-matched-to-the-code">0. Quantities, matched to the code</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reference-baselines-computed-once-f64">1. Reference baselines (computed once, f64)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#inner-increments-batched-per-pulsar-2-resolvent">2. Inner increments (batched per pulsar) — §2 resolvent</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#projection-increments-per-pulsar-linear-direct">3. Projection increments (per pulsar) — linear, direct</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#outer-increment-7-two-perturbation">4. Outer increment — §7 two-perturbation</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#assembly">5. Assembly</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#verification-done-and-the-resolved-points">6. Verification (done) and the resolved points</a></li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="../../_sources/design/single_precision/research_nested.md.txt">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2026, Michele Vallisneri.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.1.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

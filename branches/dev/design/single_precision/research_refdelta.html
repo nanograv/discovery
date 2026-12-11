@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Reference + delta likelihood: the analytic increments (Sec. IV–V distilled) &#8212; Discovery 0.6.0 documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../_static/plot_directive.css" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx_autodoc_typehints.css?v=057ac668" />
+    <link rel="stylesheet" type="text/css" href="../../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+
+    <script src="../../_static/documentation_options.js?v=8fa8b3e9"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
+    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'design/single_precision/research_refdelta';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="../../_static/searchtools.js"></script>
+    <script src="../../_static/language_data.js"></script>
+    <script src="../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">Discovery 0.6.0 documentation</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../installation.html">
+    Installation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../quickstart.html">
+    Quick Start
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guide/overview.html">
+    Overview
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guide/model_summary.html">
+    Inspecting a model
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/basic_likelihood.html">
+    Basic Likelihood
+  </a>
+</li>
+
+            <li class="nav-item dropdown">
+                <button class="btn dropdown-toggle nav-item" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false"
+                aria-controls="pst-nav-more-links">
+                    More
+                </button>
+                <ul id="pst-nav-more-links" class="dropdown-menu">
+                    
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../tutorials/curn_example.html">
+    How best to run a CURN model
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../tutorials/params_example.html">
+    Fast likelihood evaluation with Params
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../tutorials/optimal_statistic.html">
+    Optimal Statistic
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../tutorials/simulations.html">
+    Simulations
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../tutorials/cookbook_models.html">
+    Model cookbook
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../tutorials/cw_extsignal_example.html">
+    Sampling a continuous-wave signal on its own Fourier basis
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../examples.html">
+    More examples
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../components/noise_signals.html">
+    Noise and Signal Components
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../components/chromatic_noise.html">
+    Chromatic noise analyses
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../components/priors_spectra.html">
+    GP Priors and Spectra
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../components/orf.html">
+    Overlap Reduction Functions
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../components/delays.html">
+    Deterministic Delays
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../guide/data_model.html">
+    Data Model
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../guide/pulsar_data.html">
+    Pulsar Data
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../advanced/conditional_sampling.html">
+    Conditional Sampling of GP Coefficients
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../advanced/single_precision.html">
+    Single-precision likelihoods (and the reference–delta trick)
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../metamatrix.html">
+    Metamatrix: graph-based kernels (user guide)
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../api/index.html">
+    API Reference
+  </a>
+</li>
+
+                </ul>
+            </li>
+            
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+        
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../installation.html">
+    Installation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../quickstart.html">
+    Quick Start
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guide/overview.html">
+    Overview
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guide/model_summary.html">
+    Inspecting a model
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/basic_likelihood.html">
+    Basic Likelihood
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/curn_example.html">
+    How best to run a CURN model
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/params_example.html">
+    Fast likelihood evaluation with Params
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/optimal_statistic.html">
+    Optimal Statistic
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/simulations.html">
+    Simulations
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/cookbook_models.html">
+    Model cookbook
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/cw_extsignal_example.html">
+    Sampling a continuous-wave signal on its own Fourier basis
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../examples.html">
+    More examples
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../components/noise_signals.html">
+    Noise and Signal Components
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../components/chromatic_noise.html">
+    Chromatic noise analyses
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../components/priors_spectra.html">
+    GP Priors and Spectra
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../components/orf.html">
+    Overlap Reduction Functions
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../components/delays.html">
+    Deterministic Delays
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guide/data_model.html">
+    Data Model
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guide/pulsar_data.html">
+    Pulsar Data
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../advanced/conditional_sampling.html">
+    Conditional Sampling of GP Coefficients
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../advanced/single_precision.html">
+    Single-precision likelihoods (and the reference–delta trick)
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../metamatrix.html">
+    Metamatrix: graph-based kernels (user guide)
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../api/index.html">
+    API Reference
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+      </div>
+    
+  </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Reference + delta likelihood: the analytic increments (Sec. IV–V distilled)</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="reference-delta-likelihood-the-analytic-increments-sec-ivv-distilled">
+<h1>Reference + delta likelihood: the analytic increments (Sec. IV–V distilled)<a class="headerlink" href="#reference-delta-likelihood-the-analytic-increments-sec-ivv-distilled" title="Link to this heading">#</a></h1>
+<p>Analytic increment formulas for the single-level reference+delta likelihood.
+Self-contained; companion nested/fused math is in
+<a class="reference internal" href="research_nested.html"><span class="std std-doc">research_nested.md</span></a>.</p>
+<hr class="docutils" />
+<section id="notation-brief-notation-used-throughout">
+<h2>0. Notation (brief notation, used throughout)<a class="headerlink" href="#notation-brief-notation-used-throughout" title="Link to this heading">#</a></h2>
+<p>Single-pulsar marginalized GP likelihood, Woodbury form:</p>
+<div class="math notranslate nohighlight">
+\[C(\theta) = \Phi(\theta)^{-1} + F^{\mathsf T}N^{-1}F,\]</div>
+<div class="math notranslate nohighlight">
+\[\ln L(\theta) = -\tfrac12\Big[\, y^{\mathsf T}N^{-1}y \;-\; v^{\mathsf T}C(\theta)^{-1}v \;+\; \ln\det N \;+\; \ln\det\Phi(\theta) \;+\; \ln\det C(\theta) \;+\; n\ln 2\pi \,\Big],\]</div>
+<p>with the brief’s shorthands</p>
+<div class="math notranslate nohighlight">
+\[v \equiv F^{\mathsf T}N^{-1}y \;(=\texttt{FtNmy}),\quad
+G \equiv F^{\mathsf T}N^{-1}F \;(=\texttt{FtNmF}),\quad
+\texttt{ytNmy}\equiv y^{\mathsf T}N^{-1}y .\]</div>
+<p>Sizes: <span class="math notranslate nohighlight">\(y\in\mathbb R^{n_{\rm toa}}\)</span> (<span class="math notranslate nohighlight">\(n_{\rm toa}\sim10^4\)</span>), <span class="math notranslate nohighlight">\(F\in\mathbb R^{n_{\rm toa}\times n_{\rm gp}}\)</span>, everything with a <span class="math notranslate nohighlight">\(C\)</span>, <span class="math notranslate nohighlight">\(\Phi\)</span>, <span class="math notranslate nohighlight">\(G\)</span>, <span class="math notranslate nohighlight">\(v\)</span> lives in the small <span class="math notranslate nohighlight">\(n_{\rm gp}\)</span> space (<span class="math notranslate nohighlight">\(n_{\rm gp}\sim10^2\)</span>). <strong>Fixed white noise</strong> (<span class="math notranslate nohighlight">\(N\)</span> frozen from single-pulsar analysis) means <span class="math notranslate nohighlight">\(v\)</span>, <span class="math notranslate nohighlight">\(G\)</span>, <code class="docutils literal notranslate"><span class="pre">ytNmy</span></code>, <span class="math notranslate nohighlight">\(\ln\det N\)</span> are all <span class="math notranslate nohighlight">\(\theta\)</span>-independent; only <span class="math notranslate nohighlight">\(\Phi(\theta)\)</span> (hence <span class="math notranslate nohighlight">\(C\)</span>) moves.</p>
+<p><strong><span class="math notranslate nohighlight">\(\Phi\)</span> is a general symmetric positive-definite matrix, not assumed diagonal.</strong> It is diagonal for the per-bin PSD models (power-law, free-spectrum), but the code must also accept dense <span class="math notranslate nohighlight">\(\Phi\)</span>: FFT-based covariances (Crisostomi et al.) are dense <em>within</em> a pulsar, and a full-array Hellings–Downs <span class="math notranslate nohighlight">\(\Phi\)</span> is dense <em>across</em> pulsars (block-diagonal in frequency, dense <span class="math notranslate nohighlight">\(n_p\times n_p\)</span> ORF block per bin). The increment formulas below are written for general <span class="math notranslate nohighlight">\(\Phi\)</span>; the diagonal case is noted only where it collapses an <span class="math notranslate nohighlight">\(m\times m\)</span> operation to a per-mode one. Write <span class="math notranslate nohighlight">\(D(\theta)\equiv\Phi(\theta)^{-1}\)</span> for the inverse — a dense matrix in general — used only as an intermediate, never formed by subtracting two inverses (see §2).</p>
+<p>The one quantity that maps onto the brief’s dangerous term is
+$<span class="math notranslate nohighlight">\(
+\underbrace{v^{\mathsf T}C^{-1}v}_{\text{brief }\texttt{FtNmy}^{\mathsf T}\mu} \;=\; v^{\mathsf T}\mu,\qquad \mu \equiv C^{-1}v .
+\)</span>$</p>
+<blockquote>
+<div><p>Cross-reference for your own notes only (Code does not need it). In the set of notes the symbols are <span class="math notranslate nohighlight">\(\delta t = y\)</span>, <span class="math notranslate nohighlight">\(T = F\)</span>, <span class="math notranslate nohighlight">\(\mathcal B = \Phi\)</span>, <span class="math notranslate nohighlight">\(\Sigma = \mathcal B^{-1}+T^{\mathsf T}N^{-1}T = C\)</span>, and <span class="math notranslate nohighlight">\(\mathcal Q = v^{\mathsf T}C^{-1}v\)</span>. The notes’ <span class="math notranslate nohighlight">\(\mathcal C = N + F\Phi F^{\mathsf T}\)</span> is the <em>big</em> covariance, not the small <span class="math notranslate nohighlight">\(C\)</span> above — don’t conflate them.</p>
+</div></blockquote>
+</section>
+<hr class="docutils" />
+<section id="the-decomposition">
+<h2>1. The decomposition<a class="headerlink" href="#the-decomposition" title="Link to this heading">#</a></h2>
+<div class="math notranslate nohighlight">
+\[\boxed{\;\ln L(\theta) = \ln L(\theta_{\rm ref}) + \Delta\ln L(\theta;\theta_{\rm ref})\;}\]</div>
+<p>with the baseline computed <strong>once in f64</strong> and only <span class="math notranslate nohighlight">\(\Delta\ln L\)</span> per call. Splitting the bracket above into its <span class="math notranslate nohighlight">\(\theta\)</span>-dependent pieces,</p>
+<div class="math notranslate nohighlight">
+\[\Delta\ln L \;=\; \tfrac12\,\Delta\mathcal Q \;-\; \tfrac12\,\Delta\mathcal L_{\det},\]</div>
+<div class="math notranslate nohighlight">
+\[\Delta\mathcal Q \equiv v^{\mathsf T}C(\theta)^{-1}v - v^{\mathsf T}C(\theta_{\rm ref})^{-1}v,
+\qquad
+\Delta\mathcal L_{\det} \equiv \big[\ln\det\Phi + \ln\det C\big]_\theta - \big[\ln\det\Phi + \ln\det C\big]_{\theta_{\rm ref}} .\]</div>
+<p>Note <code class="docutils literal notranslate"><span class="pre">ytNmy</span></code>, <span class="math notranslate nohighlight">\(\ln\det N\)</span>, <span class="math notranslate nohighlight">\(n\ln2\pi\)</span> cancel exactly in the difference under fixed WN — they never enter <span class="math notranslate nohighlight">\(\Delta\ln L\)</span>. (This is why the brief keeps <code class="docutils literal notranslate"><span class="pre">ytNmy</span></code> in f64 and does <strong>not</strong> split it.)</p>
+<p>The two increments below are each built as a <strong>direct analytic object</strong>, never as the f32 difference of two <span class="math notranslate nohighlight">\(\sim\!10^6\)</span> totals.</p>
+</section>
+<hr class="docutils" />
+<section id="quadratic-increment-brief-item-1">
+<h2>2. Quadratic increment (brief item 1)<a class="headerlink" href="#quadratic-increment-brief-item-1" title="Link to this heading">#</a></h2>
+<p>Resolvent identity (exact, <strong>no diagonal assumption</strong>). With <span class="math notranslate nohighlight">\(\Delta D \equiv D(\theta)-D(\theta_{\rm ref}) = \Phi^{-1}-\Phi_{\rm ref}^{-1}\)</span>,</p>
+<div class="math notranslate nohighlight">
+\[C(\theta)^{-1} - C(\theta_{\rm ref})^{-1} \;=\; -\,C(\theta)^{-1}\,\Delta D\,C(\theta_{\rm ref})^{-1},\]</div>
+<div class="math notranslate nohighlight">
+\[\Delta\mathcal Q = v^{\mathsf T}\big(C^{-1}-C_{\rm ref}^{-1}\big)v = -\,u^{\mathsf T}\,\Delta D\,u_{\rm ref},
+\qquad u\equiv C(\theta)^{-1}v,\;\; u_{\rm ref}\equiv C(\theta_{\rm ref})^{-1}v .\]</div>
+<p>For dense <span class="math notranslate nohighlight">\(\Phi\)</span>, do <strong>not</strong> form <span class="math notranslate nohighlight">\(\Delta D = \Phi^{-1}-\Phi_{\rm ref}^{-1}\)</span> by subtracting two inverses (cancellation, and it needs <span class="math notranslate nohighlight">\(\Phi^{-1}\)</span> explicitly). Route it through the resolvent <em>for <span class="math notranslate nohighlight">\(\Phi\)</span> itself</em>, which moves the difference onto the natural covariance-space increment <span class="math notranslate nohighlight">\(\Delta\Phi \equiv \Phi-\Phi_{\rm ref}\)</span>:</p>
+<div class="math notranslate nohighlight">
+\[\Delta D = \Phi^{-1}-\Phi_{\rm ref}^{-1} = -\,\Phi^{-1}\,\Delta\Phi\,\Phi_{\rm ref}^{-1}.\]</div>
+<p>Substituting and folding the <span class="math notranslate nohighlight">\(\Phi^{-1}\)</span> factors into the solves gives the clean general form</p>
+<div class="math notranslate nohighlight">
+\[\boxed{\;\Delta\mathcal Q = w^{\mathsf T}\,\Delta\Phi\,w_{\rm ref},\qquad
+w \equiv (I+G\Phi)^{-1}v \;\;(\text{per call}),\quad
+w_{\rm ref}\equiv (I+G\Phi_{\rm ref})^{-1}v \;\;(\text{precomputed, f64}).\;}\]</div>
+<p>Equivalently <span class="math notranslate nohighlight">\(w=\Phi^{-1}u\)</span> and <span class="math notranslate nohighlight">\(w_{\rm ref}=\Phi_{\rm ref}^{-1}u_{\rm ref}\)</span>, so if you already form <span class="math notranslate nohighlight">\(C\)</span> and its Cholesky you can get <span class="math notranslate nohighlight">\(w\)</span> by an extra <span class="math notranslate nohighlight">\(\Phi\)</span>-solve; otherwise solve the <span class="math notranslate nohighlight">\(m\times m\)</span> system <span class="math notranslate nohighlight">\((I+G\Phi)w=v\)</span> directly (an LU, no explicit <span class="math notranslate nohighlight">\(\Phi^{-1}\)</span> and no <span class="math notranslate nohighlight">\(C\)</span> needed). <span class="math notranslate nohighlight">\(\Delta\Phi\)</span> is the genuinely small object — compute it from the model (analytically where possible), since <span class="math notranslate nohighlight">\(\Phi\)</span> entries are <span class="math notranslate nohighlight">\(\mathcal O(\rho)\)</span>, so this covariance-space difference is benign, <em>not</em> a <span class="math notranslate nohighlight">\(10^6\)</span> cancellation.</p>
+<ul class="simple">
+<li><p><strong>Diagonal special case</strong> (<span class="math notranslate nohighlight">\(\Phi\)</span> per-bin): <span class="math notranslate nohighlight">\(\Delta\Phi\to\operatorname{diag}(\Phi_j-\Phi_{{\rm ref},j})\)</span> and the boxed contraction collapses to a per-mode sum <span class="math notranslate nohighlight">\(\Delta\mathcal Q=\sum_j (\Phi_j-\Phi_{{\rm ref},j})\,w_j\,w_{{\rm ref},j}\)</span>; equivalently <span class="math notranslate nohighlight">\(-\sum_j(1/\Phi_j-1/\Phi_{{\rm ref},j})u_j u_{{\rm ref},j}\)</span>. Form the diagonal <span class="math notranslate nohighlight">\(\Delta\Phi\)</span> in log-space (§5) to dodge under/overflow.</p></li>
+<li><p><strong>General case:</strong> <span class="math notranslate nohighlight">\(w^{\mathsf T}\Delta\Phi\,w_{\rm ref}\)</span> is an <span class="math notranslate nohighlight">\(m\times m\)</span> quadratic form — still entirely in the small <span class="math notranslate nohighlight">\(n_{\rm gp}\)</span> space, <span class="math notranslate nohighlight">\(\mathcal O(m^2)\)</span> flops, result <span class="math notranslate nohighlight">\(\mathcal O(\sqrt m)\)</span>. Use an f64 accumulator for the contraction if you want it bulletproof; cheap.</p></li>
+</ul>
+<p>This is the central win, and it survives non-diagonal <span class="math notranslate nohighlight">\(\Phi\)</span> intact: the dangerous <span class="math notranslate nohighlight">\(\sim\!10^6\)</span> term is replaced by an <span class="math notranslate nohighlight">\(\mathcal O(1)\)</span> object in the <span class="math notranslate nohighlight">\(n_{\rm gp}\)</span> space. <span class="math notranslate nohighlight">\(w_{\rm ref}\)</span> is born from the f64 reference factorization (done once); <span class="math notranslate nohighlight">\(w\)</span> uses the per-call f32 factorization — the one the brief wants kept in f32.</p>
+</section>
+<hr class="docutils" />
+<section id="log-determinant-increment-brief-items-2-and-3-merged">
+<h2>3. Log-determinant increment (brief items 2 <strong>and</strong> 3, merged)<a class="headerlink" href="#log-determinant-increment-brief-items-2-and-3-merged" title="Link to this heading">#</a></h2>
+<p><strong>Correction to the plan.</strong> The brief lists <code class="docutils literal notranslate"><span class="pre">logdetC</span></code> and <code class="docutils literal notranslate"><span class="pre">logdetΦ</span></code> increments
+separately. Do <strong>not</strong> compute them separately: individually each is large and of
+opposite sign (each <span class="math notranslate nohighlight">\(\sim\!10^3\)</span>–<span class="math notranslate nohighlight">\(10^5\)</span>, see the conservative bound below), and
+their difference is a catastrophic cancellation — the same disease, relocated.
+Only their <strong>sum</strong> is the well-behaved <span class="math notranslate nohighlight">\(\theta\)</span>-dependent quantity. Compute it as a
+single object. (This holds for general <span class="math notranslate nohighlight">\(\Phi\)</span>; nothing here needs <span class="math notranslate nohighlight">\(\Phi\)</span> diagonal.)</p>
+<p>Use the matrix-determinant identity. Since <span class="math notranslate nohighlight">\(C=\Phi^{-1}+G\)</span>,</p>
+<div class="math notranslate nohighlight">
+\[\ln\det\Phi + \ln\det C = \ln\det\!\big[\Phi(\Phi^{-1}+G)\big] = \ln\det\!\big(I + \Phi G\big).\]</div>
+<p>So the combined increment is a ratio of two such determinants. With the reference
+matrix <span class="math notranslate nohighlight">\(S_0 \equiv I + \Phi_{\rm ref}G = \Phi_{\rm ref}C(\theta_{\rm ref})\)</span> (factorized once, f64) and <span class="math notranslate nohighlight">\(\Delta\Phi \equiv \Phi-\Phi_{\rm ref}\)</span>,</p>
+<div class="math notranslate nohighlight">
+\[I + \Phi G = S_0\big[\,I + S_0^{-1}\,\Delta\Phi\,G\,\big]
+\;\Longrightarrow\;
+\boxed{\;\Delta\mathcal L_{\det} = \ln\det\!\big(I + S_0^{-1}\,\Delta\Phi\,G\big)\;}\]</div>
+<p>A single <span class="math notranslate nohighlight">\(n_{\rm gp}\times n_{\rm gp}\)</span> log-determinant per call, <span class="math notranslate nohighlight">\(\mathcal O(1)\)</span> in magnitude (its exponential is <span class="math notranslate nohighlight">\(\det\approx1\)</span>, well-conditioned), safe in f32. <span class="math notranslate nohighlight">\(\Delta\Phi\)</span> enters only through this small product, so a dense <span class="math notranslate nohighlight">\(\Delta\Phi\)</span> (fftcov, HD) changes nothing structurally — it just makes the middle factor a full <span class="math notranslate nohighlight">\(m\times m\)</span> rather than a diagonal.</p>
+<p><strong>Reuse the existing factor.</strong> Because <span class="math notranslate nohighlight">\(S_0 = \Phi_{\rm ref}\,C(\theta_{\rm ref})\)</span>, you do not need a separate factorization of <span class="math notranslate nohighlight">\(S_0\)</span>: with <span class="math notranslate nohighlight">\(L_0L_0^{\mathsf T}=C(\theta_{\rm ref})\)</span> (the same f64 Cholesky from §2) and a <span class="math notranslate nohighlight">\(\Phi_{\rm ref}\)</span>-solve,</p>
+<div class="math notranslate nohighlight">
+\[M \equiv S_0^{-1}\Delta\Phi\,G = C(\theta_{\rm ref})^{-1}\,\Phi_{\rm ref}^{-1}\,\Delta\Phi\,G
+= L_0^{-\mathsf T}L_0^{-1}\big[\,\Phi_{\rm ref}^{-1}\Delta\Phi\,G\,\big],
+\qquad
+\Delta\mathcal L_{\det} = \operatorname{slogdet}(I+M).\]</div>
+<p>For diagonal <span class="math notranslate nohighlight">\(\Phi\)</span>, <span class="math notranslate nohighlight">\(\Phi_{\rm ref}^{-1}\Delta\Phi = \operatorname{diag}(\Phi_j/\Phi_{{\rm ref},j}-1)\)</span>; for dense <span class="math notranslate nohighlight">\(\Phi\)</span>, apply the <span class="math notranslate nohighlight">\(\Phi_{\rm ref}\)</span> factorization as a solve. <span class="math notranslate nohighlight">\(I+M\)</span> is generally non-symmetric; its eigenvalues are positive real (it is similar to a product of SPD operators), so <code class="docutils literal notranslate"><span class="pre">slogdet</span></code> returns sign <span class="math notranslate nohighlight">\(+1\)</span> and you take the log-magnitude. An LU in f32 is fine here because <span class="math notranslate nohighlight">\(I+M\)</span> is well-conditioned. Build <span class="math notranslate nohighlight">\(\Delta\Phi\)</span> from the model directly (Sec. 5 for the diagonal PSD case), not by subtracting two raw <span class="math notranslate nohighlight">\(\Phi\)</span>’s where that would cancel.</p>
+<p>Why the conservative bound matters: a worst-case DM-dominated single pulsar gives <span class="math notranslate nohighlight">\(\ln\det(I+\Phi G)=\sum_j 2\ln(1+\lambda_j)\lesssim7\times10^5\)</span> across the array (with <span class="math notranslate nohighlight">\(\lambda_j\approx \tfrac{n_k}{2}\,\sigma^2_{j,\rm GP}/\sigma^2_{j,\rm WN}\)</span>). That is right at the f32 integer ceiling — which is exactly why you must never materialize <code class="docutils literal notranslate"><span class="pre">logdetΦ</span></code> or <code class="docutils literal notranslate"><span class="pre">logdetC</span></code> alone in f32, and why the increment form above (which never forms either) is the safe route.</p>
+</section>
+<hr class="docutils" />
+<section id="what-to-precompute-and-store-at-theta-rm-ref-all-f64-once">
+<h2>4. What to precompute and store at <span class="math notranslate nohighlight">\(\theta_{\rm ref}\)</span> (all f64, once)<a class="headerlink" href="#what-to-precompute-and-store-at-theta-rm-ref-all-f64-once" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Quantity</p></th>
+<th class="head"><p>Definition</p></th>
+<th class="head"><p>Used by</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(L_0\)</span></p></td>
+<td><p>Cholesky of <span class="math notranslate nohighlight">\(C(\theta_{\rm ref}) = \Phi_{\rm ref}^{-1}+G\)</span></p></td>
+<td><p>§2 (<span class="math notranslate nohighlight">\(w_{\rm ref}\)</span> via <span class="math notranslate nohighlight">\(u_{\rm ref}\)</span>), §3 (<span class="math notranslate nohighlight">\(M\)</span>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(\Phi_{\rm ref}\)</span> factorization</p></td>
+<td><p>Cholesky/LU of the reference <span class="math notranslate nohighlight">\(\Phi_{\rm ref}\)</span> (or its inverse, if diagonal)</p></td>
+<td><p>§2, §3 (<span class="math notranslate nohighlight">\(\Phi_{\rm ref}\)</span>-solves)</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(w_{\rm ref}\)</span></p></td>
+<td><p><span class="math notranslate nohighlight">\((I+G\Phi_{\rm ref})^{-1}v = \Phi_{\rm ref}^{-1}C(\theta_{\rm ref})^{-1}v\)</span></p></td>
+<td><p>§2</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(v,\;G\)</span></p></td>
+<td><p><span class="math notranslate nohighlight">\(F^{\mathsf T}N^{-1}y,\;F^{\mathsf T}N^{-1}F\)</span></p></td>
+<td><p>§2, §3 (θ-indep under fixed WN; <strong>folded to f64 constants</strong>)</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(\Phi_{\rm ref}\)</span></p></td>
+<td><p>reference GP prior covariance (dense or diagonal)</p></td>
+<td><p>§2, §3, §5</p></td>
+</tr>
+<tr class="row-odd"><td><p>baseline scalars</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ytNmy</span></code>, <span class="math notranslate nohighlight">\(\ln\det N\)</span>, <span class="math notranslate nohighlight">\(v^{\mathsf T}\mu_{\rm ref}=v^{\mathsf T}u_{\rm ref}\)</span>, <span class="math notranslate nohighlight">\(\ln\det\Phi_{\rm ref}\)</span>, <span class="math notranslate nohighlight">\(\ln\det C(\theta_{\rm ref})\)</span>, <span class="math notranslate nohighlight">\(n\ln2\pi\)</span></p></td>
+<td><p>assemble <span class="math notranslate nohighlight">\(\ln L(\theta_{\rm ref})\)</span></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><span class="math notranslate nohighlight">\(\ln L(\theta_{\rm ref})\)</span> itself is a stored f64 constant. Per call you compute only the two boxed increments, in f32, on top of it.</p>
+</section>
+<hr class="docutils" />
+<section id="psd-evaluation-and-underflow-diagonal-phi-models">
+<h2>5. PSD evaluation and underflow — diagonal-<span class="math notranslate nohighlight">\(\Phi\)</span> models<a class="headerlink" href="#psd-evaluation-and-underflow-diagonal-phi-models" title="Link to this heading">#</a></h2>
+<p>This section is <strong>specific to per-bin (diagonal) <span class="math notranslate nohighlight">\(\Phi\)</span></strong> — power-law and free-spectrum models, where <span class="math notranslate nohighlight">\(\Phi_j\)</span> is a scalar power law <span class="math notranslate nohighlight">\(\propto A^2 (f_j/f_{\rm yr})^{-\gamma}\)</span> spanning many orders of magnitude. There, evaluate <span class="math notranslate nohighlight">\(\ln\Phi_j\)</span> linearly first, then exponentiate, and:</p>
+<ul class="simple">
+<li><p>form <span class="math notranslate nohighlight">\(\Delta\Phi_j = \Phi_j - \Phi_{{\rm ref},j}\)</span> and the ratio <span class="math notranslate nohighlight">\(\Phi_j/\Phi_{{\rm ref},j}=\exp(\ln\Phi_j-\ln\Phi_{{\rm ref},j})\)</span> from the log-space difference (this feeds <span class="math notranslate nohighlight">\(\Delta\Phi\)</span> in §2 and §3 without cancellation);</p></li>
+<li><p><strong>drop underflowing modes:</strong> if <span class="math notranslate nohighlight">\(\Phi_j\)</span> falls below the f32 floor (<span class="math notranslate nohighlight">\(\sim3.4\times10^{-38}\)</span>) its eigenvalue <span class="math notranslate nohighlight">\(\lambda_j\to0\)</span>, contributes nothing to either increment, and can be masked out. This is a per-mode mask, not an approximation.</p></li>
+</ul>
+<p><strong>Dense <span class="math notranslate nohighlight">\(\Phi\)</span> (fftcov within a pulsar, full-array HD across pulsars).</strong> The §2–§3 increment formulas are unchanged — they only ever see <span class="math notranslate nohighlight">\(\Delta\Phi=\Phi-\Phi_{\rm ref}\)</span> and <span class="math notranslate nohighlight">\(\Phi_{\rm ref}\)</span>-solves. What changes is how <span class="math notranslate nohighlight">\(\Phi\)</span> and <span class="math notranslate nohighlight">\(\Delta\Phi\)</span> are <em>built</em>, and that is model-specific:</p>
+<ul class="simple">
+<li><p><strong>HD full-array:</strong> <span class="math notranslate nohighlight">\(\Phi\)</span> is block-diagonal in frequency with a dense <span class="math notranslate nohighlight">\(n_p\times n_p\)</span> ORF block <span class="math notranslate nohighlight">\(\Gamma\,S(f_k)\)</span> per bin. <span class="math notranslate nohighlight">\(\Delta\Phi\)</span> is then block-wise <span class="math notranslate nohighlight">\(\Gamma\,\big(S(f_k)-S_{\rm ref}(f_k)\big)\)</span> — compute the scalar spectrum increment in log-space as above, then scale the fixed <span class="math notranslate nohighlight">\(\Gamma\)</span> block. Cheap and analytic.</p></li>
+<li><p><strong>fftcov:</strong> <span class="math notranslate nohighlight">\(\Phi\)</span> is dense within a pulsar; build <span class="math notranslate nohighlight">\(\Delta\Phi\)</span> from the model’s own parametrization. No per-element log-space trick applies to off-diagonal entries, but the covariance-space difference is benign (entries are <span class="math notranslate nohighlight">\(\mathcal O(\rho)\)</span>, not <span class="math notranslate nohighlight">\(10^6\)</span>), so a direct dense subtraction is acceptable; reserve the resolvent routing (§2) for the <em>inverse</em>-space difference only.</p></li>
+<li><p>Underflow masking generalizes to dropping null directions of <span class="math notranslate nohighlight">\(\Phi\)</span> (zero/near-zero eigenvalues) rather than individual bins, if the model produces a rank-deficient block.</p></li>
+</ul>
+<p>Note the conditioning caveat for dense <span class="math notranslate nohighlight">\(\Phi\)</span>: forming <span class="math notranslate nohighlight">\(C=\Phi^{-1}+G\)</span> now needs a <span class="math notranslate nohighlight">\(\Phi\)</span> factorization, and for HD the cross-pulsar coupling makes <span class="math notranslate nohighlight">\(C\)</span> dense across pulsars — i.e. the per-call factorization is the full <span class="math notranslate nohighlight">\((n_p\!\cdot\!m)\times(n_p\!\cdot\!m)\)</span> object. That is an orthogonal cost concern from the precision concern this document addresses; the reference+delta scheme reduces it to one f64 reference factorization plus per-call f32 factorizations, but does not by itself exploit the HD block structure. Use the <span class="math notranslate nohighlight">\(w=(I+G\Phi)^{-1}v\)</span> form (§2) if you prefer to avoid materializing <span class="math notranslate nohighlight">\(\Phi^{-1}\)</span>.</p>
+</section>
+<hr class="docutils" />
+<section id="keeping-c-theta-factorizable-in-f32-the-g-reconstruction-sec-v">
+<h2>6. Keeping <span class="math notranslate nohighlight">\(C(\theta)\)</span> factorizable in f32 — the <span class="math notranslate nohighlight">\(G\)</span> reconstruction (Sec. V)<a class="headerlink" href="#keeping-c-theta-factorizable-in-f32-the-g-reconstruction-sec-v" title="Link to this heading">#</a></h2>
+<p>The f32 Cholesky in §2 needs <span class="math notranslate nohighlight">\(C(\theta)=D+G\)</span> to stay positive definite. In f32, <span class="math notranslate nohighlight">\(G=F^{\mathsf T}N^{-1}F\)</span> can pick up tiny <strong>negative</strong> eigenvalues (it is PSD by construction, but rounding and a near-singular regime where the GP signal <span class="math notranslate nohighlight">\(\to0\)</span> break this). A negative eigenvalue makes the Cholesky fail or amplifies error by the condition number.</p>
+<p>Fix: replace <span class="math notranslate nohighlight">\(G\)</span> by its nearest PSD matrix in Frobenius norm — eigendecompose, clip, reconstruct:</p>
+<div class="math notranslate nohighlight">
+\[G = Z\Lambda Z^{\mathsf T},\qquad \Lambda' = \max(\Lambda,0),\qquad G' = Z\Lambda' Z^{\mathsf T}.\]</div>
+<p><span class="math notranslate nohighlight">\(G'\)</span> is the Frobenius-closest PSD matrix to <span class="math notranslate nohighlight">\(G\)</span>. Under <strong>fixed WN</strong>, <span class="math notranslate nohighlight">\(G\)</span> is <span class="math notranslate nohighlight">\(\theta\)</span>-independent: do this clip <strong>once in f64</strong> and fold <span class="math notranslate nohighlight">\(G'\)</span> in as the constant used everywhere <span class="math notranslate nohighlight">\(G\)</span> appears (§2, §3). Under sampled WN it must be redone per WN update (see §7). This is what lets the per-call <span class="math notranslate nohighlight">\(C(\theta)\)</span> factorization stay in f32 without NaNs.</p>
+</section>
+<hr class="docutils" />
+<section id="sampled-white-noise-the-same-expansion-with-a-different-ceiling">
+<h2>7. Sampled white noise (the same expansion, with a different ceiling)<a class="headerlink" href="#sampled-white-noise-the-same-expansion-with-a-different-ceiling" title="Link to this heading">#</a></h2>
+<p>Everything above froze <span class="math notranslate nohighlight">\(N\)</span>. When <span class="math notranslate nohighlight">\(N\)</span> is sampled, <span class="math notranslate nohighlight">\(v\)</span>, <span class="math notranslate nohighlight">\(G\)</span>, <code class="docutils literal notranslate"><span class="pre">ytNmy</span></code>, <span class="math notranslate nohighlight">\(\ln\det N\)</span> all become per-call and the change is spread over all <span class="math notranslate nohighlight">\(n_{\rm toa}\)</span> points, so the change is no longer confined to the small <span class="math notranslate nohighlight">\(n_{\rm gp}\)</span> space. But it is <strong>the same family of expansion</strong> — a reference + delta with a per-element merge and a resolvent — and it is exact. The one real difference from the Φ case is the <em>ceiling</em> on the delta (below).</p>
+<p><strong>Reference-whitened coordinates.</strong> Whiten by the f64 reference white noise once: <span class="math notranslate nohighlight">\(\tilde y = N_{\rm ref}^{-1/2}y\)</span>, <span class="math notranslate nohighlight">\(\tilde F = N_{\rm ref}^{-1/2}F\)</span> (so <span class="math notranslate nohighlight">\(\tilde F^{\mathsf T}\tilde F = G_0\)</span>). <span class="math notranslate nohighlight">\(N\)</span> is diagonal (no ECORR; with ECORR everything below goes per-epoch-block instead of per-element), and the WN model is a low-dimensional parametrization, <span class="math notranslate nohighlight">\(N_i=\mathrm{EFAC}^2(\sigma_i^2+\mathrm{EQUAD}^2)\)</span>. Define the WN ratio and its analytic increment</p>
+<div class="math notranslate nohighlight">
+\[r_i \equiv \frac{N_{{\rm ref},i}}{N_i},\qquad r_i-1 = -\frac{\Delta N_i}{N_i},\quad \Delta N_i = N_i-N_{{\rm ref},i}\ \text{(closed form, e.g. }\mathrm{EFAC}^2(\mathrm{EQUAD}^2-\mathrm{EQUAD}_{\rm ref}^2)).\]</div>
+<p>Forming <span class="math notranslate nohighlight">\(r_i-1\)</span> this way avoids the inner big-minus-big (<span class="math notranslate nohighlight">\(N_i^{-1}\sim10^{14}\)</span>); the reference is <span class="math notranslate nohighlight">\(r_i\equiv1\)</span>.</p>
+<p><strong>(A) WN-only part — merge quadratic and logdet per TOA.</strong> The would-be likelihood with no GP is <span class="math notranslate nohighlight">\(\ln L_{\rm WN}=-\tfrac12[y^{\mathsf T}N^{-1}y+\ln\det N+n\ln2\pi]\)</span>. Its increment, combined <em>per element before summing</em>, is</p>
+<div class="math notranslate nohighlight">
+\[\boxed{\;\Delta\ln L_{\rm WN} = -\tfrac12\sum_i\big[(r_i-1)\,\tilde y_i^2 - \ln r_i\big]\;}\]</div>
+<p>This is the direct analog of the logdetΦ+logdetC merge, and the merge is what makes it f32-safe. Taken separately, <span class="math notranslate nohighlight">\(\sum_i(r_i-1)\tilde y_i^2\)</span> and <span class="math notranslate nohighlight">\(\sum_i\ln r_i\)</span> each have mean <span class="math notranslate nohighlight">\(\sim n\bar\epsilon\)</span> (<span class="math notranslate nohighlight">\(\approx10^4\)</span> for a 1% WN move), of opposite sign — reduce-then-subtract reintroduces the cancellation. Merged, the first-order means cancel and what is left is a KL divergence between the two WN models:</p>
+<div class="math notranslate nohighlight">
+\[\mathbb E[\Delta\ln L_{\rm WN}] \approx -\tfrac14\sum_i(r_i-1)^2 \sim n\epsilon^2,
+\qquad
+\operatorname{sd} \approx \sqrt{\tfrac12\textstyle\sum_i(r_i-1)^2}\sim\sqrt n\,\epsilon .\]</div>
+<p>For <span class="math notranslate nohighlight">\(n=10^6\)</span>: mean <span class="math notranslate nohighlight">\(\approx1\)</span> at <span class="math notranslate nohighlight">\(\epsilon\sim10^{-3}\)</span>, <span class="math notranslate nohighlight">\(\approx10^3\)</span> at <span class="math notranslate nohighlight">\(\epsilon\sim\)</span> few %; sd <span class="math notranslate nohighlight">\(\approx1\)</span>–<span class="math notranslate nohighlight">\(30\)</span> over the same range. So the reduction targets <span class="math notranslate nohighlight">\(10^0\)</span>–<span class="math notranslate nohighlight">\(10^3\)</span>, <strong>not</strong> <span class="math notranslate nohighlight">\(10^6\)</span>, and the summands are themselves <span class="math notranslate nohighlight">\(\approx\tfrac12\epsilon(\tilde y_i^2-1)\)</span> — mean-zero, <span class="math notranslate nohighlight">\(\mathcal O(\epsilon)\)</span> — so partial sums never climb to <span class="math notranslate nohighlight">\(10^6\)</span> and the accumulator is well-conditioned. A tree/pairwise reduction (XLA default) resolves it in f32; f64-accumulate is cheap insurance, not a requirement.</p>
+<p><strong>(B) GP-explained part — <span class="math notranslate nohighlight">\(v\)</span> and <span class="math notranslate nohighlight">\(G\)</span> move with <span class="math notranslate nohighlight">\(N\)</span>, via the same resolvent.</strong> The GP correction is <span class="math notranslate nohighlight">\(\ln L_{\rm GP}=\tfrac12 v^{\mathsf T}C^{-1}v-\tfrac12\ln\det(I+\Phi G)\)</span>, with <span class="math notranslate nohighlight">\(v(N)=\tilde F^{\mathsf T}W\tilde y\)</span>, <span class="math notranslate nohighlight">\(G(N)=\tilde F^{\mathsf T}W\tilde F\)</span>, <span class="math notranslate nohighlight">\(W=\operatorname{diag}(r_i)\)</span>. Their increments carry the small weight <span class="math notranslate nohighlight">\(W-I\)</span> inside, so they are directly formed (no big-minus-big) and small:</p>
+<div class="math notranslate nohighlight">
+\[\Delta v = \tilde F^{\mathsf T}(W-I)\tilde y,\qquad \Delta G = \tilde F^{\mathsf T}(W-I)\tilde F .\]</div>
+<p>These are data-sized contractions (length-<span class="math notranslate nohighlight">\(n\)</span> reductions, f64-accumulated, done once per WN update), but with weight <span class="math notranslate nohighlight">\(r_i-1\sim\epsilon\)</span> the results are small. Now <span class="math notranslate nohighlight">\(C=\Phi^{-1}+G=C_0+\Delta K\)</span> carries <strong>two</strong> perturbations,</p>
+<div class="math notranslate nohighlight">
+\[\Delta K = \underbrace{(\Phi^{-1}-\Phi_{\rm ref}^{-1})}_{\Delta D,\ \text{from }\Phi} + \underbrace{(G-G_0)}_{\Delta G,\ \text{from }N},\]</div>
+<p>and §2–§3 generalize by replacing the single perturbation with <span class="math notranslate nohighlight">\(\Delta K\)</span> and accounting for <span class="math notranslate nohighlight">\(\Delta v\)</span>:</p>
+<div class="math notranslate nohighlight">
+\[\Delta\mathcal Q_{\rm GP} = \Delta v^{\mathsf T}\mu + v_0^{\mathsf T}\big[C^{-1}(\Delta v - \Delta K\,\mu_0)\big],\qquad \mu=C^{-1}v,\ \mu_0=C_0^{-1}v_0,\]</div>
+<div class="math notranslate nohighlight">
+\[\Delta\mathcal L_{\det} = \ln\det\!\Big(I + S_0^{-1}\big(\Phi_{\rm ref}\,\Delta G + \Delta\Phi\,G\big)\Big),\qquad S_0=\Phi_{\rm ref}C_0 .\]</div>
+<p>Both reduce to the fixed-WN formulas (§2 boxed <span class="math notranslate nohighlight">\(\Delta\mathcal Q\)</span>, §3 boxed <span class="math notranslate nohighlight">\(\Delta\mathcal L_{\det}\)</span>) when <span class="math notranslate nohighlight">\(\Delta G=0\)</span>, <span class="math notranslate nohighlight">\(\Delta v=0\)</span>. Everything past the <span class="math notranslate nohighlight">\(\Delta v\)</span>/<span class="math notranslate nohighlight">\(\Delta G\)</span> contractions is small-<span class="math notranslate nohighlight">\(n_{\rm gp}\)</span>-space and f32-safe. Then <span class="math notranslate nohighlight">\(\Delta\ln L = \Delta\ln L_{\rm WN} + \tfrac12\Delta\mathcal Q_{\rm GP} - \tfrac12\Delta\mathcal L_{\det}\)</span>.</p>
+<p><strong>The one genuine asymmetry with Φ.</strong> The GP delta is bounded <span class="math notranslate nohighlight">\(\sim\sqrt m\)</span> <em>regardless</em> of where Φ sits, because the GP is subdominant (<span class="math notranslate nohighlight">\(\|\Phi\|_F\ll\|N\|_F\)</span>). The WN delta has no such ceiling — it <em>is</em> the KL between the two WN models, growing as <span class="math notranslate nohighlight">\(n\epsilon^2\)</span> (mean) / <span class="math notranslate nohighlight">\(\sqrt n\,\epsilon\)</span> (sd) with the excursion. Near a good WN reference it is f32-comfortable; for prior-wide WN moves you refresh the reference (recompute the f64 baseline + re-clip <span class="math notranslate nohighlight">\(G\to G'\)</span>, §6) or run the WN block in f64. Practically WN is a separate, less-frequent Gibbs block, so the data-sized <span class="math notranslate nohighlight">\(\Delta v\)</span>/<span class="math notranslate nohighlight">\(\Delta G\)</span> matmuls are amortized and a periodic reference refresh is natural.</p>
+<p><strong>Two non-negotiables for the WN block:</strong> (i) merge quadratic and logdet <em>per TOA before reducing</em> — reduce-then-subtract throws away the cancellation; (ii) form <span class="math notranslate nohighlight">\(r_i-1\)</span>, <span class="math notranslate nohighlight">\(\Delta v\)</span>, <span class="math notranslate nohighlight">\(\Delta G\)</span> with the weight already inside, never as a difference of two large reductions.</p>
+</section>
+<hr class="docutils" />
+<section id="implementation-mapping-graph-folding-pins">
+<h2>8. Implementation mapping (graph / folding / pins)<a class="headerlink" href="#implementation-mapping-graph-folding-pins" title="Link to this heading">#</a></h2>
+<p>Express the whole thing as <strong>one symbolic graph</strong>; constant-folding does the fixed-WN-vs-sampled-WN split for you.</p>
+<ul class="simple">
+<li><p>Write <span class="math notranslate nohighlight">\(\ln L(\theta_{\rm ref})\)</span> and its sub-pieces (<span class="math notranslate nohighlight">\(v^{\mathsf T}u_{\rm ref}\)</span>, <span class="math notranslate nohighlight">\(\ln\det\Phi_{\rm ref}\)</span>, <span class="math notranslate nohighlight">\(\ln\det C(\theta_{\rm ref})\)</span>, <code class="docutils literal notranslate"><span class="pre">ytNmy</span></code>, <span class="math notranslate nohighlight">\(\ln\det N\)</span>) <strong>explicitly</strong> in the graph. Under fixed WN they are <span class="math notranslate nohighlight">\(\theta\)</span>-independent and fold into <strong>f64 constants</strong> at compile time. So do <span class="math notranslate nohighlight">\(v\)</span>, <span class="math notranslate nohighlight">\(G\)</span> (use <span class="math notranslate nohighlight">\(G'\)</span>, §6) and <span class="math notranslate nohighlight">\(L_0\)</span>, <span class="math notranslate nohighlight">\(w_{\rm ref}\)</span>, the <span class="math notranslate nohighlight">\(\Phi_{\rm ref}\)</span> factorization.</p></li>
+<li><p>New <strong>f64-pinned</strong> nodes: the reference baselines <span class="math notranslate nohighlight">\(\ln L(\theta_{\rm ref})\)</span>, <span class="math notranslate nohighlight">\(v^{\mathsf T}u_{\rm ref}\)</span>, <span class="math notranslate nohighlight">\(L_0\)</span>, <span class="math notranslate nohighlight">\(w_{\rm ref}\)</span>, the <span class="math notranslate nohighlight">\(\Phi_{\rm ref}\)</span>/<span class="math notranslate nohighlight">\(S_0\)</span> factor. Keep the existing f64 pins on <code class="docutils literal notranslate"><span class="pre">ytNmy</span></code>, <span class="math notranslate nohighlight">\(\ln\det N\)</span>.</p></li>
+<li><p><strong>f32</strong> per call: the per-call factorization (Cholesky of <span class="math notranslate nohighlight">\(C(\theta)\)</span>, or LU of <span class="math notranslate nohighlight">\(I+G\Phi\)</span>), the solve for <span class="math notranslate nohighlight">\(w\)</span>, the §2 contraction <span class="math notranslate nohighlight">\(w^{\mathsf T}\Delta\Phi\,w_{\rm ref}\)</span>, the §3 <code class="docutils literal notranslate"><span class="pre">slogdet(I+M)</span></code>. Build <span class="math notranslate nohighlight">\(\Delta\Phi\)</span> from the model (log-space for diagonal PSD, §5; block-scaled <span class="math notranslate nohighlight">\(\Gamma\)</span> for HD; direct for fftcov).</p></li>
+<li><p>Final assembly: <span class="math notranslate nohighlight">\(\ln L(\theta) = \ln L(\theta_{\rm ref})_{\,\rm f64} + \big(\tfrac12\Delta\mathcal Q - \tfrac12\Delta\mathcal L_{\det}\big)_{\,\rm f32}\)</span>, with the final scalar add done in f64 (cheap).</p></li>
+</ul>
+<p><strong>Deliverable summary for Code.</strong> Implement two per-call f32 increments —
+<span class="math notranslate nohighlight">\(\Delta\mathcal Q = w^{\mathsf T}\Delta\Phi\,w_{\rm ref}\)</span> (§2, general <span class="math notranslate nohighlight">\(\Phi\)</span>, no diagonal assumption) and
+<span class="math notranslate nohighlight">\(\Delta\mathcal L_{\det}=\operatorname{slogdet}(I+S_0^{-1}\Delta\Phi G)\)</span> (§3, <strong>merged</strong> items 2+3, reusing <span class="math notranslate nohighlight">\(L_0\)</span>) — on top of an f64 baseline <span class="math notranslate nohighlight">\(\ln L(\theta_{\rm ref})\)</span>; precompute the §4 table once in f64; handle the GP prior as a general SPD <span class="math notranslate nohighlight">\(\Phi\)</span> that may be diagonal (per-bin PSD; §5 log-space + underflow masking), dense within a pulsar (fftcov), or dense across pulsars (HD); clip <span class="math notranslate nohighlight">\(G\to G'\)</span> for factorizability (§6); and for sampled WN use the same expansion (§7) — per-TOA merge of the WN quadratic and logdet (whose delta is a KL, <span class="math notranslate nohighlight">\(\sim n\epsilon^2\)</span> / <span class="math notranslate nohighlight">\(\sqrt n\epsilon\)</span>, not <span class="math notranslate nohighlight">\(10^6\)</span>), plus <span class="math notranslate nohighlight">\((W-I)\)</span>-weighted <span class="math notranslate nohighlight">\(\Delta v,\Delta G\)</span> feeding the §2–§3 increments through the combined perturbation <span class="math notranslate nohighlight">\(\Delta K=\Delta D+\Delta G\)</span>, with a reference refresh when WN roams far.</p>
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#notation-brief-notation-used-throughout">0. Notation (brief notation, used throughout)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-decomposition">1. The decomposition</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#quadratic-increment-brief-item-1">2. Quadratic increment (brief item 1)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#log-determinant-increment-brief-items-2-and-3-merged">3. Log-determinant increment (brief items 2 <strong>and</strong> 3, merged)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-to-precompute-and-store-at-theta-rm-ref-all-f64-once">4. What to precompute and store at <span class="math notranslate nohighlight">\(\theta_{\rm ref}\)</span> (all f64, once)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#psd-evaluation-and-underflow-diagonal-phi-models">5. PSD evaluation and underflow — diagonal-<span class="math notranslate nohighlight">\(\Phi\)</span> models</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#keeping-c-theta-factorizable-in-f32-the-g-reconstruction-sec-v">6. Keeping <span class="math notranslate nohighlight">\(C(\theta)\)</span> factorizable in f32 — the <span class="math notranslate nohighlight">\(G\)</span> reconstruction (Sec. V)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#sampled-white-noise-the-same-expansion-with-a-different-ceiling">7. Sampled white noise (the same expansion, with a different ceiling)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#implementation-mapping-graph-folding-pins">8. Implementation mapping (graph / folding / pins)</a></li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="../../_sources/design/single_precision/research_refdelta.md.txt">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2026, Michele Vallisneri.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.1.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

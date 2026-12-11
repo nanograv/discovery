@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>discovery.utils &#8212; Discovery 0.6.0 documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../_static/plot_directive.css" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx_autodoc_typehints.css?v=057ac668" />
+    <link rel="stylesheet" type="text/css" href="../../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+
+    <script src="../../_static/documentation_options.js?v=8fa8b3e9"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = '_modules/discovery/utils';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="../../_static/searchtools.js"></script>
+    <script src="../../_static/language_data.js"></script>
+    <script src="../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">Discovery 0.6.0 documentation</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../installation.html">
+    Installation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../quickstart.html">
+    Quick Start
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guide/overview.html">
+    Overview
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guide/model_summary.html">
+    Inspecting a model
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/basic_likelihood.html">
+    Basic Likelihood
+  </a>
+</li>
+
+            <li class="nav-item dropdown">
+                <button class="btn dropdown-toggle nav-item" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false"
+                aria-controls="pst-nav-more-links">
+                    More
+                </button>
+                <ul id="pst-nav-more-links" class="dropdown-menu">
+                    
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../tutorials/curn_example.html">
+    How best to run a CURN model
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../tutorials/params_example.html">
+    Fast likelihood evaluation with Params
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../tutorials/optimal_statistic.html">
+    Optimal Statistic
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../tutorials/simulations.html">
+    Simulations
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../tutorials/cookbook_models.html">
+    Model cookbook
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../tutorials/cw_extsignal_example.html">
+    Sampling a continuous-wave signal on its own Fourier basis
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../examples.html">
+    More examples
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../components/noise_signals.html">
+    Noise and Signal Components
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../components/chromatic_noise.html">
+    Chromatic noise analyses
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../components/priors_spectra.html">
+    GP Priors and Spectra
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../components/orf.html">
+    Overlap Reduction Functions
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../components/delays.html">
+    Deterministic Delays
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../guide/data_model.html">
+    Data Model
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../guide/pulsar_data.html">
+    Pulsar Data
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../advanced/conditional_sampling.html">
+    Conditional Sampling of GP Coefficients
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../advanced/single_precision.html">
+    Single-precision likelihoods (and the reference–delta trick)
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../metamatrix.html">
+    Metamatrix: graph-based kernels (user guide)
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../api/index.html">
+    API Reference
+  </a>
+</li>
+
+                </ul>
+            </li>
+            
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+        
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../installation.html">
+    Installation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../quickstart.html">
+    Quick Start
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guide/overview.html">
+    Overview
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guide/model_summary.html">
+    Inspecting a model
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/basic_likelihood.html">
+    Basic Likelihood
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/curn_example.html">
+    How best to run a CURN model
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/params_example.html">
+    Fast likelihood evaluation with Params
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/optimal_statistic.html">
+    Optimal Statistic
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/simulations.html">
+    Simulations
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/cookbook_models.html">
+    Model cookbook
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/cw_extsignal_example.html">
+    Sampling a continuous-wave signal on its own Fourier basis
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../examples.html">
+    More examples
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../components/noise_signals.html">
+    Noise and Signal Components
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../components/chromatic_noise.html">
+    Chromatic noise analyses
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../components/priors_spectra.html">
+    GP Priors and Spectra
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../components/orf.html">
+    Overlap Reduction Functions
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../components/delays.html">
+    Deterministic Delays
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guide/data_model.html">
+    Data Model
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guide/pulsar_data.html">
+    Pulsar Data
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../advanced/conditional_sampling.html">
+    Conditional Sampling of GP Coefficients
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../advanced/single_precision.html">
+    Single-precision likelihoods (and the reference–delta trick)
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../metamatrix.html">
+    Metamatrix: graph-based kernels (user guide)
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../api/index.html">
+    API Reference
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+      </div>
+    
+  </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../index.html" class="nav-link">Module code</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">discovery.utils</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <h1>Source code for discovery.utils</h1><div class="highlight"><pre>
+<span></span><span class="sd">"""Shared substrate for both kernel paths (`matrix.py` and `metamath.py`).</span>
+
+<span class="sd">This module owns two things that both the legacy closure-based path and the</span>
+<span class="sd">graph-based metamath path need, so that neither path has to depend on the</span>
+<span class="sd">other for them:</span>
+
+<span class="sd">1. **Numerical backend configuration.** `config(backend=..., factor=...)`</span>
+<span class="sd">   populates module-level names here (`jnp`, `jsp`, `jnparray`, `jnpsplit`,</span>
+<span class="sd">   `jnpnormal`, `matrix_factor`, `matrix_solve`, `matrix_norm`,</span>
+<span class="sd">   `regularize_FtNmF`, ...) so downstream code can switch numpy vs jax,</span>
+<span class="sd">   single vs double precision, and cholesky vs LU factorization through one</span>
+<span class="sd">   entry point. `config()` runs once at import. Downstream code reads these</span>
+<span class="sd">   as `utils.jnp`, `utils.jnparray`, etc.</span>
+
+<span class="sd">   This previously lived in `matrix.py`; it moved here so the metamath path</span>
+<span class="sd">   and the shared kernel primitives below no longer reach back into</span>
+<span class="sd">   `matrix.py` for the backend.</span>
+
+<span class="sd">2. **Shared kernel primitives.** Marker base classes (`Kernel`, `GP`,</span>
+<span class="sd">   `ConstantGP`, ...) used for `isinstance` dispatch, the `ExtSignal`</span>
+<span class="sd">   container, and the leaf indexed Sherman-Morrison helpers. Small, pure,</span>
+<span class="sd">   no const/var bookkeeping; reused by both paths.</span>
+<span class="sd">"""</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Sequence</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">functools</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">inspect</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">scipy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">sp</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">jax</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">jax.numpy</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">jax.scipy</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">jax.tree_util</span>
+
+
+<span class="c1"># ---------------------------------------------------------------------------</span>
+<span class="c1"># Numerical backend configuration</span>
+<span class="c1"># ---------------------------------------------------------------------------</span>
+
+<span class="c1"># Names `config()` rebinds. matrix.py imports them by value, and prior.py</span>
+<span class="c1"># snapshots `jnp = matrix.jnp`. Both copies have to be written back or the</span>
+<span class="c1"># legacy kernels keep the import-time backend.</span>
+<span class="n">_LEGACY_CONFIG_NAMES</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="s1">'jnp'</span><span class="p">,</span> <span class="s1">'jsp'</span><span class="p">,</span>
+    <span class="s1">'jnparray'</span><span class="p">,</span> <span class="s1">'jnpzeros'</span><span class="p">,</span> <span class="s1">'intarray'</span><span class="p">,</span>
+    <span class="s1">'jnpkey'</span><span class="p">,</span> <span class="s1">'jnpsplit'</span><span class="p">,</span> <span class="s1">'jnpnormal'</span><span class="p">,</span>
+    <span class="s1">'matrix_factor'</span><span class="p">,</span> <span class="s1">'matrix_solve'</span><span class="p">,</span> <span class="s1">'matrix_norm'</span><span class="p">,</span>
+    <span class="s1">'partial'</span><span class="p">,</span> <span class="s1">'SM_algorithm'</span><span class="p">,</span> <span class="s1">'regularize_FtNmF'</span><span class="p">,</span> <span class="s1">'single_precision'</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">_LEGACY_CONFIG_MODULES</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'discovery.matrix'</span><span class="p">,</span> <span class="s1">'discovery.prior'</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_rebind_legacy_config</span><span class="p">():</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+
+    <span class="n">values</span> <span class="o">=</span> <span class="nb">globals</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">modname</span> <span class="ow">in</span> <span class="n">_LEGACY_CONFIG_MODULES</span><span class="p">:</span>
+        <span class="n">mod</span> <span class="o">=</span> <span class="n">sys</span><span class="o">.</span><span class="n">modules</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">modname</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">mod</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">namespace</span> <span class="o">=</span> <span class="n">mod</span><span class="o">.</span><span class="vm">__dict__</span>
+        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">_LEGACY_CONFIG_NAMES</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">namespace</span><span class="p">:</span>
+                <span class="n">namespace</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">values</span><span class="p">[</span><span class="n">name</span><span class="p">]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">config</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+    <span class="k">global</span> <span class="n">jnp</span><span class="p">,</span> <span class="n">jsp</span><span class="p">,</span> <span class="n">jnparray</span><span class="p">,</span> <span class="n">jnpzeros</span><span class="p">,</span> <span class="n">intarray</span><span class="p">,</span> <span class="n">jnpkey</span><span class="p">,</span> <span class="n">jnpsplit</span><span class="p">,</span> <span class="n">jnpnormal</span>
+    <span class="k">global</span> <span class="n">matrix_factor</span><span class="p">,</span> <span class="n">matrix_solve</span><span class="p">,</span> <span class="n">matrix_norm</span><span class="p">,</span> <span class="n">partial</span><span class="p">,</span> <span class="n">SM_algorithm</span><span class="p">,</span> <span class="n">regularize_FtNmF</span>
+    <span class="k">global</span> <span class="n">single_precision</span><span class="p">,</span> <span class="n">_working_dtype</span>
+
+    <span class="n">np</span><span class="o">.</span><span class="n">logdet</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">a</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">a</span><span class="p">)))</span>
+    <span class="n">jax</span><span class="o">.</span><span class="n">numpy</span><span class="o">.</span><span class="n">logdet</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">a</span><span class="p">:</span> <span class="n">jax</span><span class="o">.</span><span class="n">numpy</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">jax</span><span class="o">.</span><span class="n">numpy</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">jax</span><span class="o">.</span><span class="n">numpy</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">a</span><span class="p">)))</span>
+
+    <span class="n">np</span><span class="o">.</span><span class="n">make2d</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">a</span><span class="p">:</span> <span class="n">a</span> <span class="k">if</span> <span class="n">a</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">2</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="n">a</span><span class="p">)</span>
+    <span class="n">jax</span><span class="o">.</span><span class="n">numpy</span><span class="o">.</span><span class="n">make2d</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">a</span><span class="p">:</span> <span class="n">a</span> <span class="k">if</span> <span class="n">a</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">2</span> <span class="k">else</span> <span class="n">jax</span><span class="o">.</span><span class="n">numpy</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="n">a</span><span class="p">)</span>
+
+    <span class="n">np</span><span class="o">.</span><span class="n">makearray</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">a</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="s1">'__len__'</span><span class="p">)</span> <span class="k">else</span> <span class="n">a</span>
+    <span class="n">jax</span><span class="o">.</span><span class="n">numpy</span><span class="o">.</span><span class="n">makearray</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">a</span><span class="p">:</span> <span class="n">jax</span><span class="o">.</span><span class="n">numpy</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="s1">'__len__'</span><span class="p">)</span> <span class="k">else</span> <span class="n">a</span>
+
+    <span class="n">backend</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'backend'</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">backend</span> <span class="o">==</span> <span class="s1">'numpy'</span><span class="p">:</span>
+        <span class="n">jnp</span><span class="p">,</span> <span class="n">jsp</span> <span class="o">=</span> <span class="n">np</span><span class="p">,</span> <span class="n">sp</span>
+
+        <span class="n">jnparray</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">a</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+        <span class="n">jnpzeros</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">a</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+        <span class="n">intarray</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">a</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span>
+
+        <span class="n">jnpkey</span>    <span class="o">=</span> <span class="k">lambda</span> <span class="n">seed</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span>
+        <span class="n">jnpsplit</span>  <span class="o">=</span> <span class="k">lambda</span> <span class="n">gen</span><span class="p">:</span> <span class="p">(</span><span class="n">gen</span><span class="p">,</span> <span class="n">gen</span><span class="p">)</span>
+        <span class="n">jnpnormal</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">gen</span><span class="p">,</span> <span class="n">shape</span><span class="p">:</span> <span class="n">gen</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="n">shape</span><span class="p">)</span>
+        <span class="n">_working_dtype</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">float64</span>
+        <span class="n">single_precision</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="n">partial</span> <span class="o">=</span> <span class="n">functools</span><span class="o">.</span><span class="n">partial</span>
+    <span class="k">elif</span> <span class="n">backend</span> <span class="o">==</span> <span class="s1">'jax'</span><span class="p">:</span>
+        <span class="n">jnp</span><span class="p">,</span> <span class="n">jsp</span> <span class="o">=</span> <span class="n">jax</span><span class="o">.</span><span class="n">numpy</span><span class="p">,</span> <span class="n">jax</span><span class="o">.</span><span class="n">scipy</span>
+
+        <span class="n">_wd</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'working'</span><span class="p">,</span> <span class="n">jax</span><span class="o">.</span><span class="n">numpy</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">_wd</span> <span class="o">==</span> <span class="n">jax</span><span class="o">.</span><span class="n">numpy</span><span class="o">.</span><span class="n">float32</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">jax</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">x64_enabled</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">AssertionError</span><span class="p">(</span>
+                <span class="s2">"config(working=float32) requires x64 enabled; "</span>
+                <span class="s2">"call jax.config.update('jax_enable_x64', True) first."</span>
+            <span class="p">)</span>
+        <span class="n">_working_dtype</span> <span class="o">=</span> <span class="n">_wd</span>
+        <span class="n">single_precision</span> <span class="o">=</span> <span class="p">(</span><span class="n">_working_dtype</span> <span class="o">==</span> <span class="n">jax</span><span class="o">.</span><span class="n">numpy</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+
+        <span class="n">jnparray</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">a</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">jnp</span><span class="o">.</span><span class="n">float64</span> <span class="k">if</span> <span class="n">jax</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">x64_enabled</span> <span class="k">else</span> <span class="n">jnp</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+        <span class="n">jnpzeros</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">a</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">jnp</span><span class="o">.</span><span class="n">float64</span> <span class="k">if</span> <span class="n">jax</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">x64_enabled</span> <span class="k">else</span> <span class="n">jnp</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+        <span class="n">intarray</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">a</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">jnp</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span>
+
+        <span class="n">jnpkey</span>    <span class="o">=</span> <span class="k">lambda</span> <span class="n">seed</span><span class="p">:</span> <span class="n">jax</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">PRNGKey</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span>
+        <span class="n">jnpsplit</span>  <span class="o">=</span> <span class="n">jax</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">split</span>
+        <span class="n">jnpnormal</span> <span class="o">=</span> <span class="n">jax</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">normal</span>
+
+        <span class="n">partial</span> <span class="o">=</span> <span class="n">jax</span><span class="o">.</span><span class="n">tree_util</span><span class="o">.</span><span class="n">Partial</span>
+
+    <span class="n">regularize_FtNmF</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'regularize_FtNmF'</span><span class="p">,</span> <span class="n">single_precision</span><span class="p">)</span>
+    <span class="n">factor</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'factor'</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">factor</span> <span class="o">==</span> <span class="s1">'cholesky'</span><span class="p">:</span>
+        <span class="n">matrix_factor</span> <span class="o">=</span> <span class="n">jsp</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">cho_factor</span>
+        <span class="n">matrix_solve</span>  <span class="o">=</span> <span class="n">jsp</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">cho_solve</span>
+        <span class="n">matrix_norm</span>   <span class="o">=</span> <span class="mf">2.0</span>
+    <span class="k">elif</span> <span class="n">factor</span> <span class="o">==</span> <span class="s1">'lu'</span><span class="p">:</span>
+        <span class="n">matrix_factor</span> <span class="o">=</span> <span class="n">jsp</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">lu_factor</span>
+        <span class="n">matrix_solve</span>  <span class="o">=</span> <span class="n">jsp</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">lu_solve</span>
+        <span class="n">matrix_norm</span>   <span class="o">=</span> <span class="mf">1.0</span>
+
+    <span class="n">SM_algorithm</span> <span class="o">=</span> <span class="s1">'indexed'</span>
+    <span class="n">_rebind_legacy_config</span><span class="p">()</span>
+
+<span class="n">config</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="s1">'jax'</span><span class="p">,</span> <span class="n">factor</span><span class="o">=</span><span class="s1">'cholesky'</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">rngkey</span><span class="p">(</span><span class="n">seed</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">jnpkey</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">working_dtype</span><span class="p">():</span>
+    <span class="k">return</span> <span class="n">_working_dtype</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">to_working</span><span class="p">(</span><span class="n">a</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">jnp</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">_working_dtype</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">bake_dtype</span><span class="p">():</span>
+<span class="w">    </span><span class="sd">"""Float dtype for constants baked once at construction time: float64</span>
+<span class="sd">    whenever x64 is enabled, independent of `working_dtype()`. A float32</span>
+<span class="sd">    sampling configuration must not degrade a baked product such as</span>
+<span class="sd">    `W^T N0^-1 W`, which loses its positive-definiteness in float32."""</span>
+    <span class="k">return</span> <span class="n">jnp</span><span class="o">.</span><span class="n">float64</span> <span class="k">if</span> <span class="n">jax</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">x64_enabled</span> <span class="k">else</span> <span class="n">jnp</span><span class="o">.</span><span class="n">float32</span>
+
+<span class="c1"># CG solver and Lanczos-Hutchinson logdet estimator, need matfree and jaxopt</span>
+<span class="k">try</span><span class="p">:</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">jaxopt</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">matfree</span><span class="w"> </span><span class="kn">import</span> <span class="n">decomp</span><span class="p">,</span> <span class="n">funm</span><span class="p">,</span> <span class="n">stochtrace</span>
+
+    <span class="n">cgsolve</span> <span class="o">=</span> <span class="n">jaxopt</span><span class="o">.</span><span class="n">linear_solve</span><span class="o">.</span><span class="n">solve_cg</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">dense_funm_sym_eigh</span><span class="p">(</span><span class="n">matfun</span><span class="p">,</span> <span class="n">clip</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+        <span class="k">def</span><span class="w"> </span><span class="nf">fun</span><span class="p">(</span><span class="n">dense_matrix</span><span class="p">):</span>
+            <span class="n">eigvals</span><span class="p">,</span> <span class="n">eigvecs</span> <span class="o">=</span> <span class="n">funm</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">eigh</span><span class="p">(</span><span class="n">dense_matrix</span><span class="p">)</span>
+            <span class="c1"># optional clipping</span>
+            <span class="k">if</span> <span class="n">clip</span><span class="p">:</span>
+                <span class="n">eigvals</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">eigvals</span><span class="p">,</span> <span class="n">a_min</span><span class="o">=</span><span class="mf">1e-6</span><span class="p">)</span>
+            <span class="n">fx_eigvals</span> <span class="o">=</span> <span class="n">funm</span><span class="o">.</span><span class="n">func</span><span class="o">.</span><span class="n">vmap</span><span class="p">(</span><span class="n">matfun</span><span class="p">)(</span><span class="n">eigvals</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">eigvecs</span> <span class="o">@</span> <span class="n">funm</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">diagonal</span><span class="p">(</span><span class="n">fx_eigvals</span><span class="p">)</span> <span class="o">@</span> <span class="n">eigvecs</span><span class="o">.</span><span class="n">T</span>
+
+        <span class="k">return</span> <span class="n">fun</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">integrand_funm_sym_logdet</span><span class="p">(</span><span class="n">tridiag_sym</span><span class="p">,</span> <span class="n">clip</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+        <span class="n">dense_funm</span> <span class="o">=</span> <span class="n">dense_funm_sym_eigh</span><span class="p">(</span><span class="n">jnp</span><span class="o">.</span><span class="n">log</span><span class="p">,</span> <span class="n">clip</span><span class="o">=</span><span class="n">clip</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">funm</span><span class="o">.</span><span class="n">integrand_funm_sym</span><span class="p">(</span><span class="n">dense_funm</span><span class="p">,</span> <span class="n">tridiag_sym</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">make_logdet_estimator</span><span class="p">(</span><span class="n">ndim</span><span class="p">,</span> <span class="n">num_matvecs</span><span class="o">=</span><span class="mi">40</span><span class="p">,</span> <span class="n">samples</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">clip</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+        <span class="c1">#</span>
+        <span class="c1"># log det A = tr log A = (1/S) \sum_i^S z_i^T (log A) z_i</span>
+
+        <span class="c1"># set up Lanczos tridiagonalization interface, uses num_matvecs applications of A</span>
+        <span class="n">tridiag_sym</span> <span class="o">=</span> <span class="n">decomp</span><span class="o">.</span><span class="n">tridiag_sym</span><span class="p">(</span><span class="n">num_matvecs</span><span class="p">)</span>
+
+        <span class="c1"># set up integrand for Lanczos quadrature</span>
+        <span class="n">problem</span> <span class="o">=</span> <span class="n">integrand_funm_sym_logdet</span><span class="p">(</span><span class="n">tridiag_sym</span><span class="p">,</span> <span class="n">clip</span><span class="o">=</span><span class="n">clip</span><span class="p">)</span>
+
+        <span class="c1"># generate `samples` random probes of shape</span>
+        <span class="n">sampler</span> <span class="o">=</span> <span class="n">stochtrace</span><span class="o">.</span><span class="n">sampler_normal</span><span class="p">(</span><span class="n">jnpzeros</span><span class="p">(</span><span class="n">ndim</span><span class="p">),</span> <span class="n">num</span><span class="o">=</span><span class="n">samples</span><span class="p">)</span>
+
+        <span class="c1"># combine problem and sampler into Hutchinson trace estimator</span>
+        <span class="n">estimator</span> <span class="o">=</span> <span class="n">stochtrace</span><span class="o">.</span><span class="n">estimator</span><span class="p">(</span><span class="n">problem</span><span class="p">,</span> <span class="n">sampler</span><span class="o">=</span><span class="n">sampler</span><span class="p">)</span>
+
+        <span class="k">return</span> <span class="n">estimator</span>
+
+<span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
+    <span class="k">pass</span>
+
+
+<span class="c1"># ---------------------------------------------------------------------------</span>
+<span class="c1"># Shared kernel primitives (formerly kernel_helpers.py)</span>
+<span class="c1"># ---------------------------------------------------------------------------</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Kernel</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Marker base class for kernel / GP / noise-matrix objects."""</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="c1"># white-noise kernels are tagged with `.measurement` by the</span>
+        <span class="c1"># measurement-noise factories; show that nicely, else a plain label.</span>
+        <span class="n">meas</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s1">'measurement'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">meas</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">kind</span> <span class="o">=</span> <span class="s1">'white noise'</span> <span class="o">+</span> <span class="p">(</span><span class="s1">' + ECORR (Sherman-Morrison)'</span> <span class="k">if</span> <span class="n">meas</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'ecorr'</span><span class="p">)</span> <span class="k">else</span> <span class="s1">''</span><span class="p">)</span>
+            <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">meas</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'params'</span><span class="p">,</span> <span class="p">[]))</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">meas</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'ecorr_params'</span><span class="p">,</span> <span class="p">[]))</span>
+            <span class="n">state</span> <span class="o">=</span> <span class="s1">'fixed'</span> <span class="k">if</span> <span class="n">meas</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'fixed'</span><span class="p">)</span> <span class="k">else</span> <span class="s1">'free'</span>
+            <span class="k">return</span> <span class="sa">f</span><span class="s1">'&lt;</span><span class="si">{</span><span class="n">kind</span><span class="si">}</span><span class="s1"> | </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s1"> </span><span class="si">{</span><span class="n">state</span><span class="si">}</span><span class="s1"> params&gt;'</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s1">'&lt;</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s1">&gt;'</span>
+
+
+<div class="viewcode-block" id="ConstantKernel">
+<a class="viewcode-back" href="../../api/matrix.html#discovery.utils.ConstantKernel">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">ConstantKernel</span><span class="p">(</span><span class="n">Kernel</span><span class="p">):</span>
+    <span class="k">pass</span></div>
+
+
+
+<div class="viewcode-block" id="VariableKernel">
+<a class="viewcode-back" href="../../api/matrix.html#discovery.utils.VariableKernel">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">VariableKernel</span><span class="p">(</span><span class="n">Kernel</span><span class="p">):</span>
+    <span class="k">pass</span></div>
+
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">ConstantMatrix</span><span class="p">:</span>
+    <span class="k">pass</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">VariableMatrix</span><span class="p">:</span>
+    <span class="k">pass</span>
+
+
+<div class="viewcode-block" id="NoiseMatrix">
+<a class="viewcode-back" href="../../api/matrix.html#discovery.utils.NoiseMatrix">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">NoiseMatrix</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Base type for noise-kernel objects. Subclassed by `matrix.NoiseMatrix*`</span>
+<span class="sd">    and `metamath.NoiseMatrix`; carried as a marker for isinstance dispatch."""</span>
+    <span class="k">pass</span></div>
+
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">GP</span><span class="p">:</span>
+    <span class="k">pass</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_gp_params</span><span class="p">(</span><span class="n">Phi</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Free-parameter names of a prior kernel, across both backends: matrix.py</span>
+<span class="sd">    exposes ``Phi.params``; metamath keeps the parameterized callable at</span>
+<span class="sd">    ``Phi.getN.params``. Returns a (possibly empty) list."""</span>
+    <span class="n">pars</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">Phi</span><span class="p">,</span> <span class="s1">'params'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">pars</span><span class="p">:</span>
+        <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">pars</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">Phi</span><span class="p">,</span> <span class="s1">'getN'</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="s1">'params'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[])</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_gp_repr</span><span class="p">(</span><span class="n">gp</span><span class="p">,</span> <span class="bp">cls</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Compact, defensive ``__repr__`` shared by the GP marker classes.</span>
+
+<span class="sd">    Reads only attributes the factories already set, so an under-populated GP</span>
+<span class="sd">    still reprs without raising. Shows the signal name, basis shape, ORF (for</span>
+<span class="sd">    correlated GPs), and either the free parameters or a 'fixed prior' note.</span>
+<span class="sd">    """</span>
+    <span class="n">bits</span> <span class="o">=</span> <span class="p">[</span><span class="bp">cls</span><span class="p">]</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">gp</span><span class="p">,</span> <span class="s1">'gpname'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">name</span><span class="p">:</span>
+        <span class="n">bits</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">cls</span><span class="si">}</span><span class="s2"> '</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">'"</span>
+    <span class="n">orfs</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">gp</span><span class="p">,</span> <span class="s1">'orfnames'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">orfs</span><span class="p">:</span>
+        <span class="n">bits</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">" (</span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">orfs</span><span class="p">)</span><span class="si">}</span><span class="s2">)"</span>
+
+    <span class="n">F</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">gp</span><span class="p">,</span> <span class="s1">'F'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="n">Fs</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">gp</span><span class="p">,</span> <span class="s1">'Fs'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="c1"># a per-pulsar (common) GP keeps its bases as a list in either .F or .Fs</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">F</span><span class="p">,</span> <span class="p">(</span><span class="nb">list</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">)):</span>
+        <span class="n">Fs</span><span class="p">,</span> <span class="n">F</span> <span class="o">=</span> <span class="n">F</span><span class="p">,</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="n">F</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">F</span><span class="p">,</span> <span class="s1">'shape'</span><span class="p">):</span>
+        <span class="n">bits</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s1">'basis '</span> <span class="o">+</span> <span class="s1">'×'</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">d</span><span class="p">)</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">F</span><span class="o">.</span><span class="n">shape</span><span class="p">))</span>
+    <span class="k">elif</span> <span class="n">Fs</span><span class="p">:</span>
+        <span class="n">npsr</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">Fs</span><span class="p">)</span>
+        <span class="n">nb</span> <span class="o">=</span> <span class="n">Fs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">Fs</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="s1">'shape'</span><span class="p">)</span> <span class="ow">and</span> <span class="n">Fs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">2</span> <span class="k">else</span> <span class="s1">'?'</span>
+        <span class="n">bits</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">npsr</span><span class="si">}</span><span class="s1"> psr × </span><span class="si">{</span><span class="n">nb</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+
+    <span class="n">pars</span> <span class="o">=</span> <span class="n">_gp_params</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">gp</span><span class="p">,</span> <span class="s1">'Phi'</span><span class="p">,</span> <span class="kc">None</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">pars</span><span class="p">:</span>
+        <span class="n">shown</span> <span class="o">=</span> <span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">pars</span><span class="p">[:</span><span class="mi">4</span><span class="p">])</span> <span class="o">+</span> <span class="p">(</span><span class="s1">', …'</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">pars</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">4</span> <span class="k">else</span> <span class="s1">''</span><span class="p">)</span>
+        <span class="n">bits</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s1">'params: </span><span class="si">{</span><span class="n">shown</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">bits</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s1">'fixed prior'</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="s1">'&lt;'</span> <span class="o">+</span> <span class="s1">' | '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">bits</span><span class="p">)</span> <span class="o">+</span> <span class="s1">'&gt;'</span>
+
+
+<div class="viewcode-block" id="ConstantGP">
+<a class="viewcode-back" href="../../api/matrix.html#discovery.utils.ConstantGP">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">ConstantGP</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""A Gaussian-process signal whose prior precision is fixed at trace time</span>
+<span class="sd">    (no parameters). `Phi` is the prior covariance; `F` is the per-pulsar</span>
+<span class="sd">    design matrix."""</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">Phi</span><span class="p">,</span> <span class="n">F</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">Phi</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">F</span> <span class="o">=</span> <span class="n">Phi</span><span class="p">,</span> <span class="n">F</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">_gp_repr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s1">'ConstantGP'</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="VariableGP">
+<a class="viewcode-back" href="../../api/matrix.html#discovery.utils.VariableGP">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">VariableGP</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""A Gaussian-process signal whose prior precision depends on parameters."""</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">Phi</span><span class="p">,</span> <span class="n">F</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">Phi</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">F</span> <span class="o">=</span> <span class="n">Phi</span><span class="p">,</span> <span class="n">F</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">_gp_repr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s1">'VariableGP'</span><span class="p">)</span></div>
+
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">GlobalVariableGP</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Like VariableGP, but with per-pulsar design matrices in a list `Fs`.</span>
+<span class="sd">    Factories returning a GlobalVariableGP should set `.index` as a dict</span>
+<span class="sd">    of component-vector-name -&gt; slice within the stacked Fs."""</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">Phi</span><span class="p">,</span> <span class="n">Fs</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">Phi</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">Fs</span> <span class="o">=</span> <span class="n">Phi</span><span class="p">,</span> <span class="n">Fs</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">Phi_inv</span> <span class="o">=</span> <span class="kc">None</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">_gp_repr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s1">'GlobalVariableGP'</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_per_pulsar_basis</span><span class="p">(</span><span class="n">gp</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Per-pulsar design matrices, or None for a single-pulsar basis."""</span>
+    <span class="n">F</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">gp</span><span class="p">,</span> <span class="s1">'F'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">F</span><span class="p">,</span> <span class="p">(</span><span class="nb">tuple</span><span class="p">,</span> <span class="nb">list</span><span class="p">))</span> <span class="ow">and</span> <span class="n">F</span> <span class="ow">and</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">F</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="s1">'ndim'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">F</span>
+    <span class="n">Fs</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">gp</span><span class="p">,</span> <span class="s1">'Fs'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">Fs</span><span class="p">,</span> <span class="p">(</span><span class="nb">tuple</span><span class="p">,</span> <span class="nb">list</span><span class="p">))</span> <span class="ow">and</span> <span class="n">Fs</span> <span class="ow">and</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">Fs</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="s1">'ndim'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">Fs</span>
+    <span class="k">return</span> <span class="kc">None</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">stack_gp_means</span><span class="p">(</span><span class="n">gplist</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Stack per-GP prior means in compound-basis column order.</span>
+
+<span class="sd">    A compound of commongps, or of a commongp plus a globalgp, has no single</span>
+<span class="sd">    ``means`` of its own. Return a ``params -&gt; (npsr, k_total)`` callable</span>
+<span class="sd">    (with ``.params``) that concatenates each block, using zeros where a GP</span>
+<span class="sd">    has no mean. A flat global-GP mean of length ``npsr * k`` is reshaped to</span>
+<span class="sd">    ``(npsr, k)``. Return None when no GP carries a mean, or when the GPs</span>
+<span class="sd">    are not per-pulsar bases.</span>
+<span class="sd">    """</span>
+    <span class="n">bases</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">gp</span> <span class="ow">in</span> <span class="n">gplist</span><span class="p">:</span>
+        <span class="n">basis</span> <span class="o">=</span> <span class="n">_per_pulsar_basis</span><span class="p">(</span><span class="n">gp</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">basis</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="n">bases</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">basis</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">gp</span><span class="p">,</span> <span class="s1">'means'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">for</span> <span class="n">gp</span> <span class="ow">in</span> <span class="n">gplist</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">None</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">means</span><span class="p">(</span><span class="n">params</span><span class="p">):</span>
+        <span class="n">rows</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">gp</span><span class="p">,</span> <span class="n">basis</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">gplist</span><span class="p">,</span> <span class="n">bases</span><span class="p">):</span>
+            <span class="n">npsr</span><span class="p">,</span> <span class="n">k</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">basis</span><span class="p">),</span> <span class="n">basis</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+            <span class="n">mean</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">gp</span><span class="p">,</span> <span class="s1">'means'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">mean</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">jnp</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">npsr</span><span class="p">,</span> <span class="n">k</span><span class="p">)))</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">a0</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">mean</span><span class="p">(</span><span class="n">params</span><span class="p">))</span>
+                <span class="k">if</span> <span class="n">a0</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="p">(</span><span class="n">npsr</span><span class="p">,</span> <span class="n">k</span><span class="p">):</span>
+                    <span class="k">if</span> <span class="n">a0</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">and</span> <span class="n">a0</span><span class="o">.</span><span class="n">size</span> <span class="o">==</span> <span class="n">npsr</span> <span class="o">*</span> <span class="n">k</span><span class="p">:</span>
+                        <span class="n">a0</span> <span class="o">=</span> <span class="n">a0</span><span class="o">.</span><span class="n">reshape</span><span class="p">((</span><span class="n">npsr</span><span class="p">,</span> <span class="n">k</span><span class="p">))</span>
+                    <span class="k">else</span><span class="p">:</span>
+                        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"GP mean shape </span><span class="si">{</span><span class="nb">tuple</span><span class="p">(</span><span class="n">a0</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span><span class="si">}</span><span class="s2"> does not match </span><span class="si">{</span><span class="p">(</span><span class="n">npsr</span><span class="p">,</span><span class="w"> </span><span class="n">k</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+                <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">a0</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">jnp</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+
+    <span class="n">means</span><span class="o">.</span><span class="n">params</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">()</span><span class="o">.</span><span class="n">union</span><span class="p">(</span><span class="o">*</span><span class="p">(</span>
+        <span class="nb">set</span><span class="p">(</span><span class="n">gp</span><span class="o">.</span><span class="n">means</span><span class="o">.</span><span class="n">params</span><span class="p">)</span> <span class="k">for</span> <span class="n">gp</span> <span class="ow">in</span> <span class="n">gplist</span> <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">gp</span><span class="p">,</span> <span class="s1">'means'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+    <span class="p">)))</span>
+    <span class="k">return</span> <span class="n">means</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_n_pulsars</span><span class="p">(</span><span class="n">gp</span><span class="p">):</span>
+    <span class="n">bases</span> <span class="o">=</span> <span class="n">gp</span><span class="o">.</span><span class="n">F</span> <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">gp</span><span class="p">,</span> <span class="s1">'F'</span><span class="p">)</span> <span class="k">else</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">gp</span><span class="p">,</span> <span class="s1">'Fs'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">bases</span><span class="p">,</span> <span class="p">(</span><span class="nb">list</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">)):</span>
+        <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="n">bases</span><span class="p">)</span>
+    <span class="k">return</span> <span class="kc">None</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_index_groups</span><span class="p">(</span><span class="n">gp</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""One dict of coefficient name to slice for each pulsar in ``gp``."""</span>
+    <span class="n">index</span> <span class="o">=</span> <span class="n">gp</span><span class="o">.</span><span class="n">index</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">index</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
+        <span class="k">return</span> <span class="p">[</span><span class="nb">dict</span><span class="p">(</span><span class="n">group</span><span class="p">)</span> <span class="k">for</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">index</span><span class="p">]</span>
+
+    <span class="n">items</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">index</span><span class="o">.</span><span class="n">items</span><span class="p">())</span>
+    <span class="n">npsr</span> <span class="o">=</span> <span class="n">_n_pulsars</span><span class="p">(</span><span class="n">gp</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">npsr</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">items</span><span class="p">)</span> <span class="o">==</span> <span class="n">npsr</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">[{</span><span class="n">name</span><span class="p">:</span> <span class="n">sl</span><span class="p">}</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">sl</span> <span class="ow">in</span> <span class="n">items</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">npsr</span> <span class="o">&lt;=</span> <span class="mi">0</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">items</span><span class="p">)</span> <span class="o">%</span> <span class="n">npsr</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"GP index has </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">items</span><span class="p">)</span><span class="si">}</span><span class="s2"> entries, which is not a multiple of </span><span class="si">{</span><span class="n">npsr</span><span class="si">}</span><span class="s2"> pulsars"</span><span class="p">)</span>
+    <span class="c1"># CompoundGlobalGP stores k consecutive entries per pulsar (one per member GP).</span>
+    <span class="n">k</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">items</span><span class="p">)</span> <span class="o">//</span> <span class="n">npsr</span>
+    <span class="k">return</span> <span class="p">[</span><span class="nb">dict</span><span class="p">(</span><span class="n">items</span><span class="p">[</span><span class="n">i</span> <span class="o">*</span> <span class="n">k</span><span class="p">:(</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">*</span> <span class="n">k</span><span class="p">])</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">npsr</span><span class="p">)]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">group_index_by_pulsar</span><span class="p">(</span><span class="n">gplist</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Merge vector-GP indexes into one dict per pulsar.</span>
+
+<span class="sd">    A common or global GP has one coefficient vector per pulsar. A</span>
+<span class="sd">    CompoundGlobalGP flattens several into ``k * npsr`` entries, ``k``</span>
+<span class="sd">    consecutive ones for each pulsar. Zipping those flat lists pairs the</span>
+<span class="sd">    wrong pulsars and drops the tail.</span>
+<span class="sd">    """</span>
+    <span class="n">groups</span> <span class="o">=</span> <span class="p">[</span><span class="n">_index_groups</span><span class="p">(</span><span class="n">gp</span><span class="p">)</span> <span class="k">for</span> <span class="n">gp</span> <span class="ow">in</span> <span class="n">gplist</span><span class="p">]</span>
+    <span class="n">counts</span> <span class="o">=</span> <span class="p">{</span><span class="nb">len</span><span class="p">(</span><span class="n">group</span><span class="p">)</span> <span class="k">for</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">groups</span><span class="p">}</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">counts</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="s2">"GP indexes cover different numbers of pulsars: "</span>
+            <span class="o">+</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">group</span><span class="p">))</span> <span class="k">for</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">groups</span><span class="p">))</span>
+    <span class="n">merged</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">chunks</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="o">*</span><span class="n">groups</span><span class="p">):</span>
+        <span class="n">combined</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">chunks</span><span class="p">:</span>
+            <span class="n">combined</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">chunk</span><span class="p">)</span>
+        <span class="n">merged</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">combined</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">merged</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">index_width_per_pulsar</span><span class="p">(</span><span class="n">gp</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Coefficient width of one pulsar: the sum of that pulsar's index slices."""</span>
+    <span class="n">group</span> <span class="o">=</span> <span class="n">_index_groups</span><span class="p">(</span><span class="n">gp</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="k">return</span> <span class="nb">sum</span><span class="p">(</span><span class="n">sl</span><span class="o">.</span><span class="n">stop</span> <span class="o">-</span> <span class="n">sl</span><span class="o">.</span><span class="n">start</span> <span class="k">for</span> <span class="n">sl</span> <span class="ow">in</span> <span class="n">group</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">ExtSignal</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""A deterministic signal carried on its own (non-GP) Fourier-style basis.</span>
+
+<span class="sd">    Used for signals (e.g. a continuous wave) whose basis must extend to</span>
+<span class="sd">    higher frequencies than the GP bases reach. Unlike a GP it has no prior:</span>
+<span class="sd">    its coefficients are a deterministic function of a handful of physical</span>
+<span class="sd">    parameters, supplied by ``coeffs``.</span>
+
+<span class="sd">    The object is purely declarative and noise-free. Marginal ``logL`` and</span>
+<span class="sd">    ``conditional`` subtract ``F @ coeffs(params)`` from each pulsar's</span>
+<span class="sd">    residuals before the Woodbury (``residuals_minus_extsignals``). ``clogL``</span>
+<span class="sd">    adds the same signal as cross-terms with the GP basis: no prior and no</span>
+<span class="sd">    Jacobian.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    Fs : list of array</span>
+<span class="sd">        Per-pulsar design matrices, one ``(ntoa_i, n_ext)`` array per pulsar,</span>
+<span class="sd">        in the same pulsar order as the likelihood.</span>
+<span class="sd">    coeffs : callable</span>
+<span class="sd">        ``coeffs(params) -&gt; (npsr, n_ext)`` deterministic coefficient map,</span>
+<span class="sd">        with a ``.params`` attribute listing its parameter names.</span>
+<span class="sd">    name : str</span>
+<span class="sd">        Identifier for the signal.</span>
+<span class="sd">    """</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">Fs</span><span class="p">,</span> <span class="n">coeffs</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'extsignal'</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">Fs</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">coeffs</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span> <span class="o">=</span> <span class="n">Fs</span><span class="p">,</span> <span class="n">coeffs</span><span class="p">,</span> <span class="n">name</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">params</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">coeffs</span><span class="o">.</span><span class="n">params</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="n">bits</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"ExtSignal '</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">'"</span><span class="p">]</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">Fs</span> <span class="ow">and</span> <span class="nb">hasattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">Fs</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="s1">'shape'</span><span class="p">)</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">Fs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>
+            <span class="n">bits</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">Fs</span><span class="p">)</span><span class="si">}</span><span class="s1"> psr × </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">Fs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+        <span class="n">pars</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">params</span> <span class="ow">or</span> <span class="p">[])</span>
+        <span class="k">if</span> <span class="n">pars</span><span class="p">:</span>
+            <span class="n">bits</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s1">'params: '</span> <span class="o">+</span> <span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">pars</span><span class="p">[:</span><span class="mi">4</span><span class="p">])</span> <span class="o">+</span> <span class="p">(</span><span class="s1">', …'</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">pars</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">4</span> <span class="k">else</span> <span class="s1">''</span><span class="p">))</span>
+        <span class="k">return</span> <span class="s1">'&lt;'</span> <span class="o">+</span> <span class="s1">' | '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">bits</span><span class="p">)</span> <span class="o">+</span> <span class="s1">'&gt;'</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">residuals_minus_extsignals</span><span class="p">(</span><span class="n">ys</span><span class="p">,</span> <span class="n">extsignals</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Per-pulsar residuals with deterministic ExtSignals removed.</span>
+
+<span class="sd">    Returns ``ys`` unchanged when ``extsignals`` is empty. Otherwise each</span>
+<span class="sd">    entry is a delay-like callable ``params -&gt; y_i - sum_e F_e,i @ c_e(params)[i]``</span>
+<span class="sd">    whose ``.params`` lists the ExtSignal parameters (plus any parameters of a</span>
+<span class="sd">    callable residual). A Woodbury that already accepts a delay-like residual</span>
+<span class="sd">    then marginalises ``y - F_ext c_ext`` and exposes those parameters.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">extsignals</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">ys</span>
+
+    <span class="n">signals</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">extsignals</span><span class="p">)</span>
+    <span class="n">ext_params</span> <span class="o">=</span> <span class="p">[</span><span class="n">p</span> <span class="k">for</span> <span class="n">es</span> <span class="ow">in</span> <span class="n">signals</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">es</span><span class="p">,</span> <span class="s2">"params"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[])]</span>
+    <span class="n">out</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">y</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">ys</span><span class="p">):</span>
+        <span class="n">y_params</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="s2">"params"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[])</span> <span class="k">if</span> <span class="nb">callable</span><span class="p">(</span><span class="n">y</span><span class="p">)</span> <span class="k">else</span> <span class="p">[]</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">residual</span><span class="p">(</span><span class="n">params</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="n">y</span><span class="p">,</span> <span class="n">i</span><span class="o">=</span><span class="n">i</span><span class="p">,</span> <span class="n">signals</span><span class="o">=</span><span class="n">signals</span><span class="p">):</span>
+            <span class="n">base</span> <span class="o">=</span> <span class="n">y</span><span class="p">(</span><span class="n">params</span><span class="o">=</span><span class="n">params</span><span class="p">)</span> <span class="k">if</span> <span class="nb">callable</span><span class="p">(</span><span class="n">y</span><span class="p">)</span> <span class="k">else</span> <span class="n">y</span>
+            <span class="n">acc</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="k">for</span> <span class="n">es</span> <span class="ow">in</span> <span class="n">signals</span><span class="p">:</span>
+                <span class="n">piece</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">es</span><span class="o">.</span><span class="n">Fs</span><span class="p">[</span><span class="n">i</span><span class="p">])</span> <span class="o">@</span> <span class="n">jnp</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">es</span><span class="o">.</span><span class="n">coeffs</span><span class="p">(</span><span class="n">params</span><span class="p">)[</span><span class="n">i</span><span class="p">])</span>
+                <span class="n">acc</span> <span class="o">=</span> <span class="n">piece</span> <span class="k">if</span> <span class="n">acc</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">acc</span> <span class="o">+</span> <span class="n">piece</span>
+            <span class="k">return</span> <span class="n">base</span> <span class="o">-</span> <span class="n">acc</span>
+
+        <span class="n">residual</span><span class="o">.</span><span class="n">params</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">y_params</span> <span class="o">+</span> <span class="n">ext_params</span><span class="p">))</span>
+        <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">residual</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">out</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">make_uind</span><span class="p">(</span><span class="n">U</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Pack 0/1 exposure matrix U (n_toa, n_epoch) into the index encoding</span>
+<span class="sd">    expected by the indexed Sherman-Morrison primitives.</span>
+
+<span class="sd">    Returns Uind of shape (n_epoch, max_per_epoch + 1) with TOA indices</span>
+<span class="sd">    shifted by +1 so that 0 acts as a sentinel (used together with a</span>
+<span class="sd">    zero-prepended y / +inf-prepended N).</span>
+<span class="sd">    """</span>
+    <span class="n">U</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">U</span><span class="p">)</span>
+
+    <span class="c1"># No epochs (e.g. an ECORR selection that matches no TOAs): return an</span>
+    <span class="c1"># empty index table instead of taking the max of an empty array.</span>
+    <span class="k">if</span> <span class="n">U</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="s1">'i'</span><span class="p">)</span>
+
+    <span class="n">max_per_epoch</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">U</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)))</span>
+    <span class="n">Uind</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">U</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">max_per_epoch</span> <span class="o">+</span> <span class="mi">1</span><span class="p">),</span> <span class="s1">'i'</span><span class="p">)</span>
+
+    <span class="k">for</span> <span class="n">epoch_index</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">U</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]):</span>
+        <span class="n">toa_indices</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">U</span><span class="p">[:,</span> <span class="n">epoch_index</span><span class="p">])[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="n">Uind</span><span class="p">[</span><span class="n">epoch_index</span><span class="p">,</span> <span class="mi">0</span><span class="p">:</span><span class="nb">len</span><span class="p">(</span><span class="n">toa_indices</span><span class="p">)]</span> <span class="o">=</span> <span class="n">toa_indices</span> <span class="o">+</span> <span class="mi">1</span>
+
+    <span class="k">return</span> <span class="n">Uind</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">smup_ind</span><span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="n">l</span><span class="p">,</span> <span class="n">Amb</span><span class="p">,</span> <span class="n">ind</span><span class="p">):</span>
+    <span class="n">Amu</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="n">A</span><span class="p">[</span><span class="n">ind</span><span class="p">]</span>
+
+    <span class="n">vtAmb</span> <span class="o">=</span> <span class="n">l</span> <span class="o">*</span> <span class="n">jnp</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">Amb</span><span class="p">[</span><span class="n">ind</span><span class="p">])</span>
+    <span class="n">vtAmu</span> <span class="o">=</span> <span class="n">l</span> <span class="o">*</span> <span class="n">jnp</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">Amu</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">Amu</span> <span class="o">*</span> <span class="p">(</span><span class="n">vtAmb</span> <span class="o">/</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">+</span> <span class="n">vtAmu</span><span class="p">))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">smdp_ind</span><span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="n">l</span><span class="p">,</span> <span class="n">ind</span><span class="p">):</span>
+    <span class="n">Amu</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="n">A</span><span class="p">[</span><span class="n">ind</span><span class="p">]</span>
+    <span class="n">vtAmu</span> <span class="o">=</span> <span class="n">l</span> <span class="o">*</span> <span class="n">jnp</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">Amu</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">jnp</span><span class="o">.</span><span class="n">log1p</span><span class="p">(</span><span class="n">vtAmu</span><span class="p">)</span>
+
+
+<span class="n">vsmup_ind</span> <span class="o">=</span> <span class="n">jax</span><span class="o">.</span><span class="n">vmap</span><span class="p">(</span><span class="n">smup_ind</span><span class="p">,</span> <span class="n">in_axes</span><span class="o">=</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span>
+<span class="n">vsmdp_ind</span> <span class="o">=</span> <span class="n">jax</span><span class="o">.</span><span class="n">vmap</span><span class="p">(</span><span class="n">smdp_ind</span><span class="p">,</span> <span class="n">in_axes</span><span class="o">=</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">smup_ind_correct</span><span class="p">(</span><span class="n">yp</span><span class="p">,</span> <span class="n">Np</span><span class="p">,</span> <span class="n">Uind</span><span class="p">,</span> <span class="n">P</span><span class="p">):</span>
+    <span class="n">corrections</span> <span class="o">=</span> <span class="n">vsmup_ind</span><span class="p">(</span><span class="n">Np</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="n">yp</span> <span class="o">/</span> <span class="n">Np</span><span class="p">,</span> <span class="n">Uind</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">yp</span> <span class="o">/</span> <span class="n">Np</span><span class="p">)</span><span class="o">.</span><span class="n">at</span><span class="p">[</span><span class="n">Uind</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)]</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="o">-</span><span class="n">corrections</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">))[</span><span class="mi">1</span><span class="p">:]</span>
+
+
+<span class="n">vsmup_ind_correct</span> <span class="o">=</span> <span class="n">jax</span><span class="o">.</span><span class="n">vmap</span><span class="p">(</span><span class="n">smup_ind_correct</span><span class="p">,</span> <span class="n">in_axes</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">))</span>
+
+
+<span class="c1"># --- Sherman-Morrison whitening (apply W, parallel to the solve above) ---</span>
+<span class="c1"># These give W x for K = diag(N) + F_ec diag(P) F_ec^T (ECORR), where W is a</span>
+<span class="c1"># whitener with W^T W = K^{-1} (and W K W^T = I). It is the symmetric square</span>
+<span class="c1"># root only when the N_i are equal inside an epoch. The ECORR indicators are</span>
+<span class="c1"># orthogonal (one TOA per epoch), so K decouples per epoch and W has the</span>
+<span class="c1"># closed form with per-epoch factor alpha_k below. smwhiten_T_ind is W^T.</span>
+<span class="c1"># Used by the timing-model projection (float32-safe); see</span>
+<span class="c1"># docs/design/single_precision/adr/0004-timing-model-projection.md.</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">smwhiten_ind</span><span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="n">l</span><span class="p">,</span> <span class="n">xdivA</span><span class="p">,</span> <span class="n">ind</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Per-epoch whitening correction: the rank-1 part of (W x) for one epoch."""</span>
+    <span class="n">inv_d</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="n">A</span><span class="p">[</span><span class="n">ind</span><span class="p">]</span>
+    <span class="n">inv_sqrt_d</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="n">jnp</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">A</span><span class="p">[</span><span class="n">ind</span><span class="p">])</span>
+
+    <span class="n">vtAmu</span> <span class="o">=</span> <span class="n">l</span> <span class="o">*</span> <span class="n">jnp</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">inv_d</span><span class="p">)</span>        <span class="c1"># u_k = P_k sum_{i in k} 1/N_i</span>
+    <span class="n">vtAmb</span> <span class="o">=</span> <span class="n">l</span> <span class="o">*</span> <span class="n">jnp</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">xdivA</span><span class="p">[</span><span class="n">ind</span><span class="p">])</span>   <span class="c1"># P_k sum_{i in k} x_i/N_i</span>
+
+    <span class="c1"># (1/sqrt(1+u) - 1)/u, rewritten so u = 0 stays finite under reverse-mode</span>
+    <span class="c1"># AD. u is zero for a zero-variance epoch and for an all-padding column;</span>
+    <span class="c1"># the rational form is 0/0 there, and jnp.where still backprops that NaN.</span>
+    <span class="n">sqrt_1pu</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mf">1.0</span> <span class="o">+</span> <span class="n">vtAmu</span><span class="p">)</span>
+    <span class="n">alpha</span> <span class="o">=</span> <span class="o">-</span><span class="mf">1.0</span> <span class="o">/</span> <span class="p">(</span><span class="n">sqrt_1pu</span> <span class="o">*</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">+</span> <span class="n">sqrt_1pu</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">inv_sqrt_d</span> <span class="o">*</span> <span class="p">(</span><span class="n">alpha</span> <span class="o">*</span> <span class="n">vtAmb</span><span class="p">)</span>
+
+
+<span class="n">vsmwhiten_ind</span> <span class="o">=</span> <span class="n">jax</span><span class="o">.</span><span class="n">vmap</span><span class="p">(</span><span class="n">smwhiten_ind</span><span class="p">,</span> <span class="n">in_axes</span><span class="o">=</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">smwhiten_ind_correct</span><span class="p">(</span><span class="n">xp</span><span class="p">,</span> <span class="n">Np</span><span class="p">,</span> <span class="n">Uind</span><span class="p">,</span> <span class="n">P</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""W x for a single vector. xp/Np are sentinel-padded (index 0); drop it with [1:]."""</span>
+    <span class="n">corrections</span> <span class="o">=</span> <span class="n">vsmwhiten_ind</span><span class="p">(</span><span class="n">Np</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="n">xp</span> <span class="o">/</span> <span class="n">Np</span><span class="p">,</span> <span class="n">Uind</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">xp</span> <span class="o">/</span> <span class="n">jnp</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">Np</span><span class="p">))</span><span class="o">.</span><span class="n">at</span><span class="p">[</span><span class="n">Uind</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)]</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">corrections</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">))[</span><span class="mi">1</span><span class="p">:]</span>
+
+
+<span class="n">vsmwhiten_ind_correct</span> <span class="o">=</span> <span class="n">jax</span><span class="o">.</span><span class="n">vmap</span><span class="p">(</span><span class="n">smwhiten_ind_correct</span><span class="p">,</span> <span class="n">in_axes</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">smwhiten_T_ind</span><span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="n">l</span><span class="p">,</span> <span class="n">xdivsqrtA</span><span class="p">,</span> <span class="n">ind</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Per-epoch rank-1 part of (W^T x) for one epoch.</span>
+
+<span class="sd">    With c_k = alpha_k P_k and the same alpha as ``smwhiten_ind``,</span>
+<span class="sd">    (W^T x)_i = x_i/sqrt(N_i) + (1/N_i) c_k sum_{j in k} x_j/sqrt(N_j).</span>
+<span class="sd">    ``xdivsqrtA`` is the sentinel-padded x/sqrt(N).</span>
+<span class="sd">    """</span>
+    <span class="n">inv_d</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="n">A</span><span class="p">[</span><span class="n">ind</span><span class="p">]</span>
+
+    <span class="n">vtAmu</span> <span class="o">=</span> <span class="n">l</span> <span class="o">*</span> <span class="n">jnp</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">inv_d</span><span class="p">)</span>              <span class="c1"># u_k = P_k sum_{i in k} 1/N_i</span>
+    <span class="n">vtAmb</span> <span class="o">=</span> <span class="n">l</span> <span class="o">*</span> <span class="n">jnp</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">xdivsqrtA</span><span class="p">[</span><span class="n">ind</span><span class="p">])</span>     <span class="c1"># P_k sum_{j in k} x_j/sqrt(N_j)</span>
+
+    <span class="c1"># Same alpha as smwhiten_ind. The rational form is 0/0 at u = 0, and</span>
+    <span class="c1"># jnp.where still backprops that NaN.</span>
+    <span class="n">sqrt_1pu</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mf">1.0</span> <span class="o">+</span> <span class="n">vtAmu</span><span class="p">)</span>
+    <span class="n">alpha</span> <span class="o">=</span> <span class="o">-</span><span class="mf">1.0</span> <span class="o">/</span> <span class="p">(</span><span class="n">sqrt_1pu</span> <span class="o">*</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">+</span> <span class="n">sqrt_1pu</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">inv_d</span> <span class="o">*</span> <span class="p">(</span><span class="n">alpha</span> <span class="o">*</span> <span class="n">vtAmb</span><span class="p">)</span>
+
+
+<span class="n">vsmwhiten_T_ind</span> <span class="o">=</span> <span class="n">jax</span><span class="o">.</span><span class="n">vmap</span><span class="p">(</span><span class="n">smwhiten_T_ind</span><span class="p">,</span> <span class="n">in_axes</span><span class="o">=</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">smwhiten_T_ind_correct</span><span class="p">(</span><span class="n">xp</span><span class="p">,</span> <span class="n">Np</span><span class="p">,</span> <span class="n">Uind</span><span class="p">,</span> <span class="n">P</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""W^T x for a single vector. xp/Np are sentinel-padded; drop index 0 with [1:]."""</span>
+    <span class="n">xdivsqrt</span> <span class="o">=</span> <span class="n">xp</span> <span class="o">/</span> <span class="n">jnp</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">Np</span><span class="p">)</span>
+    <span class="n">corrections</span> <span class="o">=</span> <span class="n">vsmwhiten_T_ind</span><span class="p">(</span><span class="n">Np</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="n">xdivsqrt</span><span class="p">,</span> <span class="n">Uind</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">xdivsqrt</span><span class="o">.</span><span class="n">at</span><span class="p">[</span><span class="n">Uind</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)]</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">corrections</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">))[</span><span class="mi">1</span><span class="p">:]</span>
+
+
+<span class="n">vsmwhiten_T_ind_correct</span> <span class="o">=</span> <span class="n">jax</span><span class="o">.</span><span class="n">vmap</span><span class="p">(</span><span class="n">smwhiten_T_ind_correct</span><span class="p">,</span> <span class="n">in_axes</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">))</span>
+</pre></div>
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2026, Michele Vallisneri.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.1.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

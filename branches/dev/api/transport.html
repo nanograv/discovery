@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>transport &#8212; Discovery 0.6.0 documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../_static/plot_directive.css" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
+    <link rel="stylesheet" type="text/css" href="../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+
+    <script src="../_static/documentation_options.js?v=8fa8b3e9"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'api/transport';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="prev" title="summary" href="summary.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="../_static/searchtools.js"></script>
+    <script src="../_static/language_data.js"></script>
+    <script src="../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">Discovery 0.6.0 documentation</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../installation.html">
+    Installation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../quickstart.html">
+    Quick Start
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../guide/overview.html">
+    Overview
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../guide/model_summary.html">
+    Inspecting a model
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../tutorials/basic_likelihood.html">
+    Basic Likelihood
+  </a>
+</li>
+
+            <li class="nav-item dropdown">
+                <button class="btn dropdown-toggle nav-item" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false"
+                aria-controls="pst-nav-more-links">
+                    More
+                </button>
+                <ul id="pst-nav-more-links" class="dropdown-menu">
+                    
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../tutorials/curn_example.html">
+    How best to run a CURN model
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../tutorials/params_example.html">
+    Fast likelihood evaluation with Params
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../tutorials/optimal_statistic.html">
+    Optimal Statistic
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../tutorials/simulations.html">
+    Simulations
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../tutorials/cookbook_models.html">
+    Model cookbook
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../tutorials/cw_extsignal_example.html">
+    Sampling a continuous-wave signal on its own Fourier basis
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../examples.html">
+    More examples
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../components/noise_signals.html">
+    Noise and Signal Components
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../components/chromatic_noise.html">
+    Chromatic noise analyses
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../components/priors_spectra.html">
+    GP Priors and Spectra
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../components/orf.html">
+    Overlap Reduction Functions
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../components/delays.html">
+    Deterministic Delays
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../guide/data_model.html">
+    Data Model
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../guide/pulsar_data.html">
+    Pulsar Data
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../advanced/conditional_sampling.html">
+    Conditional Sampling of GP Coefficients
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../advanced/single_precision.html">
+    Single-precision likelihoods (and the reference–delta trick)
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../metamatrix.html">
+    Metamatrix: graph-based kernels (user guide)
+  </a>
+</li>
+
+
+<li class=" current active">
+  <a class="nav-link dropdown-item nav-internal" href="index.html">
+    API Reference
+  </a>
+</li>
+
+                </ul>
+            </li>
+            
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../installation.html">
+    Installation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../quickstart.html">
+    Quick Start
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../guide/overview.html">
+    Overview
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../guide/model_summary.html">
+    Inspecting a model
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../tutorials/basic_likelihood.html">
+    Basic Likelihood
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../tutorials/curn_example.html">
+    How best to run a CURN model
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../tutorials/params_example.html">
+    Fast likelihood evaluation with Params
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../tutorials/optimal_statistic.html">
+    Optimal Statistic
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../tutorials/simulations.html">
+    Simulations
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../tutorials/cookbook_models.html">
+    Model cookbook
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../tutorials/cw_extsignal_example.html">
+    Sampling a continuous-wave signal on its own Fourier basis
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../examples.html">
+    More examples
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../components/noise_signals.html">
+    Noise and Signal Components
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../components/chromatic_noise.html">
+    Chromatic noise analyses
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../components/priors_spectra.html">
+    GP Priors and Spectra
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../components/orf.html">
+    Overlap Reduction Functions
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../components/delays.html">
+    Deterministic Delays
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../guide/data_model.html">
+    Data Model
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../guide/pulsar_data.html">
+    Pulsar Data
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../advanced/conditional_sampling.html">
+    Conditional Sampling of GP Coefficients
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../advanced/single_precision.html">
+    Single-precision likelihoods (and the reference–delta trick)
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../metamatrix.html">
+    Metamatrix: graph-based kernels (user guide)
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="index.html">
+    API Reference
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+      </div>
+    
+  </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="index.html" class="nav-link">API Reference</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">transport</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="module-discovery.transport">
+<span id="transport"></span><h1>transport<a class="headerlink" href="#module-discovery.transport" title="Link to this heading">#</a></h1>
+<p>Graph-consistent transport: decentering as a free-standing reparam object.</p>
+<p>Like <cite>likelihood_metamath.py</cite> this is a <em>boundary module</em>: it may call
+<cite>metamatrix.func</cite> at construction time to bake constants, and the object it
+returns enters a graph only through the reparam contract
+<cite>rp(params, c) -&gt; (c_out, ldJ)</cite> with <cite>rp.params</cite>. Kernel methods in
+<cite>metamath.py</cite> stay graph-pure.</p>
+<p>Per pulsar, given blocks b = 1..B with constant bases W_b (n_toa, k_b) and
+live conditioner precisions p_b(params) (k_b,), a frozen reference noise N0,
+and an optional reference residual r0:</p>
+<blockquote>
+<div><p>W  = [W_1 | … | W_B]                        (n_toa, k)
+G0 = W^T N0^-1 W                              baked once
+b0 = W^T N0^-1 r0                             baked, or live in r(theta)
+A(params) = G0 + diag(p(params)) = L L^T
+q   = mu + L^-T xi
+mu  = A^-1 b0                                 0 if origin=”zero”
+ldJ = -sum_i log L_ii                         log|dq/dxi|</p>
+</div></blockquote>
+<p><cite>origin</cite> only chooses the point the map whitens about: the conditional mode
+<cite>A^-1 b0</cite>, or zero (the prior mean). Either way the map is the non-centered
+one. mu is a translation and never enters ldJ. When the reference residual
+depends on parameters, b0 is <cite>W^T N0^-1 r(theta)</cite> at apply time and only
+<cite>N0^-1 W</cite> is baked; a parameter-free residual function is folded and baked
+like an array. For any positive-definite A(params) the map is a bijection
+with a tracked Jacobian, so the transformed density is exact however well A
+approximates the posterior precision.</p>
+<p>Failure semantics: construction raises, <cite>validate</cite> raises, and <cite>apply</cite> is
+NaN-propagating JAX.</p>
+<dl class="py data">
+<dt class="sig sig-object py" id="discovery.transport.ORIGINS">
+<span class="sig-prename descclassname"><span class="pre">discovery.transport.</span></span><span class="sig-name descname"><span class="pre">ORIGINS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('conditional_mode',</span> <span class="pre">'zero')</span></span><a class="headerlink" href="#discovery.transport.ORIGINS" title="Link to this definition">#</a></dt>
+<dd><p>Where the affine map’s origin sits. See the module docstring.</p>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="discovery.transport.TransportBlock">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">discovery.transport.</span></span><span class="sig-name descname"><span class="pre">TransportBlock</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">F</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">index</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">conditioner_precision</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">conditioner_kind</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'exact_diagonal'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/transport.html#TransportBlock"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.transport.TransportBlock" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
+<p>One basis block of a transport. Construct via the adapters below.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>name</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>)</p></li>
+<li><p><strong>F</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><em>object</em></a>)</p></li>
+<li><p><strong>index</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a>)</p></li>
+<li><p><strong>conditioner_precision</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><em>object</em></a>)</p></li>
+<li><p><strong>conditioner_kind</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>)</p></li>
+</ul>
+</dd>
+</dl>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="discovery.transport.TransportBlock.name">
+<span class="sig-name descname"><span class="pre">name</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#discovery.transport.TransportBlock.name" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="discovery.transport.TransportBlock.F">
+<span class="sig-name descname"><span class="pre">F</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><span class="pre">object</span></a></span><a class="headerlink" href="#discovery.transport.TransportBlock.F" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="discovery.transport.TransportBlock.index">
+<span class="sig-name descname"><span class="pre">index</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a></span><a class="headerlink" href="#discovery.transport.TransportBlock.index" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="discovery.transport.TransportBlock.conditioner_precision">
+<span class="sig-name descname"><span class="pre">conditioner_precision</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><span class="pre">object</span></a></span><a class="headerlink" href="#discovery.transport.TransportBlock.conditioner_precision" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="discovery.transport.TransportBlock.conditioner_kind">
+<span class="sig-name descname"><span class="pre">conditioner_kind</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'exact_diagonal'</span></span><a class="headerlink" href="#discovery.transport.TransportBlock.conditioner_kind" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="discovery.transport.gp_block">
+<span class="sig-prename descclassname"><span class="pre">discovery.transport.</span></span><span class="sig-name descname"><span class="pre">gp_block</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">gp</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">psr_slot</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/transport.html#gp_block"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.transport.gp_block" title="Link to this definition">#</a></dt>
+<dd><p>Adapt a discovery GP with a diagonal prior to a TransportBlock.</p>
+<ul class="simple">
+<li><p>per-pulsar GP (makegp_fourier): psr_slot=None; Phi.getN(params) is (k,).</p></li>
+<li><p>commongp (makecommongp_fourier): psr_slot=i; gp.F is a tuple of
+per-pulsar bases and Phi.getN(params) is (npsr, k), of which row i is
+this pulsar’s.</p></li>
+</ul>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="discovery.transport.array_block">
+<span class="sig-prename descclassname"><span class="pre">discovery.transport.</span></span><span class="sig-name descname"><span class="pre">array_block</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">F</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">index</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">conditioner_precision</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'external'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/transport.html#array_block"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.transport.array_block" title="Link to this definition">#</a></dt>
+<dd><p>Adapt a plain constant basis (e.g. a design matrix) to a TransportBlock.</p>
+<p><cite>index</cite> is <cite>{coefficient name: slice(0, k)}</cite>. <cite>conditioner_precision</cite> is
+the prior precision of the coefficients: a scalar, a (k,) vector, or a
+callable <cite>params -&gt; (k,)</cite> with <cite>.params</cite>.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="discovery.transport.globalgp_curn_block">
+<span class="sig-prename descclassname"><span class="pre">discovery.transport.</span></span><span class="sig-name descname"><span class="pre">globalgp_curn_block</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">globalgp</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">psr_slot</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">npsr</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/transport.html#globalgp_curn_block"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.transport.globalgp_curn_block" title="Link to this definition">#</a></dt>
+<dd><p>Per-pulsar conditioner view of a dense global GP: the reciprocal of the
+diagonal of Phi, i.e. its uncorrelated (CURN) part.</p>
+<p>This is an inverse marginal variance, not the dense prior precision. The
+exact dense prior stays in the likelihood; the view only conditions the
+transport.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="discovery.transport.reference_noise">
+<span class="sig-prename descclassname"><span class="pre">discovery.transport.</span></span><span class="sig-name descname"><span class="pre">reference_noise</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">psr</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/transport.html#reference_noise"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.transport.reference_noise" title="Link to this definition">#</a></dt>
+<dd><p>Diagonal TOA-error reference N0 = diag(toaerrs**2): EFAC=1, no
+EQUAD/ECORR. Depends on no parameters.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="discovery.transport.reference_noise_frozen">
+<span class="sig-prename descclassname"><span class="pre">discovery.transport.</span></span><span class="sig-name descname"><span class="pre">reference_noise_frozen</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">kernel</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">params0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">description</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/transport.html#reference_noise_frozen"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.transport.reference_noise_frozen" title="Link to this definition">#</a></dt>
+<dd><p>Freeze a metamath kernel’s solve at the reference parameters <cite>params0</cite>
+(e.g. a noisedict), which must pin every parameter of the kernel. Works
+for any kernel, including Sherman-Morrison ECORR and Woodbury stacks.</p>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="discovery.transport.ClassTracking">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">discovery.transport.</span></span><span class="sig-name descname"><span class="pre">ClassTracking</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">solve</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">description</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">diagonal</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">struct</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">params0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">toa_class</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">validate</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/transport.html#ClassTracking"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.transport.ClassTracking" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">_FrozenSolve</span></code></p>
+<p>Reference noise frozen at <cite>params0</cite> whose Gram also follows the
+white-noise parameters. Build it with <cite>class_tracking</cite>.</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="discovery.transport.ClassTracking.bake">
+<span class="sig-name descname"><span class="pre">bake</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">W</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/transport.html#ClassTracking.bake"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.transport.ClassTracking.bake" title="Link to this definition">#</a></dt>
+<dd><p>The <cite>classgram.ClassGram</cite> of the basis W and the residual r0.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="discovery.transport.class_tracking">
+<span class="sig-prename descclassname"><span class="pre">discovery.transport.</span></span><span class="sig-name descname"><span class="pre">class_tracking</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">kernel</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">params0</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">toaerrs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sigma_bin_dex</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dense_threshold</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">16</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">validate</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">description</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/transport.html#class_tracking"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.transport.class_tracking" title="Link to this definition">#</a></dt>
+<dd><p>Reference noise that follows the white-noise parameters.</p>
+<p>As <cite>reference_noise_frozen(kernel, params0)</cite>, but the transport’s Gram
+and projection become those of a class-quantized copy of <cite>kernel</cite> (see
+<cite>classgram</cite>): exact at <cite>params0</cite> and under EFAC moves, exact in ECORR, and
+positive semi-definite everywhere. EQUAD is followed to the spread of
+<cite>toaerrs</cite> inside a class.</p>
+<p><cite>kernel</cite> is a white-noise kernel (<cite>PulsarLikelihood.white_noise_kernel</cite>)
+and <cite>params0</cite> pins all of its parameters. Per backend, TOAs are binned in
+log10 toaerr^2 with width <cite>sigma_bin_dex</cite>; a bin of at least
+<cite>dense_threshold</cite> TOAs shares one precision ratio, and every other TOA is
+kept exactly. <cite>validate</cite> checks the class Gram against the kernel at
+<cite>params0</cite> when a transport is built.</p>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="discovery.transport.Transport">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">discovery.transport.</span></span><span class="sig-name descname"><span class="pre">Transport</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">blocks</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">reference_noise</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reference_residual</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">origin</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'conditional_mode'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">origin_extsignals</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">psr_slot</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">softclip</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/transport.html#Transport"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.transport.Transport" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">_Reparam</span></code></p>
+<p>Per-pulsar frozen-reference transport  xi -&gt; (q, ldJ).</p>
+<p>q = mu(params) + L(params)^-T xi,
+A(params) = G0 + diag(conditioner_precision(params)) = L L^T,
+ldJ = -sum(log diag L).</p>
+<p><cite>origin_extsignals</cite> (a list of <cite>utils.ExtSignal</cite>, with <cite>psr_slot</cite> naming
+this pulsar’s row) subtracts those deterministic signals from the
+reference residual, so mu follows their parameters; ldJ is unchanged.</p>
+<p>A reference residual that depends on parameters (a pulsar delay) is
+evaluated at apply time; only <cite>N0^-1 W</cite> is baked, in the bake dtype.
+A parameter-free residual function is folded to a constant and baked
+like an array. ldJ does not depend on the residual.</p>
+<p><cite>softclip</cite> (<cite>{block name: zmax}</cite>) bounds mu on those blocks to
+<cite>zmax * tanh(mu / zmax)</cite>; like any translation it leaves ldJ unchanged.</p>
+<p>With a <cite>class_tracking</cite> reference noise, G0 and b0 are replaced at each
+evaluation by their class-quantized values at <cite>params</cite>.</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="discovery.transport.Transport.apply">
+<span class="sig-name descname"><span class="pre">apply</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">params</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">xi</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/transport.html#Transport.apply"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.transport.Transport.apply" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="discovery.transport.Transport.split">
+<span class="sig-name descname"><span class="pre">split</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">q</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/transport.html#Transport.split"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.transport.Transport.split" title="Link to this definition">#</a></dt>
+<dd><p>{coefficient key: q[slice]}, in self.index order.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="discovery.transport.Transport.reference_noise_quadratic">
+<span class="sig-name descname"><span class="pre">reference_noise_quadratic</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">vector</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/transport.html#Transport.reference_noise_quadratic"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.transport.Transport.reference_noise_quadratic" title="Link to this definition">#</a></dt>
+<dd><p>vector^T N0^-1 vector under the frozen reference noise.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="discovery.transport.Transport.reference_noise_standard_deviation">
+<span class="sig-name descname"><span class="pre">reference_noise_standard_deviation</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/transport.html#Transport.reference_noise_standard_deviation"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.transport.Transport.reference_noise_standard_deviation" title="Link to this definition">#</a></dt>
+<dd><p>sqrt(diag(N0)), per TOA.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="discovery.transport.Transport.validate">
+<span class="sig-name descname"><span class="pre">validate</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/transport.html#Transport.validate"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.transport.Transport.validate" title="Link to this definition">#</a></dt>
+<dd><p>Eager check that every conditioner precision is finite and
+non-negative and that A(params) is positive definite. No floor is
+applied. Returns <cite>diagnostics(params)</cite>.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="discovery.transport.Transport.diagnostics">
+<span class="sig-name descname"><span class="pre">diagnostics</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">params</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">noise_solve</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/transport.html#Transport.diagnostics"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.transport.Transport.diagnostics" title="Link to this definition">#</a></dt>
+<dd><p>Structural report; with <cite>params</cite>, eager numerical diagnostics too.</p>
+<p><cite>noise_solve</cite> (a live noise solve; test-scale only) adds the extreme
+eigenvalues of the target precision in xi coordinates. With a CURN
+block they describe the conditioner only: a dense cross-pulsar prior
+cannot be represented per pulsar.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="discovery.transport.MarginalTransport">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">discovery.transport.</span></span><span class="sig-name descname"><span class="pre">MarginalTransport</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">kernel</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">block</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">origin</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'conditional_mode'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/transport.html#MarginalTransport"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.transport.MarginalTransport" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference internal" href="#discovery.transport.Transport" title="discovery.transport.Transport"><code class="xref py py-class docutils literal notranslate"><span class="pre">Transport</span></code></a></p>
+<p>Live-kernel transport of one block  xi -&gt; (q, ldJ).</p>
+<p>As <cite>Transport</cite>, with the frozen N0 replaced by the covariance C(params)
+of <cite>kernel</cite>, a metamath Woodbury stack such as <cite>PulsarLikelihood.N</cite>:</p>
+<blockquote>
+<div><p>A(params) = W^T C^-1 W + diag(p(params)),   mu = A^-1 W^T C^-1 y.</p>
+</div></blockquote>
+<p>The GPs folded into <cite>kernel</cite> are thereby marginalized, and only the
+block’s coefficients are transported. <cite>y</cite> is a fixed residual.</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="discovery.transport.MarginalTransport.apply">
+<span class="sig-name descname"><span class="pre">apply</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">params</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">xi</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/transport.html#MarginalTransport.apply"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.transport.MarginalTransport.apply" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="discovery.transport.MarginalTransport.live_kernel_quadratic">
+<span class="sig-name descname"><span class="pre">live_kernel_quadratic</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">params</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vector</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/transport.html#MarginalTransport.live_kernel_quadratic"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.transport.MarginalTransport.live_kernel_quadratic" title="Link to this definition">#</a></dt>
+<dd><p>vector^T C(params)^-1 vector under the live kernel.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="discovery.transport.MarginalTransport.live_kernel_standard_deviation">
+<span class="sig-name descname"><span class="pre">live_kernel_standard_deviation</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/transport.html#MarginalTransport.live_kernel_standard_deviation"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.transport.MarginalTransport.live_kernel_standard_deviation" title="Link to this definition">#</a></dt>
+<dd><p>sqrt(diag(C(params))), per TOA.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="discovery.transport.marginal_transport">
+<span class="sig-prename descclassname"><span class="pre">discovery.transport.</span></span><span class="sig-name descname"><span class="pre">marginal_transport</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">kernel</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">block</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">origin</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'conditional_mode'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/transport.html#marginal_transport"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.transport.marginal_transport" title="Link to this definition">#</a></dt>
+<dd><p>Build a <cite>MarginalTransport</cite>.</p>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="discovery.transport.ArrayTransport">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">discovery.transport.</span></span><span class="sig-name descname"><span class="pre">ArrayTransport</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">transports</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/transport.html#ArrayTransport"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.transport.ArrayTransport" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">_Reparam</span></code></p>
+<p>Per-pulsar transports behind one array reparam on (npsr, k)
+coefficients.</p>
+<p>The transports must have equal dimension k (the array coefficient
+contract is rectangular), a common origin, no softclip, and either no
+ExtSignal origins or the same ones on every pulsar. A <cite>class_tracking</cite>
+reference noise is not supported.</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="discovery.transport.ArrayTransport.apply">
+<span class="sig-name descname"><span class="pre">apply</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">params</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">c</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/transport.html#ArrayTransport.apply"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.transport.ArrayTransport.apply" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="discovery.transport.ArrayTransport.validate">
+<span class="sig-name descname"><span class="pre">validate</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/transport.html#ArrayTransport.validate"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.transport.ArrayTransport.validate" title="Link to this definition">#</a></dt>
+<dd><p>Validate every pulsar’s transport and the ExtSignal coefficient
+shapes; returns the per-pulsar diagnostics.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="discovery.transport.ArrayTransport.diagnostics">
+<span class="sig-name descname"><span class="pre">diagnostics</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">params</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">noise_solve</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/transport.html#ArrayTransport.diagnostics"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.transport.ArrayTransport.diagnostics" title="Link to this definition">#</a></dt>
+<dd><p>Per-pulsar diagnostics; <cite>noise_solve</cite> is None or one live solve
+per pulsar.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="discovery.transport.decenter">
+<span class="sig-prename descclassname"><span class="pre">discovery.transport.</span></span><span class="sig-name descname"><span class="pre">decenter</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">psls</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">commongp</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">globalgp</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">extsignals</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/discovery/transport.html#decenter"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#discovery.transport.decenter" title="Link to this definition">#</a></dt>
+<dd><p>The <cite>ArrayLikelihood(decenter=True)</cite> transport, as an <cite>ArrayTransport</cite>.</p>
+<p>Per pulsar: one block per commongp (plus the CURN view of <cite>globalgp</cite>),
+the pulsar’s own kernel <cite>psl.N</cite> frozen as reference noise, and the
+conditional mode given its residuals minus any <cite>extsignals</cite> as origin.
+A residual that depends on parameters (a pulsar delay) is evaluated at
+apply time, so the mean follows those parameters.</p>
+<p>A per-pulsar kernel with free parameters cannot be frozen and raises;
+build the <code class="docutils literal notranslate"><span class="pre">Transport</span></code> objects by hand with a pinned reference noise instead.</p>
+</dd></dl>
+
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="summary.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">summary</p>
+      </div>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#discovery.transport.ORIGINS"><code class="docutils literal notranslate"><span class="pre">ORIGINS</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#discovery.transport.TransportBlock"><code class="docutils literal notranslate"><span class="pre">TransportBlock</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#discovery.transport.TransportBlock.name"><code class="docutils literal notranslate"><span class="pre">TransportBlock.name</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#discovery.transport.TransportBlock.F"><code class="docutils literal notranslate"><span class="pre">TransportBlock.F</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#discovery.transport.TransportBlock.index"><code class="docutils literal notranslate"><span class="pre">TransportBlock.index</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#discovery.transport.TransportBlock.conditioner_precision"><code class="docutils literal notranslate"><span class="pre">TransportBlock.conditioner_precision</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#discovery.transport.TransportBlock.conditioner_kind"><code class="docutils literal notranslate"><span class="pre">TransportBlock.conditioner_kind</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#discovery.transport.gp_block"><code class="docutils literal notranslate"><span class="pre">gp_block()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#discovery.transport.array_block"><code class="docutils literal notranslate"><span class="pre">array_block()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#discovery.transport.globalgp_curn_block"><code class="docutils literal notranslate"><span class="pre">globalgp_curn_block()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#discovery.transport.reference_noise"><code class="docutils literal notranslate"><span class="pre">reference_noise()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#discovery.transport.reference_noise_frozen"><code class="docutils literal notranslate"><span class="pre">reference_noise_frozen()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#discovery.transport.ClassTracking"><code class="docutils literal notranslate"><span class="pre">ClassTracking</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#discovery.transport.ClassTracking.bake"><code class="docutils literal notranslate"><span class="pre">ClassTracking.bake()</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#discovery.transport.class_tracking"><code class="docutils literal notranslate"><span class="pre">class_tracking()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#discovery.transport.Transport"><code class="docutils literal notranslate"><span class="pre">Transport</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#discovery.transport.Transport.apply"><code class="docutils literal notranslate"><span class="pre">Transport.apply()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#discovery.transport.Transport.split"><code class="docutils literal notranslate"><span class="pre">Transport.split()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#discovery.transport.Transport.reference_noise_quadratic"><code class="docutils literal notranslate"><span class="pre">Transport.reference_noise_quadratic()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#discovery.transport.Transport.reference_noise_standard_deviation"><code class="docutils literal notranslate"><span class="pre">Transport.reference_noise_standard_deviation()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#discovery.transport.Transport.validate"><code class="docutils literal notranslate"><span class="pre">Transport.validate()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#discovery.transport.Transport.diagnostics"><code class="docutils literal notranslate"><span class="pre">Transport.diagnostics()</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#discovery.transport.MarginalTransport"><code class="docutils literal notranslate"><span class="pre">MarginalTransport</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#discovery.transport.MarginalTransport.apply"><code class="docutils literal notranslate"><span class="pre">MarginalTransport.apply()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#discovery.transport.MarginalTransport.live_kernel_quadratic"><code class="docutils literal notranslate"><span class="pre">MarginalTransport.live_kernel_quadratic()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#discovery.transport.MarginalTransport.live_kernel_standard_deviation"><code class="docutils literal notranslate"><span class="pre">MarginalTransport.live_kernel_standard_deviation()</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#discovery.transport.marginal_transport"><code class="docutils literal notranslate"><span class="pre">marginal_transport()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#discovery.transport.ArrayTransport"><code class="docutils literal notranslate"><span class="pre">ArrayTransport</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#discovery.transport.ArrayTransport.apply"><code class="docutils literal notranslate"><span class="pre">ArrayTransport.apply()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#discovery.transport.ArrayTransport.validate"><code class="docutils literal notranslate"><span class="pre">ArrayTransport.validate()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#discovery.transport.ArrayTransport.diagnostics"><code class="docutils literal notranslate"><span class="pre">ArrayTransport.diagnostics()</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#discovery.transport.decenter"><code class="docutils literal notranslate"><span class="pre">decenter()</span></code></a></li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="../_sources/api/transport.rst.txt">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2026, Michele Vallisneri.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.1.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>
