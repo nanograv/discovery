@@ -120,8 +120,7 @@ def test_optin_gate(psrs, recipe):
         # reference set: opt-in ON, frozen f64 covariance leaves.
         rd = recipe(psrs)
         rd.reference = _draw(rd.logL.params, 0)
-        # re-trigger kernel construction with the reference present
-        del rd.__dict__["logL"]
+        # assigning reference drops the cached logL; this rebuilds the kernels
         rd.logL
         assert isinstance(rd.vsm.P_ref, metamath.NoiseMatrix)
         if getattr(rd, "gsm", None) is not None:

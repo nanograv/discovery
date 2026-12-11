@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
 
 from discovery.likelihood import ArrayLikelihood as MatrixArrayLikelihood
@@ -38,7 +40,8 @@ def test_defaults_still_construct_without_commongp():
 
 
 def test_commongp_keeps_extsignals_transform_and_reference():
-    gp, ext, transform, reference = object(), object(), object(), {"a": 1.0}
+    gp, transform, reference = object(), object(), {"a": 1.0}
+    ext = SimpleNamespace(Fs=[], name="ext")  # no pulsars, so no bases
     matrix = MatrixArrayLikelihood([], commongp=gp, extsignals=[ext], transform=transform)
     assert matrix.commongp is gp
     assert matrix.extsignals == [ext]
