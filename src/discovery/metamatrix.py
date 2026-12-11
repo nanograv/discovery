@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from collections import OrderedDict, deque
 from typing import Callable, Dict, List, Union, Iterable, Any, Optional
 import functools
@@ -23,14 +23,22 @@ keepgraph = False
 
 
 def _cast_to(x, dtype):
-    """Convert a floating array to `dtype`. Non-float values (integer indices,
-    pairs/tuples, etc.) pass through untouched.
+    """Convert floating arrays in `x` to `dtype`.
+
+    Tuples and lists are walked so an Apply result or an arg-less GraphLeaf
+    value (the `(Nmy, lN)` pair from a nested solve, for example) is cast
+    elementwise. A non-float leaf (integer index, bool, Python scalar) passes
+    through untouched.
 
     This is the per-edge cast of the stage-2 graph precision pass: when a node
     reads one of its inputs, the input is converted to *the reading node's*
     dtype. That is what lets one value (e.g. N) feed a float64 consumer (ytNmy)
     and a float32 consumer (FtNmF) at the same time.
     """
+    if isinstance(x, tuple):
+        return tuple(_cast_to(v, dtype) for v in x)
+    if isinstance(x, list):
+        return [_cast_to(v, dtype) for v in x]
     dt = getattr(x, "dtype", None)
     if dt is not None and jnp.issubdtype(dt, jnp.floating):
         return jnp.asarray(x, dtype=dtype)
@@ -237,7 +245,7 @@ def fold_constants(graph, args=[]):
 
                         if new_inputs:
                             new_graph[folded_subgraph] = GraphLeaf(subgraph)
-                            new_graph[name] = Node(op=Apply, inputs=[folded_subgraph] + new_inputs, description=node.description)
+                            new_graph[name] = replace(node, inputs=[folded_subgraph] + new_inputs)
                         else:
                             new_graph[name] = GraphLeaf(subgraph)
                 else:
@@ -310,10 +318,22 @@ def build_callable_from_graph(graph: Graph, working=None):
     output_name = next(reversed(graph.keys()))
     working = utils.working_dtype() if working is None else working
 
+    # Decide each node's float dtype once at materialization (func() is called
+    # once, at the likelihood boundary). float64 default / no pins -> every node
+    # is float64, so the per-edge cast below is the identity.
+    # A pin's backward pass stops at a GraphLeaf: the leaf is marked float64 in
+    # *this* map, but its body is a separate graph. Materialize that body again
+    # in float64 and use it for float64 readers, so a sampled white-noise solve
+    # or GP inverse that feeds a pin is built in float64 rather than forwarded
+    # from the working dtype. Float32 readers of the same leaf keep the working
+    # variant (Nsolve(F) must not follow Nsolve(y) into float64).
+    dtype_map = _dtype_map(graph, working)
+
     arg_leaves: List[str] = []
     const_values: Dict[str, Array] = {}
     func_leaves: Dict[str, Callable[[Any], Array]] = {}
     graph_leaves: Dict[str, Callable[[Any], Array]] = {}
+    graph_leaves_f64: Dict[str, Callable[[Any], Array]] = {}
     nodes: OrderedDict[str, Node] = OrderedDict()
 
     for name, node in graph.items():
@@ -325,15 +345,12 @@ def build_callable_from_graph(graph: Graph, working=None):
             func_leaves[name] = node.fn
         elif isinstance(node, GraphLeaf):
             graph_leaves[name] = build_callable_from_graph(node.graph, working=working)
+            if dtype_map[name] == jnp.float64 and working != jnp.float64:
+                graph_leaves_f64[name] = build_callable_from_graph(node.graph, working=jnp.float64)
         elif isinstance(node, Node):
             nodes[name] = node
         else:
             raise TypeError(f"Unknown node type for {name}")
-
-    # Decide each node's float dtype once at materialization (func() is called
-    # once, at the likelihood boundary). float64 default / no pins -> every node
-    # is float64, so the per-edge cast below is the identity.
-    dtype_map = _dtype_map(graph, working)
 
     def f(*args, params={}) -> Array:
         env: Dict[str, Array] = {}
@@ -341,7 +358,14 @@ def build_callable_from_graph(graph: Graph, working=None):
         # Leaves enter raw; precision is applied per-edge when each value is read
         # by a consuming node (see the cast in the node loop below).
 
-        # Get arguments
+        # Bind positionally. ArgLeafs are never pruned, so this list is the
+        # graph's original argument order; zip would silently shift it if an
+        # unused argument had been dropped, or drop a surplus value.
+        if len(args) != len(arg_leaves):
+            names = ", ".join(arg_leaves)
+            raise ValueError(
+                f"Expected {len(arg_leaves)} positional arguments ({names}), got {len(args)}"
+            )
         for arg, val in zip(arg_leaves, args):
             env[arg] = val
 
@@ -355,7 +379,11 @@ def build_callable_from_graph(graph: Graph, working=None):
 
         for name, fn in graph_leaves.items():
             if not fn.args:
-                env[name] = fn(params=params)
+                # A shared arg-less value (Pinv, a fully folded solve) has one
+                # slot. Float64 wins when any reader is float64: float32 readers
+                # cast down on read, the reverse would bake in float32 rounding.
+                src = graph_leaves_f64.get(name, fn)
+                env[name] = src(params=params)
 
         # Evaluate internal nodes in (given) topological order. Each input is
         # converted to the reading node's dtype as it is read (cast-on-read).
@@ -366,7 +394,13 @@ def build_callable_from_graph(graph: Graph, working=None):
 
                 if isinstance(graph[first], GraphLeaf):
                     args = [_cast_to(env[input], target) for input in node.inputs[1:]]
-                    env[name] = _cast_to(graph_leaves[first](*args, params=params), target)
+                    # f64_combine marks only the Apply, not the leaf, so a combine
+                    # still calls the working variant and casts the result up.
+                    if target == jnp.float64 and first in graph_leaves_f64:
+                        leaf_fn = graph_leaves_f64[first]
+                    else:
+                        leaf_fn = graph_leaves[first]
+                    env[name] = _cast_to(leaf_fn(*args, params=params), target)
                 else:
                     raise NotImplementedError(f"Should we apply {first}?")
             else:
@@ -395,7 +429,11 @@ def prune_graph(graph: Graph,
     the output.
 
     - Keeps all required ConstLeaf / FuncLeaf / Node entries.
-    - Preserves original topological order for the kept nodes.
+    - Keeps every ArgLeaf, used or not. Dropping an unused argument would
+      shift the positions of the ones that remain: callers and Apply both
+      bind positionally, in declaration order.
+    - Preserves original order, then moves a non-argument output to the end
+      so a later ArgLeaf cannot become the result.
     """
     output_name = next(reversed(graph.keys())) if output is None else output
 
@@ -414,12 +452,23 @@ def prune_graph(graph: Graph,
                     q.append(inp)
 
     # Rebuild an OrderedDict with only required nodes,
-    # preserving original order
+    # preserving original order. Unused ArgLeafs stay so positional
+    # arguments do not shift; they are leaves and add no runtime work.
     pruned = OrderedDict(
         (name, node)
         for name, node in graph.items()
-        if name in required
+        if name in required or isinstance(node, ArgLeaf)
     )
+
+    # An ArgLeaf ordered after the selected output would otherwise become
+    # the last key, and the callable returns that key. Moving the output
+    # leaves the relative order of the ArgLeafs unchanged.
+    if (
+        output_name in pruned
+        and not isinstance(pruned[output_name], ArgLeaf)
+        and next(reversed(pruned)) != output_name
+    ):
+        pruned[output_name] = pruned.pop(output_name)
 
     return pruned
 
@@ -618,7 +667,12 @@ def func(graph: Graph,
     if output is not None:
         graph = prune_graph(graph, output)
 
-    return build_callable_from_graph(fold_constants(graph), working=working)
+    # First access of a cached logL may happen under jax.jit. Folding there
+    # would store tracers in the closure and break every later call.
+    with jax.ensure_compile_time_eval():
+        graph = fold_constants(graph)
+
+    return build_callable_from_graph(graph, working=working)
 
 
 # ===== Matrix operations =====
@@ -629,9 +683,28 @@ def matrix_inv(amat, params={}):
         return jnp.diag(1.0 / amat), jnp.sum(jnp.log(jnp.abs(amat)))
     elif amat.ndim == 2:
         if amat.shape[0] == amat.shape[1]:
-            return jnp.linalg.inv(amat), jnp.linalg.slogdet(amat)[1]
+            # An LU inverse of an ill-conditioned SPD prior (a time-domain
+            # kernel whose length scale is several times the node spacing)
+            # is not positive definite to working precision. The Woodbury
+            # Cholesky of Phi^-1 + F^T N^-1 F then returns NaN or a silently
+            # wrong log-determinant. Factor through Cholesky, as
+            # matrix.NoiseMatrix2D_var.make_inv does.
+            cf, logdet = cholesky_factor(amat)
+            eye = jnp.eye(amat.shape[0], dtype=amat.dtype)
+            return cholesky_solve(cf, eye), logdet
         else:
             return jnp.eye(amat.shape[1]) * (1.0 / amat)[:, None, :], jnp.sum(jnp.log(jnp.abs(amat)), axis=1)
+    elif amat.ndim == 3:
+        # Batched dense prior, one (k, k) block per pulsar: (npsr, k, k).
+        if amat.shape[-2] != amat.shape[-1]:
+            raise ValueError(
+                "matrix_inv: ndim-3 array must be square on the last two axes, "
+                f"got shape {tuple(amat.shape)}"
+            )
+        return jnp.linalg.inv(amat), jnp.linalg.slogdet(amat)[1]
+    raise ValueError(
+        f"matrix_inv: unsupported ndim {amat.ndim} (shape {tuple(amat.shape)})"
+    )
 matrix_inv.args, matrix_inv.params = ['amat'], []
 
 

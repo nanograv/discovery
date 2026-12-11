@@ -94,6 +94,33 @@ See also:
 - [Model summary guide](guide/model_summary)
 - [API reference](api/index)
 
+### The residual window on Fourier priors
+
+`makegp_fourier`, `makecommongp_fourier` and `makeglobalgp_fourier` clip a
+diagonal prior so that no mode contributes less than a nanosecond or more than
+a millisecond (a millisecond pulsar's period) to the residuals:
+
+$$10^{-18}\,\mathrm{s}^2 \;\le\; \phi_i \,\max_t F_{ti}^2 \;\le\; 10^{-6}\,\mathrm{s}^2 .$$
+
+The window is on the residuals, so it follows the units of the basis: for a
+DM, chromatic or solar-wind basis it becomes a window in that basis's own
+coefficient units. The floor also keeps $1/\phi^2$ inside float32, which the
+single-precision mode needs for finite gradients. Inside the window the prior
+is exactly the PSD function; outside it the prior, and its gradient, are flat.
+The corners of the standard prior ranges fall outside.
+
+- `clip=(low, high)` sets the window as `log10` of s²; `clip=None` turns it
+  off. The default is `signals.FOURIER_CLIP`.
+- The PSD functions themselves (`ds.powerlaw`, ...) are not clipped; their
+  `low_clip` / `high_clip` arguments remain as an explicit opt-in.
+- Not clipped: a dense prior (`makegp_fftcov` and friends, where `psd2cov`
+  clips the PSD itself) and a basis that depends on parameters, which has no
+  fixed scale.
+- A global GP shares one spectrum among all pulsars, so its bounds use the
+  largest basis scale among them.
+- In float32, a basis whose scale is far from one can still put $\phi$
+  outside the float32 range; rescale the basis or pass explicit bounds.
+
 ## Likelihood frontends
 
 ### Marginal likelihood: `logL`

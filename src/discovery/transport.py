@@ -71,11 +71,14 @@ class TransportBlock:
 class _InversePhi:
     """Conditioner precision read from a GP prior `getN(params)`.
 
-    A diagonal prior gives `1 / Phi`; a dense global prior (`npsr` set) gives
-    the reciprocal of its diagonal as (npsr, k). `slot` selects one pulsar's
-    row. Rows that differ only in `slot` share one source, which lets
-    `ArrayTransport` evaluate the prior once for all pulsars. A `separable`
-    prior supplies the same (npsr, k) array without the dense `getN`.
+    A diagonal prior gives `1 / Phi`. A dense global prior (`npsr` set) gives
+    the reciprocal of its diagonal as (npsr, k). A flat 1-D global prior of
+    length ``npsr * k`` (``makegp_fourier_allpsr``) is reshaped to (npsr, k)
+    first; ``jnp.diag`` on that vector would build an ``(npsr*k, npsr*k)``
+    matrix. `slot` selects one pulsar's row. Rows that differ only in `slot`
+    share one source, which lets `ArrayTransport` evaluate the prior once for
+    all pulsars. A `separable` prior supplies the same (npsr, k) array without
+    the dense `getN`.
     """
     getN: object
     npsr: int = None
@@ -95,7 +98,10 @@ class _InversePhi:
         # (phi**-3) overflows.
         N = _as_bake(self.getN(params))
         if self.npsr is not None:
-            N = kh.jnp.diag(N).reshape((self.npsr, -1))
+            if N.ndim == 1:
+                N = N.reshape((self.npsr, -1))
+            else:
+                N = kh.jnp.diag(N).reshape((self.npsr, -1))
         return N ** -1 if self.slot is None else N[self.slot] ** -1
 
 
@@ -418,8 +424,11 @@ class Transport(_Reparam):
     def __init__(self, blocks, *, reference_noise, reference_residual=None,
                  origin="conditional_mode", origin_extsignals=None,
                  psr_slot=None, softclip=None):
-        _kernels.require_metamath("Transport")
-
+        # The reference noise is already a frozen solve of the kernels this
+        # model was built with (`reference_noise_frozen` type-checks that).
+        # A process-global mode check here rejects a metamath decenter whose
+        # clogL is first built, or rebuilt after a residual swap, once
+        # discovery.config(kernels='matrix') has been called.
         if origin not in ORIGINS:
             raise ValueError(f"Transport: origin must be one of "
                              f"{list(ORIGINS)}; got {origin!r}")

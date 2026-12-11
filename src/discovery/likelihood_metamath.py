@@ -67,6 +67,19 @@ def ffunc(graph):
     return outfunc
 
 
+def _logl_outside_trace(method):
+    """Build a logL closure outside any active JAX trace.
+
+    Constant folding runs on first access. Under ``jax.jit`` the folded
+    values would be tracers cached in the closure.
+    """
+    @functools.wraps(method)
+    def wrapped(self):
+        with jax.ensure_compile_time_eval():
+            return method(self)
+    return wrapped
+
+
 def _invalidate(obj):
     """Drop every cached frontend of `obj`, so each is rebuilt on next access."""
     for cls in type(obj).__mro__:
@@ -128,8 +141,12 @@ class PulsarLikelihood(summary.SummaryMixin):
                 Mbases = [g.F for g in proj_cgps]
                 M = (Mbases[0] if len(Mbases) == 1
                      else jax.numpy.concatenate([jax.numpy.asarray(b) for b in Mbases], axis=1))
+                # Every kept constant GP sits inside the projection. concat
+                # only fuses vs chains in the non-projected branch; gating
+                # CompoundGP on it dropped keep_cgps[1:] and left logL equal
+                # to the model without those GPs.
                 kc = (metamath.CompoundGP(keep_cgps)
-                      if (len(keep_cgps) > 1 and concat) else keep_cgps[0])
+                      if len(keep_cgps) > 1 else keep_cgps[0])
                 csm = metamath.WoodburyProjKernel(noise, M, kc.F, kc.Phi)
             elif len(cgps) > 1 and concat:
                 cgp = metamath.CompoundGP(cgps)
@@ -240,6 +257,7 @@ class PulsarLikelihood(summary.SummaryMixin):
             return self.N.make_kernelproduct_gpcomponent(self.y)
 
     @functools.cached_property
+    @_logl_outside_trace
     def logL(self):
         return ffunc(self.N.make_kernelproduct(self.y))
 
@@ -324,6 +342,7 @@ class GlobalLikelihood(summary.SummaryMixin):
         return sampler
 
     @functools.cached_property
+    @_logl_outside_trace
     def logL(self):
         if self.globalgp is None:
             logls = [psl.logL for psl in self.psls]
@@ -339,8 +358,10 @@ class GlobalLikelihood(summary.SummaryMixin):
         else:
             if isinstance(self.globalgp.Phi, metamath.NoiseMatrix):
                 Ns, self.ys = zip(*[(psl.N, psl.y) for psl in self.psls])
-                self.globalgp.Phi.inv = getattr(self.globalgp, 'Phi_inv', None)
+                # A global GP with a dense analytic inverse installs it on its
+                # own Phi (Phi.inv) when it is built; nothing is set here.
                 self.gsm = metamath.GlobalWoodburyKernel(Ns, self.globalgp.Fs, self.globalgp.Phi)
+                self.gsm.means = getattr(self.globalgp, 'means', None)
 
                 loglike = ffunc(self.gsm.make_kernelproduct(self.ys))
             else:
@@ -417,13 +438,15 @@ class GlobalLikelihood(summary.SummaryMixin):
         else:
             # handle the case where there are more matrices in self.globalgp than likelihoods
             Fmats = {name: Fmat for name, Fmat in zip(self.globalgp.name, self.globalgp.Fs)}
-            kterms = [psl.N.make_kernelterms(psl.y, Fmats[psl.name]) for psl in self.psls]
+            # metamath make_kernelterms / Phi.make_inv are graphs. ffunc
+            # materialises them; a legacy Phi_inv callable is passed through.
+            kterms = [ffunc(psl.N.make_kernelterms(psl.y, Fmats[psl.name])) for psl in self.psls]
 
             if rank == 0:
                 npsr = len(self.globalgp.Fs)
                 ngp = self.globalgp.Fs[0].shape[1]
 
-                P_var_inv = self.globalgp.Phi_inv or self.globalgp.Phi.make_inv()
+                P_var_inv = ffunc(self.globalgp.Phi_inv or self.globalgp.Phi.make_inv)
 
                 def loglike(params):
                     b0 = kh.jnp.zeros((size,), dtype=kh.jnp.float64)
@@ -497,8 +520,10 @@ class GlobalLikelihood(summary.SummaryMixin):
         if self.globalgp is None:
             raise ValueError("Nothing to predict in GlobalLikelihood without a globalgp!")
         else:
-            P_var_inv = self.globalgp.Phi_inv or self.globalgp.Phi.make_inv()
-            ndim = 1 if isinstance(self.globalgp.Phi, metamath.NoiseMatrix1D) else 2
+            # metamath NoiseMatrix.make_inv is a graph property, not a method.
+            # Materialise it when this global GP has no analytic Phi_inv.
+            # An analytic diagonal inverse is 1-D; make_inv already returns a matrix.
+            P_var_inv = self.globalgp.Phi_inv or ffunc(self.globalgp.Phi.make_inv)
 
             ksolves = [psl.N.make_kernelsolve(psl.y, Fmat) for psl, Fmat in zip(self.psls, self.globalgp.Fs)]
 
@@ -507,7 +532,7 @@ class GlobalLikelihood(summary.SummaryMixin):
                     'if you provided them using a generator, it may have been consumed already. ' +
                     'In that case you can use a list.')
 
-            if not ksolves[0].params:
+            if not any(ksolve.params for ksolve in ksolves):
                 solves = [ksolve({}) for ksolve in ksolves]
                 FtNmy = kh.jnp.concatenate([solve[0] for solve in solves])
 
@@ -540,7 +565,7 @@ class GlobalLikelihood(summary.SummaryMixin):
                     # phiinv = (kh.jnp.diag(Pinv) if Pinv.ndim == 1 else Pinv)
                     # tnt = kh.jsp.linalg.block_diag(*[solve[1] for solve in solves])
                     # Sm = phiinv + tnt
-                    Sm = (kh.jnp.diag(Pinv) if ndim == 1 else Pinv) + kh.jsp.linalg.block_diag(*[solve[1] for solve in solves])
+                    Sm = (kh.jnp.diag(Pinv) if Pinv.ndim == 1 else Pinv) + kh.jsp.linalg.block_diag(*[solve[1] for solve in solves])
 
                     # the variance of the normal is S = Sm^-1; but if we want normal deviates y
                     # with that variance, we can use the Cholesky decomposition
@@ -560,26 +585,54 @@ class GlobalLikelihood(summary.SummaryMixin):
         return cond
 
 
+# Options read while a frontend (logL, clogL, conditional, ...) is built.
+# Assigning one after that build drops the caches. `transport` is stored last
+# in ArrayLikelihood.__init__, so the rebuild runs only once the object exists.
+_ARRAY_REBUILD = frozenset({
+    'psls', 'commongp', 'globalgp', 'transform', 'decenter',
+    'extsignals', 'reference', 'clogl_form', 'transport',
+})
+
+
+def _check_array_options(clogl_form, decenter, transport, commongp,
+                         transform=None, extsignals=None, reference=None):
+    if clogl_form not in ("auto", "cross", "residual"):
+        raise ValueError(f"unknown clogl_form {clogl_form!r}")
+    if decenter and transport is not None:
+        raise ValueError(
+            "ArrayLikelihood: decenter=True and transport= are mutually "
+            "exclusive; decenter=True builds a transport itself")
+    if (decenter or transport is not None) and commongp is None:
+        raise ValueError(
+            "ArrayLikelihood: decenter/transport requires a commongp")
+    # clogL/logL without a commongp are plain sums over the pulsar
+    # likelihoods, so these arguments would be stored and then ignored.
+    if commongp is None and (
+        transform is not None or extsignals is not None or reference is not None
+    ):
+        raise ValueError(
+            "ArrayLikelihood: extsignals/transform/reference requires a commongp")
+
+
 class ArrayLikelihood(summary.SummaryMixin):
     def __init__(self, psls, *, commongp=None, globalgp=None, transform=None,
                  decenter=False, extsignals=None, reference=None,
                  clogl_form="auto", transport=None):
-        if clogl_form not in ("auto", "cross", "residual"):
-            raise ValueError(f"unknown clogl_form {clogl_form!r}")
-        if decenter and transport is not None:
-            raise ValueError(
-                "ArrayLikelihood: decenter=True and transport= are mutually "
-                "exclusive; decenter=True builds a transport itself")
-        if (decenter or transport is not None) and commongp is None:
-            raise ValueError(
-                "ArrayLikelihood: decenter/transport requires a commongp")
+        _check_array_options(
+            clogl_form, decenter, transport, commongp,
+            transform, extsignals, reference)
         # clogL algebra: "cross" forms F^T N^-1 F per pulsar, "residual" solves
         # for the residual y - F c instead; "auto" resolves to "residual" iff a
         # per-pulsar noise solve has free parameters (see clogl_form_resolved).
         self.clogl_form = clogl_form
+        for es in extsignals or []:
+            if len(es.Fs) != len(psls):
+                raise ValueError(
+                    f"ArrayLikelihood: ExtSignal {es.name!r} has {len(es.Fs)} bases "
+                    f"for {len(psls)} pulsars")
         self.psls = psls
         self.commongp = commongp
-        self.globalgp = globalgp
+        self.globalgp = signals.CompoundGlobalGP(globalgp) if isinstance(globalgp, list) else globalgp
         self.transform = transform
         self.decenter = decenter
         # reference+delta (single-precision Half B, ADR 0001/0003): an optional
@@ -594,7 +647,9 @@ class ArrayLikelihood(summary.SummaryMixin):
         # for signals needing higher frequencies than the GP bases reach (e.g. a
         # CW); see discovery.deterministic.makecw_extsignal. For same-basis
         # deterministic Fourier signals, use makecommongp_fourier(..., means=...)
-        # instead.
+        # instead. logL and conditional subtract F @ coeffs(params) from the
+        # residuals before the Woodbury; clogL folds the same signal in as
+        # cross-terms.
         self.extsignals = extsignals
         # transport: a caller-built `transport.ArrayTransport` applied to the
         # sampled coefficients in `clogL`, e.g. one whose reference noise is
@@ -607,11 +662,24 @@ class ArrayLikelihood(summary.SummaryMixin):
         # exact; only the conditioning degrades). Rebuild it after a swap.
         self.transport = transport
 
-    # allow replacement of residuals
+    # Residuals and the constructor options are captured when a frontend is
+    # built. A later assignment has to drop those caches, or the next
+    # evaluation keeps the callable from before the change.
     def __setattr__(self, name, value):
         if name == 'residuals':
             for psl, y in zip(self.psls, value):
                 psl.residuals = y
+            _invalidate(self)
+        elif name in _ARRAY_REBUILD and 'transport' in self.__dict__:
+            previous = self.__dict__[name]
+            self.__dict__[name] = value
+            try:
+                _check_array_options(
+                    self.clogl_form, self.decenter, self.transport, self.commongp,
+                    self.transform, self.extsignals, self.reference)
+            except Exception:
+                self.__dict__[name] = previous
+                raise
             _invalidate(self)
         else:
             self.__dict__[name] = value
@@ -625,12 +693,23 @@ class ArrayLikelihood(summary.SummaryMixin):
         inverse) is frozen (ADR 0001), so a non-sampled sub-component
         self-cancels (Delta = 0). theta_ref is consumed entirely here; only the
         frozen leaf reaches the kernels/graphs (hard guardrail).
+
+        A list of common GPs concatenates its priors into a metamath graph, so
+        Phi.N is that graph rather than a callable or an array. Materialize it
+        (constant, or a function of params) before freezing the float64 value.
         """
-        getN = getattr(Phi, 'getN', None)
-        if getN is None:
-            getN = Phi.N
-        arr = getN(self.reference) if callable(getN) else getN
-        return metamath.NoiseMatrix(kh.jnp.asarray(arr))
+        source = getattr(Phi, "N", None)
+        if source is None:
+            source = Phi.getN
+        const, fn = metamath._materialize(source)
+        arr = const if fn is None else fn(params=self.reference)
+        frozen = kh.jnp.asarray(arr)
+        # Keep a per-pulsar diagonal prior a per-pulsar diagonal prior.
+        # A generic NoiseMatrix would send a square (npsr, k) table through
+        # matrix_inv's dense branch.
+        if isinstance(Phi, metamath.VectorNoiseMatrix1D):
+            return metamath.VectorNoiseMatrix1D(frozen)
+        return metamath.NoiseMatrix(frozen)
 
     @property
     def clogl_form_resolved(self):
@@ -654,8 +733,12 @@ class ArrayLikelihood(summary.SummaryMixin):
         self.vsm.index = getattr(commongp, 'index', None)
         self.vsm.means = getattr(commongp, 'means', None)
 
+        # Always from psl.y, not self.ys: logL may have run first and the two
+        # cached properties must not subtract the signal twice.
+        raw_ys = tuple(psl.y for psl in self.psls)
+        ys = kh.residuals_minus_extsignals(raw_ys, self.extsignals)
         if hasattr(self.vsm, 'make_conditional'):
-            return ffunc(self.vsm.make_conditional(self.ys))
+            return ffunc(self.vsm.make_conditional(ys))
         else:
             raise NotImplementedError('No ArrayLikelihood.conditional with this setup so far.')
 
@@ -663,6 +746,23 @@ class ArrayLikelihood(summary.SummaryMixin):
     def sample_conditional(self):
         cond = self.conditional
         index = self.vsm.index
+        # Same index normalisation as clogL: one {coeff-name: slice} per pulsar.
+        # Slice starts address the concatenated coefficient vector; clogL uses
+        # only their widths, in row order. Rebase onto each pulsar row so the
+        # draw is keyed by the names clogL takes and split per GP.
+        if isinstance(index, list):
+            index_rows = index
+        else:
+            index_rows = [{par: sli} for par, sli in index.items()]
+        rows = []
+        for row in index_rows:
+            start = 0
+            rel = {}
+            for par, sli in row.items():
+                width = sli.stop - sli.start
+                rel[par] = slice(start, start + width)
+                start += width
+            rows.append(rel)
 
         def sample_cond(key, params):
             mu, cf = cond(params)
@@ -671,8 +771,7 @@ class ArrayLikelihood(summary.SummaryMixin):
             c = mu + kh.jsp.linalg.solve_triangular(jax.numpy.transpose(cf[0], axes=(0,2,1)),
                                                         kh.jnpnormal(subkey, mu.shape), lower=False)
 
-            # TODO: handling of indices is not consistent with GlobalLikelihood, returning only pulsars here
-            return key, {psl.name: ci for psl, ci in zip(self.psls, c)}
+            return key, {par: c[i, sli] for i, row in enumerate(rows) for par, sli in row.items()}
 
         sample_cond.params = cond.params
 
@@ -737,6 +836,7 @@ class ArrayLikelihood(summary.SummaryMixin):
         return ffunc(loglike)
 
     @functools.cached_property
+    @_logl_outside_trace
     def logL(self):
         if self.commongp is None:
             if self.globalgp is None:
@@ -754,6 +854,7 @@ class ArrayLikelihood(summary.SummaryMixin):
         commongp = metamath.CompoundGP(self.commongp)
 
         Ns, self.ys = zip(*[(psl.N, psl.y) for psl in self.psls])
+        ys = kh.residuals_minus_extsignals(self.ys, self.extsignals)
         self.vsm = metamath.VectorWoodburyKernel(Ns, commongp.F, commongp.Phi)
         self.vsm.index = getattr(commongp, 'index', None)
         self.vsm.means = getattr(commongp, 'means', None)
@@ -764,11 +865,13 @@ class ArrayLikelihood(summary.SummaryMixin):
             self.vsm.P_ref = self._freeze_reference(commongp.Phi)
 
         if self.globalgp is None:
-            loglike = ffunc(self.vsm.make_kernelproduct(self.ys))
+            loglike = ffunc(self.vsm.make_kernelproduct(ys))
         else:
             if isinstance(self.globalgp.Phi, metamath.NoiseMatrix):
                 Ns, self.ys = zip(*[(psl.N, psl.y) for psl in self.psls])
+                ys = kh.residuals_minus_extsignals(self.ys, self.extsignals)
                 self.gsm = metamath.GlobalWoodburyKernel(self.vsm, self.globalgp.Fs, self.globalgp.Phi)
+                self.gsm.means = getattr(self.globalgp, 'means', None)
 
                 # reference+delta opt-in: freeze the outer (globalgp) prior too.
                 # With both inner (self.vsm.P_ref) and outer references present the
@@ -776,10 +879,10 @@ class ArrayLikelihood(summary.SummaryMixin):
                 if self.reference is not None:
                     self.gsm.P_ref = self._freeze_reference(self.globalgp.Phi)
 
-                loglike = ffunc(self.gsm.make_kernelproduct(self.ys))
+                loglike = ffunc(self.gsm.make_kernelproduct(ys))
             else:
                 P_var_inv = self.globalgp.Phi_inv or self.globalgp.Phi.make_inv()
-                kterms = self.vsm.make_kernelterms(self.ys, self.globalgp.Fs)
+                kterms = self.vsm.make_kernelterms(ys, self.globalgp.Fs)
 
                 npsr = len(self.globalgp.Fs)
                 ngp = self.globalgp.Fs[0].shape[1]

@@ -73,7 +73,14 @@ def _draw(params, seed):
 
 @pytest.mark.parametrize("recipe", RECIPES)
 def test_reference_matches_baseline_f64(psrs, recipe):
-    """logL with reference == logL without reference (f64), arbitrary live params."""
+    """logL with reference == logL without reference (f64), arbitrary live params.
+
+    The tolerance is loose on purpose. With a live point far from the
+    reference and a prior at its ceiling, the reference path cancels
+    catastrophically in the Woodbury expansion, and the result varies between
+    machines (up to 3e-9 relative seen in CI). Tighten this once that
+    cancellation is removed; that is work in progress elsewhere (Yu, Meyers,
+    van Haasteren, et al.)."""
     with _metamath():
         base = recipe(psrs)
         params = base.logL.params
@@ -84,7 +91,7 @@ def test_reference_matches_baseline_f64(psrs, recipe):
             rd = recipe(psrs)
             rd.reference = theta_ref
             L_rd = float(rd.logL(theta))
-            np.testing.assert_allclose(L_rd, L_base, rtol=0, atol=1e-4,
+            np.testing.assert_allclose(L_rd, L_base, rtol=1e-7, atol=0,
                                        err_msg=f"{recipe.__name__} seed={seed}")
 
 
@@ -120,8 +127,7 @@ def test_optin_gate(psrs, recipe):
         # reference set: opt-in ON, frozen f64 covariance leaves.
         rd = recipe(psrs)
         rd.reference = _draw(rd.logL.params, 0)
-        # re-trigger kernel construction with the reference present
-        del rd.__dict__["logL"]
+        # assigning reference drops the cached logL; this rebuilds the kernels
         rd.logL
         assert isinstance(rd.vsm.P_ref, metamath.NoiseMatrix)
         if getattr(rd, "gsm", None) is not None:

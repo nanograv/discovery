@@ -292,6 +292,13 @@ def makecw_extsignal(psrs, components, T=None, *, pulsarterm=True, common=None,
 
     Thin wrapper over ``signals.make_extsignal_fourier`` with the analytic
     monochromatic projection ``makefourier_binary`` as the coefficient map.
+
+    The projection window is ``[mintoa, mintoa + T]`` and the series is
+    periodic on it. A CW does not close on that window, so the reconstruction
+    at each pulsar's first and last TOAs tends to the average of the two
+    endpoint values, and adding components does not reduce that error (a few
+    percent of the signal rms over the whole span). Away from the window ends
+    the error falls with ``components``.
     """
     from .signals import make_extsignal_fourier
 

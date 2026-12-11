@@ -38,6 +38,33 @@ import jax.tree_util
 # Numerical backend configuration
 # ---------------------------------------------------------------------------
 
+# Names `config()` rebinds. matrix.py imports them by value, and prior.py
+# snapshots `jnp = matrix.jnp`. Both copies have to be written back or the
+# legacy kernels keep the import-time backend.
+_LEGACY_CONFIG_NAMES = (
+    'jnp', 'jsp',
+    'jnparray', 'jnpzeros', 'intarray',
+    'jnpkey', 'jnpsplit', 'jnpnormal',
+    'matrix_factor', 'matrix_solve', 'matrix_norm',
+    'partial', 'SM_algorithm', 'regularize_FtNmF', 'single_precision',
+)
+_LEGACY_CONFIG_MODULES = ('discovery.matrix', 'discovery.prior')
+
+
+def _rebind_legacy_config():
+    import sys
+
+    values = globals()
+    for modname in _LEGACY_CONFIG_MODULES:
+        mod = sys.modules.get(modname)
+        if mod is None:
+            continue
+        namespace = mod.__dict__
+        for name in _LEGACY_CONFIG_NAMES:
+            if name in namespace:
+                namespace[name] = values[name]
+
+
 def config(**kwargs):
     global jnp, jsp, jnparray, jnpzeros, intarray, jnpkey, jnpsplit, jnpnormal
     global matrix_factor, matrix_solve, matrix_norm, partial, SM_algorithm, regularize_FtNmF
@@ -102,6 +129,7 @@ def config(**kwargs):
         matrix_norm   = 1.0
 
     SM_algorithm = 'indexed'
+    _rebind_legacy_config()
 
 config(backend='jax', factor='cholesky')
 
@@ -289,6 +317,113 @@ class GlobalVariableGP:
         return _gp_repr(self, 'GlobalVariableGP')
 
 
+def _per_pulsar_basis(gp):
+    """Per-pulsar design matrices, or None for a single-pulsar basis."""
+    F = getattr(gp, 'F', None)
+    if isinstance(F, (tuple, list)) and F and getattr(F[0], 'ndim', None) == 2:
+        return F
+    Fs = getattr(gp, 'Fs', None)
+    if isinstance(Fs, (tuple, list)) and Fs and getattr(Fs[0], 'ndim', None) == 2:
+        return Fs
+    return None
+
+
+def stack_gp_means(gplist):
+    """Stack per-GP prior means in compound-basis column order.
+
+    A compound of commongps, or of a commongp plus a globalgp, has no single
+    ``means`` of its own. Return a ``params -> (npsr, k_total)`` callable
+    (with ``.params``) that concatenates each block, using zeros where a GP
+    has no mean. A flat global-GP mean of length ``npsr * k`` is reshaped to
+    ``(npsr, k)``. Return None when no GP carries a mean, or when the GPs
+    are not per-pulsar bases.
+    """
+    bases = []
+    for gp in gplist:
+        basis = _per_pulsar_basis(gp)
+        if basis is None:
+            return None
+        bases.append(basis)
+    if not any(getattr(gp, 'means', None) is not None for gp in gplist):
+        return None
+
+    def means(params):
+        rows = []
+        for gp, basis in zip(gplist, bases):
+            npsr, k = len(basis), basis[0].shape[1]
+            mean = getattr(gp, 'means', None)
+            if mean is None:
+                rows.append(jnp.zeros((npsr, k)))
+            else:
+                a0 = jnp.asarray(mean(params))
+                if a0.shape != (npsr, k):
+                    if a0.ndim == 1 and a0.size == npsr * k:
+                        a0 = a0.reshape((npsr, k))
+                    else:
+                        raise ValueError(f"GP mean shape {tuple(a0.shape)} does not match {(npsr, k)}")
+                rows.append(a0)
+        return jnp.concatenate(rows, axis=1)
+
+    means.params = sorted(set().union(*(
+        set(gp.means.params) for gp in gplist if getattr(gp, 'means', None) is not None
+    )))
+    return means
+
+
+def _n_pulsars(gp):
+    bases = gp.F if hasattr(gp, 'F') else getattr(gp, 'Fs', None)
+    if isinstance(bases, (list, tuple)):
+        return len(bases)
+    return None
+
+
+def _index_groups(gp):
+    """One dict of coefficient name to slice for each pulsar in ``gp``."""
+    index = gp.index
+    if isinstance(index, list):
+        return [dict(group) for group in index]
+
+    items = list(index.items())
+    npsr = _n_pulsars(gp)
+    if npsr is None or len(items) == npsr:
+        return [{name: sl} for name, sl in items]
+    if npsr <= 0 or len(items) % npsr != 0:
+        raise ValueError(
+            f"GP index has {len(items)} entries, which is not a multiple of {npsr} pulsars")
+    # CompoundGlobalGP stores k consecutive entries per pulsar (one per member GP).
+    k = len(items) // npsr
+    return [dict(items[i * k:(i + 1) * k]) for i in range(npsr)]
+
+
+def group_index_by_pulsar(gplist):
+    """Merge vector-GP indexes into one dict per pulsar.
+
+    A common or global GP has one coefficient vector per pulsar. A
+    CompoundGlobalGP flattens several into ``k * npsr`` entries, ``k``
+    consecutive ones for each pulsar. Zipping those flat lists pairs the
+    wrong pulsars and drops the tail.
+    """
+    groups = [_index_groups(gp) for gp in gplist]
+    counts = {len(group) for group in groups}
+    if len(counts) != 1:
+        raise ValueError(
+            "GP indexes cover different numbers of pulsars: "
+            + ", ".join(str(len(group)) for group in groups))
+    merged = []
+    for chunks in zip(*groups):
+        combined = {}
+        for chunk in chunks:
+            combined.update(chunk)
+        merged.append(combined)
+    return merged
+
+
+def index_width_per_pulsar(gp):
+    """Coefficient width of one pulsar: the sum of that pulsar's index slices."""
+    group = _index_groups(gp)[0]
+    return sum(sl.stop - sl.start for sl in group.values())
+
+
 class ExtSignal:
     """A deterministic signal carried on its own (non-GP) Fourier-style basis.
 
@@ -297,9 +432,11 @@ class ExtSignal:
     its coefficients are a deterministic function of a handful of physical
     parameters, supplied by ``coeffs``.
 
-    The object is purely declarative and noise-free; all noise-dependent
-    linear algebra (cross-terms with the GP basis and the data) lives in
-    the kernelproduct_gpcomponent path of whichever backend is in use.
+    The object is purely declarative and noise-free. Marginal ``logL`` and
+    ``conditional`` subtract ``F @ coeffs(params)`` from each pulsar's
+    residuals before the Woodbury (``residuals_minus_extsignals``). ``clogL``
+    adds the same signal as cross-terms with the GP basis: no prior and no
+    Jacobian.
 
     Parameters
     ----------
@@ -327,6 +464,37 @@ class ExtSignal:
         if pars:
             bits.append('params: ' + ', '.join(pars[:4]) + (', …' if len(pars) > 4 else ''))
         return '<' + ' | '.join(bits) + '>'
+
+
+def residuals_minus_extsignals(ys, extsignals):
+    """Per-pulsar residuals with deterministic ExtSignals removed.
+
+    Returns ``ys`` unchanged when ``extsignals`` is empty. Otherwise each
+    entry is a delay-like callable ``params -> y_i - sum_e F_e,i @ c_e(params)[i]``
+    whose ``.params`` lists the ExtSignal parameters (plus any parameters of a
+    callable residual). A Woodbury that already accepts a delay-like residual
+    then marginalises ``y - F_ext c_ext`` and exposes those parameters.
+    """
+    if not extsignals:
+        return ys
+
+    signals = tuple(extsignals)
+    ext_params = [p for es in signals for p in (getattr(es, "params", None) or [])]
+    out = []
+    for i, y in enumerate(ys):
+        y_params = list(getattr(y, "params", None) or []) if callable(y) else []
+
+        def residual(params, y=y, i=i, signals=signals):
+            base = y(params=params) if callable(y) else y
+            acc = None
+            for es in signals:
+                piece = jnp.asarray(es.Fs[i]) @ jnp.asarray(es.coeffs(params)[i])
+                acc = piece if acc is None else acc + piece
+            return base - acc
+
+        residual.params = sorted(set(y_params + ext_params))
+        out.append(residual)
+    return tuple(out)
 
 
 def make_uind(U):
@@ -382,24 +550,28 @@ def smup_ind_correct(yp, Np, Uind, P):
 vsmup_ind_correct = jax.vmap(smup_ind_correct, in_axes=(0, None, None, None))
 
 
-# --- Sherman-Morrison whitening (apply K^{-1/2}, parallel to the solve above) ---
-# These give W x with W = K^{-1/2} for K = diag(N) + F_ec diag(P) F_ec^T (ECORR).
-# The ECORR indicators are orthogonal (one TOA per epoch), so K decouples per
-# epoch and K^{-1/2} has the closed form with per-epoch factor alpha_k below.
+# --- Sherman-Morrison whitening (apply W, parallel to the solve above) ---
+# These give W x for K = diag(N) + F_ec diag(P) F_ec^T (ECORR), where W is a
+# whitener with W^T W = K^{-1} (and W K W^T = I). It is the symmetric square
+# root only when the N_i are equal inside an epoch. The ECORR indicators are
+# orthogonal (one TOA per epoch), so K decouples per epoch and W has the
+# closed form with per-epoch factor alpha_k below. smwhiten_T_ind is W^T.
 # Used by the timing-model projection (float32-safe); see
 # docs/design/single_precision/adr/0004-timing-model-projection.md.
 
 def smwhiten_ind(A, l, xdivA, ind):
-    """Per-epoch whitening correction: the rank-1 part of (K^{-1/2} x) for one epoch."""
+    """Per-epoch whitening correction: the rank-1 part of (W x) for one epoch."""
     inv_d = 1.0 / A[ind]
     inv_sqrt_d = 1.0 / jnp.sqrt(A[ind])
 
     vtAmu = l * jnp.sum(inv_d)        # u_k = P_k sum_{i in k} 1/N_i
     vtAmb = l * jnp.sum(xdivA[ind])   # P_k sum_{i in k} x_i/N_i
 
-    alpha = jnp.where(vtAmu > 1e-14,
-                      (1.0 / jnp.sqrt(1.0 + vtAmu) - 1.0) / vtAmu,
-                      -0.5)
+    # (1/sqrt(1+u) - 1)/u, rewritten so u = 0 stays finite under reverse-mode
+    # AD. u is zero for a zero-variance epoch and for an all-padding column;
+    # the rational form is 0/0 there, and jnp.where still backprops that NaN.
+    sqrt_1pu = jnp.sqrt(1.0 + vtAmu)
+    alpha = -1.0 / (sqrt_1pu * (1.0 + sqrt_1pu))
     return inv_sqrt_d * (alpha * vtAmb)
 
 
@@ -413,3 +585,35 @@ def smwhiten_ind_correct(xp, Np, Uind, P):
 
 
 vsmwhiten_ind_correct = jax.vmap(smwhiten_ind_correct, in_axes=(0, None, None, None))
+
+
+def smwhiten_T_ind(A, l, xdivsqrtA, ind):
+    """Per-epoch rank-1 part of (W^T x) for one epoch.
+
+    With c_k = alpha_k P_k and the same alpha as ``smwhiten_ind``,
+    (W^T x)_i = x_i/sqrt(N_i) + (1/N_i) c_k sum_{j in k} x_j/sqrt(N_j).
+    ``xdivsqrtA`` is the sentinel-padded x/sqrt(N).
+    """
+    inv_d = 1.0 / A[ind]
+
+    vtAmu = l * jnp.sum(inv_d)              # u_k = P_k sum_{i in k} 1/N_i
+    vtAmb = l * jnp.sum(xdivsqrtA[ind])     # P_k sum_{j in k} x_j/sqrt(N_j)
+
+    # Same alpha as smwhiten_ind. The rational form is 0/0 at u = 0, and
+    # jnp.where still backprops that NaN.
+    sqrt_1pu = jnp.sqrt(1.0 + vtAmu)
+    alpha = -1.0 / (sqrt_1pu * (1.0 + sqrt_1pu))
+    return inv_d * (alpha * vtAmb)
+
+
+vsmwhiten_T_ind = jax.vmap(smwhiten_T_ind, in_axes=(None, 0, None, 0))
+
+
+def smwhiten_T_ind_correct(xp, Np, Uind, P):
+    """W^T x for a single vector. xp/Np are sentinel-padded; drop index 0 with [1:]."""
+    xdivsqrt = xp / jnp.sqrt(Np)
+    corrections = vsmwhiten_T_ind(Np, P, xdivsqrt, Uind)
+    return xdivsqrt.at[Uind.reshape(-1)].add(corrections.reshape(-1))[1:]
+
+
+vsmwhiten_T_ind_correct = jax.vmap(smwhiten_T_ind_correct, in_axes=(0, None, None, None))

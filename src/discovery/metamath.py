@@ -12,6 +12,7 @@ conventions and porting guidance before adding new methods.
 """
 
 import functools
+from collections import OrderedDict
 
 import jax
 import jax.numpy as jnp
@@ -22,14 +23,92 @@ from . import metamatrix as mm
 from .structured import separable_contrib
 from .utils import (
     Kernel,
+    stack_gp_means,
+    group_index_by_pulsar,
+    index_width_per_pulsar,
     make_uind,
     smup_ind_correct,
     vsmup_ind_correct,
     vsmdp_ind,
     smwhiten_ind_correct,
     vsmwhiten_ind_correct,
+    smwhiten_T_ind_correct,
+    vsmwhiten_T_ind_correct,
 )
 
+
+def _shift_by_mean(ys, Fs, means):
+    """Subtract ``F a0`` from each residual inside an ``@mm.graph`` factory.
+
+    ``means`` is ``None`` or a list of per-pulsar Syms (``params -> a0_i``).
+    Omitting it leaves the zero-mean graph unchanged. ``y - F a0`` is the
+    marginal likelihood of a GP whose prior mean is ``a0``.
+    """
+    if means is None:
+        return ys
+    return [y - F @ a0 for y, F, a0 in zip(ys, Fs, means)]
+
+
+def _mean_rows(means, npsr):
+    """Per-pulsar slices of a commongp mean ``params -> (npsr, k)``."""
+    pieces = []
+    for i in range(npsr):
+        def piece(params, i=i):
+            return means(params)[i]
+        piece.params = list(getattr(means, 'params', ()))
+        pieces.append(piece)
+    return pieces
+
+
+def _mean_slices(means, widths):
+    """Per-pulsar slices of a flat globalgp mean ``params -> concat_i a0_i``."""
+    offsets = [0]
+    for width in widths:
+        offsets.append(offsets[-1] + int(width))
+    pieces = []
+    for i in range(len(widths)):
+        start, stop = offsets[i], offsets[i + 1]
+
+        def piece(params, start=start, stop=stop):
+            return means(params)[start:stop]
+        piece.params = list(getattr(means, 'params', ()))
+        pieces.append(piece)
+    return pieces
+
+
+def _zero_means(widths):
+    """Parameter-free zeros, so a one-sided mean can still fill both slots."""
+    pieces = []
+    for width in widths:
+        def piece(params, width=int(width)):
+            return jnp.zeros(width, dtype=jnp.float64)
+        piece.params = []
+        pieces.append(piece)
+    return pieces
+
+
+def _mean_leaves(means, Fs, layout):
+    """Per-pulsar mean callables, or ``None`` when this GP has no mean."""
+    if means is None:
+        return None
+    if layout == 'rows':
+        return _mean_rows(means, len(Fs))
+    return _mean_slices(means, [int(F.shape[1]) for F in Fs])
+
+
+def _pair_means(inner, inner_Fs, outer, outer_Fs):
+    """Inner (commongp) and outer (globalgp) means for a fused marginal.
+
+    Neither set returns ``(None, None)`` so the caller can omit the arguments
+    and keep today's graph. One side set passes a zero on the other.
+    """
+    if inner is None and outer is None:
+        return None, None
+    inner_leaves = (_mean_leaves(inner, inner_Fs, 'rows') if inner is not None
+                    else _zero_means([int(F.shape[1]) for F in inner_Fs]))
+    outer_leaves = (_mean_leaves(outer, outer_Fs, 'flat') if outer is not None
+                    else _zero_means([int(F.shape[1]) for F in outer_Fs]))
+    return inner_leaves, outer_leaves
 
 
 @mm.graph
@@ -50,14 +129,23 @@ def noiseinv(graph, P):
 @mm.graph
 def normal(g, y, Nsolve):
     Nmy, lN = Nsolve(y).split()
-    logp = -0.5 * (y.T @ Nmy) - 0.5 * lN
+    # Half A, same contract as woodbury(): the white-noise quadratic and logdet
+    # are the large terms. Pin them so they are born in float64, and combine the
+    # scalar in float64. A float32 working dtype must not return a float32 logL.
+    # Pins do not cross the Nsolve GraphLeaf; the outer dot is the accumulation.
+    ytNmy = g.pin_f64(g.dot(y, Nmy))
+    g.pin_f64(lN)
+    logp = g.combine_logp_f64(ytNmy, g.leaf(0.0), [lN])
 
 
 # this is actually pretty inefficient on CPU
 stacksolve = False
 
 @mm.graph
-def woodbury(g, y, Nsolve, F, Pinv):
+def woodbury(g, y, Nsolve, F, Pinv, mean=None):
+    # Prior mean a0: y ~ N(F a0, C) is the zero-mean likelihood of y - F a0.
+    if mean is not None:
+        y = y - F @ mean
     if stacksolve:
         (Nmy, NmF), lN = g.stacksolve(Nsolve, y, F)
     else:
@@ -99,7 +187,7 @@ def woodbury(g, y, Nsolve, F, Pinv):
 
 
 @mm.graph
-def woodbury_proj(g, y, Nwhiten, M, F, Pinv):
+def woodbury_proj(g, y, Nwhiten, M, F, Pinv, Nwhiten_T):
     """Marginal logL with the timing model M handled by *projection* instead of
     a huge-variance prior (the float32-safe path; see
     docs/design/single_precision/adr/0004-timing-model-projection.md).
@@ -112,12 +200,16 @@ def woodbury_proj(g, y, Nwhiten, M, F, Pinv):
     that overflows float32.
 
     Inputs
-      y       : residuals (free leaf, applied later).
-      Nwhiten : `N.make_whiten` GraphLeaf, applies W = K^{-1/2} -> (W x, logdet K).
-      M       : timing-model design matrix (n_toa, m_tm) -- projected OUT.
-      F       : Fourier GP basis (n_toa, k)             -- kept.
-      Pinv    : GP prior inverse leaf -> (Phi^-1, logdet Phi) (GP block only,
-                NO timing block).
+      y         : residuals (free leaf, applied later).
+      Nwhiten   : `N.make_whiten` GraphLeaf. Applies a whitener W with
+                  W^T W = K^{-1} -> (W x, logdet K). Symmetric only for
+                  diagonal noise.
+      M         : timing-model design matrix (n_toa, m_tm) -- projected OUT.
+      F         : Fourier GP basis (n_toa, k)             -- kept.
+      Pinv      : GP prior inverse leaf -> (Phi^-1, logdet Phi) (GP block only,
+                  NO timing block).
+      Nwhiten_T : `N.make_whiten_T` GraphLeaf, applies W^T. Equals Nwhiten
+                  when W is symmetric (diagonal noise).
 
     Whiten FIRST (ADR 0004, decision 3): forming M^T K^-1 M by un-whitened sums
     re-introduces large-minus-large cancellation in the low-frequency Fourier
@@ -155,13 +247,14 @@ def woodbury_proj(g, y, Nwhiten, M, F, Pinv):
     ld = g.node(lambda a, b, c, d: a + b + c + d, [lN, ldA, lP, lS],
                 description='logdetK + logdet(MtKmM) + lP + lS')
 
-    # TOA-space output (for make_solve / the fused array path): apply the
-    # timing-projected inverse operator A = W (P_perp - P_perp B (Pinv+B^T B)^-1 B^T P_perp) W
-    # to the input. r_perp = P_perp(Wy), B_perp = P_perp(WF); the kept-GP Woodbury
-    # correction is `B_perp @ mu`, and the trailing whitening W maps back to TOA
-    # space. Applied to the outer commongp/globalgp bases by the fused kernel,
-    # this propagates the timing projection through the whole array for free.
-    solve_w, _ = Nwhiten(r_perp - B_perp @ mu).split()
+    # TOA-space output (for make_solve / the fused array path): the projected
+    # precision is A = W^T (Q - Q B (Pinv + B^T B)^-1 B^T Q) W, with
+    # W^T W = K^{-1}. W is symmetric only for diagonal noise; Sherman-Morrison
+    # ECORR is not, when N varies inside an epoch, so the trailing map is W^T.
+    # r_perp = Q(Wy), B_perp = Q(WF); the kept-GP correction is B_perp @ mu.
+    # Applied to the outer commongp/globalgp bases by the fused kernel, this
+    # propagates the timing projection through the whole array for free.
+    solve_w, _ = Nwhiten_T(r_perp - B_perp @ mu).split()
     solve = g.pair(solve_w, ld, name='solve')
 
     logp = g.combine_logp_f64(ytNmy, g.dot(FtNmy, mu), [lN, ldA, lP, lS])
@@ -271,6 +364,57 @@ def woodburykernelsolve(g, y, T, Nsolve, F, Pinv):
 
 
 @mm.graph
+def noisekernelterms(g, y, T, Nsolve):
+    """Return (p0, T^T N^-1 y, T^T N^-1 T) for a bare noise kernel.
+
+    p0 = -0.5 y^T N^-1 y - 0.5 logdet N. This is the contract
+    ``GlobalLikelihood.plogL`` expects from ``make_kernelterms``.
+    """
+    Nmy, lN = Nsolve(y)
+    NmT, _ = Nsolve(T)
+    ytNmy = g.pin_f64(g.dot(y, Nmy))
+    g.pin_f64(lN)
+    p0 = g.combine_f64(g.node(
+        lambda yt, ld: -0.5 * yt - 0.5 * ld, [ytNmy, lN],
+        description='-0.5 y^T N^-1 y - 0.5 logdet N'))
+    result = g.ntuple([p0, g.dot(NmT, y), g.dot(NmT, T)])
+
+
+@mm.graph
+def woodburykernelterms(g, y, T, Nsolve, F, Pinv):
+    """Return (p0, T^T Σ^-1 y, T^T Σ^-1 T) for Σ = N + F P F^T.
+
+    p0 = -0.5 y^T Σ^-1 y - 0.5 logdet Σ. The two projections match
+    ``woodburykernelsolve``; the scalar is the per-pulsar marginal that
+    ``GlobalLikelihood.plogL`` adds the global GP on top of.
+    """
+    Nmy, lN = Nsolve(y)
+    NmF, _ = Nsolve(F)
+    NmT, _ = Nsolve(T)
+
+    FtNmy = g.dot(NmF, y)
+    FtNmF = g.dot(F, NmF)
+    FtNmT = g.dot(NmF, T)
+
+    TtNmy = g.dot(NmT, y)
+    TtNmF = g.dot(NmT, F)
+    TtNmT = g.dot(NmT, T)
+
+    ytNmy = g.pin_f64(g.dot(y, Nmy))
+    g.pin_f64(lN)
+
+    Pm, lP = Pinv
+    g.pin_f64(lP)
+    cf, lS = g.cho_factor(Pm + FtNmF)
+    u = g.cho_solve(cf, FtNmy)
+
+    p0 = g.combine_logp_f64(ytNmy, g.dot(FtNmy, u), [lN, lP, lS])
+    TtSy = TtNmy - TtNmF @ u
+    TtST = TtNmT - TtNmF @ g.cho_solve(cf, FtNmT)
+    result = g.ntuple([p0, TtSy, TtST])
+
+
+@mm.graph
 def woodburylatent(g, y, Nsolve, F, Psolve, getc):
     c = getc
 
@@ -279,11 +423,21 @@ def woodburylatent(g, y, Nsolve, F, Psolve, getc):
 
     Pmc, lP = Psolve(c)
 
-    logp = -0.5 * (yp.T @ Nmyp + c.T @ Pmc + lP + lN)
+    # Half A: PulsarLikelihood.clogL. Pin the residual quadratic and both
+    # logdets; combine the scalar in float64 so a float32 working dtype does
+    # not return a float32 clogL. The coefficient quadratic is cast up on read.
+    rtNmr = g.pin_f64(g.dot(yp, Nmyp))
+    g.pin_f64(lN)
+    g.pin_f64(lP)
+    logp = g.combine_f64(g.node(
+        lambda a, b, lp, ln: -0.5 * (a + b + lp + ln),
+        [rtNmr, g.dot(c, Pmc), lP, lN],
+        description='logp = -0.5 (r^T N^-1 r + c^T P^-1 c + lP + lN) [f64 combine]'))
 
 
 @mm.graph
-def globalwoodbury(g, ys, Nsolves, Fs, Pinv):
+def globalwoodbury(g, ys, Nsolves, Fs, Pinv, means=None):
+    ys = _shift_by_mean(ys, Fs, means)
     ytNmys, FtNmys, FtNmFs = [], [], []
 
     if isinstance(Nsolves, (tuple, list)):
@@ -471,8 +625,11 @@ def globalwoodbury_fused_refdelta(g, refconst, refincr, Pinv, Pinv_ref):
 
 
 @mm.graph
-def vectorwoodburyjointsolve(g, ys, Fs_outer, Nsolves, Fs_inner, Pinv):
+def vectorwoodburyjointsolve(g, ys, Fs_outer, Nsolves, Fs_inner, Pinv,
+                             means_inner=None, means_outer=None):
     """Jointly solve — provides both TOA-space and projected outputs."""
+    ys = _shift_by_mean(ys, Fs_inner, means_inner)
+    ys = _shift_by_mean(ys, Fs_outer, means_outer)
     Nmys, NmFs_out, NmFs_in = [], [], []
     FtNmys_in, FtNmFs_in = [], []
     lNs = []
@@ -534,7 +691,8 @@ def vectorwoodburyjointsolve(g, ys, Fs_outer, Nsolves, Fs_inner, Pinv):
 
 
 @mm.graph
-def vectorwoodburyjointsolve_refdelta(g, ys, Fs_outer, Nsolves, Fs_inner, Pinv, Pinv_ref):
+def vectorwoodburyjointsolve_refdelta(g, ys, Fs_outer, Nsolves, Fs_inner, Pinv, Pinv_ref,
+                                      means_inner=None, means_outer=None):
     """Reference+delta twin of ``vectorwoodburyjointsolve`` -- the INNER half of the
     fused two-level reference+delta (Piece 2 'Half B'; HD / CURN-with-IRN). See
     docs/design/single_precision/research_nested.md (sec. 2-3).
@@ -558,6 +716,8 @@ def vectorwoodburyjointsolve_refdelta(g, ys, Fs_outer, Nsolves, Fs_inner, Pinv, 
     Inputs mirror ``vectorwoodburyjointsolve`` plus ``Pinv_ref`` (frozen inner
     reference Phi_ref,in^-1 leaf -> folds to float64 constants).
     """
+    ys = _shift_by_mean(ys, Fs_inner, means_inner)
+    ys = _shift_by_mean(ys, Fs_outer, means_outer)
     Nmys, NmFs_out, NmFs_in = [], [], []
     FtNmys_in, FtNmFs_in = [], []
     lNs = []
@@ -655,7 +815,8 @@ def vectorwoodburyjointsolve_refdelta(g, ys, Fs_outer, Nsolves, Fs_inner, Pinv, 
 
 
 @mm.graph
-def vectorwoodbury(g, ys, Nsolves, Fs, Pinv):
+def vectorwoodbury(g, ys, Nsolves, Fs, Pinv, means=None):
+    ys = _shift_by_mean(ys, Fs, means)
     ytNmys, FtNmys, FtNmFs = [], [], []
 
     for y, F, Nsolve in zip(ys, Fs, Nsolves):
@@ -683,7 +844,7 @@ def vectorwoodbury(g, ys, Nsolves, Fs, Pinv):
 
 
 @mm.graph
-def vectorwoodbury_refdelta(g, ys, Nsolves, Fs, Pinv, Pinv_ref):
+def vectorwoodbury_refdelta(g, ys, Nsolves, Fs, Pinv, Pinv_ref, means=None):
     """Reference+delta twin of ``vectorwoodbury`` -- single GP level, batched over
     pulsars (Piece 2 'Half B'). The production form of the validated scalar
     ``woodbury_refdelta`` for **no-Hellings-Downs array analyses** (per-pulsar IRN,
@@ -704,6 +865,7 @@ def vectorwoodbury_refdelta(g, ys, Nsolves, Fs, Pinv, Pinv_ref):
     research_refdelta.md (sec. 2-3), ADRs 0001, 0003 there, and the HD/coupled case in
     ``vectorwoodburyjointsolve_refdelta`` + ``globalwoodbury_fused_refdelta``.
     """
+    ys = _shift_by_mean(ys, Fs, means)
     ytNmys, FtNmys, FtNmFs = [], [], []
     for y, F, Nsolve in zip(ys, Fs, Nsolves):
         Nmy, lN = Nsolve(y)
@@ -814,13 +976,15 @@ def vectorgpcomponent(g, ys, Nsolves, Fs, prior, coeffs, means, ext_coeffs, ext_
         Nmy, lN = Nsolve(y)
         NmF, _ = Nsolve(F)
         NmFs.append(NmF)
-        ldNs.append(lN)
-        ytNmys.append(g.dot(y, Nmy))
+        # Per-pulsar r^T N^-1 r and white-noise logdet. Pin each so the
+        # ntoa-long sums are born in float64. Pins do not enter Nsolve.
+        ldNs.append(g.pin_f64(lN))
+        ytNmys.append(g.pin_f64(g.dot(y, Nmy)))
         NmFtys.append(g.dot(NmF, y))   # F.T @ N^-1 y
         FtNmFs.append(g.dot(F, NmF))   # F.T @ N^-1 F
 
-    ytNmy = g.sum_all(ytNmys)
-    ldN   = g.sum_all(ldNs)
+    ytNmy = g.pin_f64(g.sum_all(ytNmys))
+    ldN   = g.pin_f64(g.sum_all(ldNs))
     NmFty = g.array(NmFtys)            # (npsr, k)
     FtNmF = g.array(FtNmFs)            # (npsr, k, k)
 
@@ -834,9 +998,11 @@ def vectorgpcomponent(g, ys, Nsolves, Fs, prior, coeffs, means, ext_coeffs, ext_
         [c, FtNmF], description='c.T @ FtNmF @ c')
     cNmFty = g.node(lambda c_, n_: jnp.sum(c_ * n_), [c, NmFty],
                     description='sum(c * NmFty)')
-    data_term = -0.5 * ytNmy + cNmFty - 0.5 * quad_c - 0.5 * ldN
-
-    logp = data_term + logpr + ldL
+    # Each large term is its own input of one float64 combine. cNmFty and
+    # quad_c stay in the working dtype (pinning them would pull F^T N^-1 F
+    # and Nsolve(F) into float64); the combine casts them up and applies -0.5
+    # to ytNmy, ldN, quad_c, and each cwself.
+    ext_terms, ext_coefs = [], []
     folded = []                        # (ccw, NmFcws) of the ExtSignals added so far
     for ccw, Fcw_list in zip(ext_coeffs, ext_Fs):
         NmFcws = [Nsolve(Fcw_i) for Nsolve, Fcw_i in zip(Nsolves, Fcw_list)]
@@ -850,18 +1016,33 @@ def vectorgpcomponent(g, ys, Nsolves, Fs, prior, coeffs, means, ext_coeffs, ext_
                        [c, FtNmFcw, ccw], description='c.T @ FtNmFcw @ ccw')
         cwself = g.node(lambda x_, A_: jnp.einsum('ij,ijk,ik->', x_, A_, x_),
                         [ccw, FcwtNmFcw], description='ccw.T @ FcwtNmFcw @ ccw')
-        logp = logp + cwdata - cross - 0.5 * cwself
+        ext_terms.extend((cwdata, cross, cwself))
+        ext_coefs.extend((1.0, -1.0, -0.5))
 
         for ccw_other, NmFcws_other in folded:
             FcwtNmFother = g.array([g.dot(Fcw_i, NmFother[0])
                                     for Fcw_i, NmFother in zip(Fcw_list, NmFcws_other)])
-            logp = logp - g.node(lambda x_, A_, o_: jnp.einsum('ij,ijk,ik->', x_, A_, o_),
-                                 [ccw, FcwtNmFother, ccw_other],
-                                 description='ccw.T @ FcwtNmFother @ ccw_other')
+            ext_terms.append(g.node(lambda x_, A_, o_: jnp.einsum('ij,ijk,ik->', x_, A_, o_),
+                                    [ccw, FcwtNmFother, ccw_other],
+                                    description='ccw.T @ FcwtNmFother @ ccw_other'))
+            ext_coefs.append(-1.0)
         folded.append((ccw, NmFcws))
 
+    coefs = tuple(ext_coefs)
+
+    def _combine(yt, ld, cny, quad, pr, jac, *exts):
+        acc = -0.5 * yt + cny - 0.5 * quad - 0.5 * ld + pr + jac
+        for term, coef in zip(exts, coefs):
+            acc = acc + coef * term
+        return acc
+
+    logp = g.combine_f64(g.node(
+        _combine, [ytNmy, ldN, cNmFty, quad_c, logpr, ldL, *ext_terms],
+        description='logp = -0.5 ytNmy + cNmFty - 0.5 quad - 0.5 ldN + logpr + ldL + ext [f64 combine]'))
     g.named(logp, 'logp')
-    g.named(g.pair(logp, c), 'staged')
+    # Decentered clogL returns this pair. Keep the node in float64 so
+    # cast-on-read does not downcast the scalar to the working dtype.
+    g.combine_f64(g.named(g.pair(logp, c), 'staged'))
 
 
 @mm.graph
@@ -884,13 +1065,16 @@ def vectorresidualcomponent(g, ys, Nsolves, Fs, prior, coeffs, means, ext_coeffs
         for ccw, Fcw_list in zip(ext_coeffs, ext_Fs):
             r = r - Fcw_list[i] @ ccw[i]
         Nmr, lN = Nsolve(r)
-        rtNmrs.append(g.dot(r, Nmr))
-        ldNs.append(lN)
+        rtNmrs.append(g.pin_f64(g.dot(r, Nmr)))
+        ldNs.append(g.pin_f64(lN))
 
-    logp = -0.5 * g.sum_all(rtNmrs) - 0.5 * g.sum_all(ldNs) + logpr + ldL
+    logp = g.combine_f64(g.node(
+        lambda a, ld, pr, jac: -0.5 * a - 0.5 * ld + pr + jac,
+        [g.pin_f64(g.sum_all(rtNmrs)), g.pin_f64(g.sum_all(ldNs)), logpr, ldL],
+        description='logp = -0.5 r^T N^-1 r - 0.5 ldN + logpr + ldL [f64 combine]'))
 
     g.named(logp, 'logp')
-    g.named(g.pair(logp, c), 'staged')
+    g.combine_f64(g.named(g.pair(logp, c), 'staged'))
 
 
 @mm.graph
@@ -1004,11 +1188,12 @@ def smsolve(g, y, N, Uind, P):
 
 
 def _sm_whiten_apply(y, Np, Uind, P):
-    """Apply the whitening W = K^{-1/2} to y for K = diag(N) + F P F^T.
+    """Apply the whitener W (W^T W = K^{-1}) to y for K = diag(N) + F P F^T.
 
     Same exposure-indexed Sherman-Morrison structure and ndim dispatch as
-    ``_sm_apply``, but returns W y (not K^-1 y). Used by the timing-model
-    projection; see adr/0004-timing-model-projection.md.
+    ``_sm_apply``, but returns W y (not K^-1 y). W is not symmetric when the
+    N_i differ inside an epoch; the transpose is ``_sm_whiten_T_apply``.
+    Used by the timing-model projection; see adr/0004-timing-model-projection.md.
     """
     if y.ndim == 1:
         yp = jnp.pad(y, ((1, 0),), constant_values=0.0)
@@ -1020,12 +1205,13 @@ def _sm_whiten_apply(y, Np, Uind, P):
 
 @mm.graph
 def smwhiten(g, y, N, Uind, P):
-    """Whitening `W y` with `W = K^{-1/2}`, `K = diag(N) + F P F^T` (ECORR).
+    """Whitening `W y` for `K = diag(N) + F P F^T` (ECORR).
 
-    Parallel to ``smsolve`` but applies the inverse *square root* instead of the
-    inverse. Same fold structure (``logN``, ``Np``, ``log1pt`` bake when N / P are
-    pinned). Returns (Wy, logdet K). For diagonal-only noise this reduces to
-    ``y / sqrt(N)`` with ``logdet = sum(log N)`` (no epochs).
+    W satisfies W^T W = K^{-1} (and W K W^T = I). It is the symmetric square
+    root only when the N_i match inside each epoch; otherwise use ``smwhiten_T``
+    to apply W^T. Parallel to ``smsolve`` but applies the whitener instead of
+    the inverse. Same fold structure (``logN``, ``Np``, ``log1pt`` bake when
+    N / P are pinned). Returns (Wy, logdet K).
     """
     logN = g.node(lambda N_: jnp.sum(jnp.log(N_)),
                   [N], description='sum(log N)')
@@ -1036,7 +1222,38 @@ def smwhiten(g, y, N, Uind, P):
                     description='sum log1p(P · F^T diag(1/N) F)')
     logdet = logN + log1pt
 
-    Wy = g.node(_sm_whiten_apply, [y, Np, Uind, P], description='K^{-1/2} y')
+    Wy = g.node(_sm_whiten_apply, [y, Np, Uind, P], description='W y')
+    result = g.pair(Wy, logdet)
+
+
+def _sm_whiten_T_apply(y, Np, Uind, P):
+    """Apply W^T to y. Same ndim dispatch and sentinel padding as ``_sm_whiten_apply``."""
+    if y.ndim == 1:
+        yp = jnp.pad(y, ((1, 0),), constant_values=0.0)
+        return smwhiten_T_ind_correct(yp, Np, Uind, P)
+    else:
+        Tp = jnp.pad(y.T, ((0, 0), (1, 0)), constant_values=0.0)
+        return vsmwhiten_T_ind_correct(Tp, Np, Uind, P).T
+
+
+@mm.graph
+def smwhiten_T(g, y, N, Uind, P):
+    """Transpose whitening `W^T y` for `K = diag(N) + F P F^T` (ECORR).
+
+    Same alpha, logdet, and fold structure as ``smwhiten``. The rank-1 term is
+    (1/N_i) alpha_k P_k sum_{j in k} x_j/sqrt(N_j), which equals W x only when
+    N is constant inside the epoch. Returns (W^T y, logdet K).
+    """
+    logN = g.node(lambda N_: jnp.sum(jnp.log(N_)),
+                  [N], description='sum(log N)')
+    Np = g.node(lambda N_: jnp.pad(N_, ((1, 0),), constant_values=jnp.inf),
+                [N], description='pad(N) with +inf at idx 0')
+    log1pt = g.node(lambda Np_, P_, U_: jnp.sum(vsmdp_ind(Np_, P_, U_)),
+                    [Np, P, Uind],
+                    description='sum log1p(P · F^T diag(1/N) F)')
+    logdet = logN + log1pt
+
+    Wy = g.node(_sm_whiten_T_apply, [y, Np, Uind, P], description='W^T y')
     result = g.pair(Wy, logdet)
 
 
@@ -1083,8 +1300,14 @@ class NoiseMatrixSM(Kernel):
 
     @property
     def make_whiten(self):
-        # K^{-1/2} applicator for the timing-model projection (ADR 0004).
+        # Whitener W with W^T W = K^{-1} (ADR 0004). Not symmetric when N
+        # varies inside an epoch; the solve path uses make_whiten_T.
         return smwhiten(None, self.N, self.Uind, self.P)
+
+    @property
+    def make_whiten_T(self):
+        # W^T applicator. Required by WoodburyProjKernel.make_solve.
+        return smwhiten_T(None, self.N, self.Uind, self.P)
 
     @property
     def make_inv(self):
@@ -1094,6 +1317,9 @@ class NoiseMatrixSM(Kernel):
 
     def make_kernelproduct(self, y):
         return normal(y, self.make_solve)
+
+    def make_kernelterms(self, y, T):
+        return noisekernelterms(y, T, self.make_solve)
 
     def make_sample(self):
         """Sample noise ~ N(0, K) where K = diag(N) + F P F^T.
@@ -1153,6 +1379,11 @@ class NoiseMatrix(Kernel):
         return dwhiten(None, self.N)
 
     @property
+    def make_whiten_T(self):
+        # Diagonal W is symmetric, so W^T = W.
+        return dwhiten(None, self.N)
+
+    @property
     def make_inv(self):
         if getattr(self, 'inv', None):
             # shortcut for GPs with custom make_inv
@@ -1162,6 +1393,9 @@ class NoiseMatrix(Kernel):
 
     def make_kernelproduct(self, y):
         return normal(y, self.make_solve)
+
+    def make_kernelterms(self, y, T):
+        return noisekernelterms(y, T, self.make_solve)
 
 
 class NoiseMatrix1D(NoiseMatrix):
@@ -1176,10 +1410,63 @@ class NoiseMatrix2D(NoiseMatrix):
     """Marker subclass for 2D (full) noise."""
 
 
+def _batched_diagonal_inv(amat):
+    """Inverse of an ``(npsr, k)`` table of independent per-pulsar variances.
+
+    A square table is still one diagonal per pulsar. Dense covariances do
+    not come through here; those stay on ``metamatrix.matrix_inv``.
+    """
+    precision = jnp.eye(amat.shape[1]) * (1.0 / amat)[:, None, :]
+    logdet = jnp.sum(jnp.log(jnp.abs(amat)), axis=1)
+    return precision, logdet
+
+
+@mm.graph
+def vectordiaginv(graph, P):
+    result = graph.node(_batched_diagonal_inv, [P], description="batched diagonal inv")
+
+
+class VectorNoiseMatrix1D(NoiseMatrix1D):
+    """Per-pulsar diagonal prior of shape ``(npsr, k)``.
+
+    ``make_inv`` emits a batch of diagonals. ``matrix_inv`` cannot tell this
+    table from one dense matrix when ``npsr == k``.
+    """
+
+    @property
+    def make_inv(self):
+        if getattr(self, "inv", None):
+            return noiseinvfunc(self.inv)
+        return vectordiaginv(self.N)
+
+    def make_sample(self):
+        """Draw ``x ~ N(0, diag)`` from an ``(npsr, k)`` variance table."""
+        N_const, N_fn = _materialize(self.N)
+
+        def sample(key, params={}):
+            N_arr = N_const if N_fn is None else N_fn(params=params)
+            key, subkey = jax.random.split(key)
+            return key, jax.random.normal(subkey, N_arr.shape) * jnp.sqrt(N_arr)
+
+        sample.params = list(N_fn.params) if N_fn is not None else []
+        return sample
+
+
 def NoiseMatrix12D(getN):
     """Dispatch on getN.type, matching matrix.NoiseMatrix12D_var."""
     is_2d = getattr(getN, "type", None) is jax.Array
     return (NoiseMatrix2D if is_2d else NoiseMatrix1D)(getN)
+
+
+def VectorNoiseMatrix12D(getN):
+    """Vector counterpart of ``NoiseMatrix12D``.
+
+    A prior annotated ``type is jax.Array`` is a dense covariance and keeps
+    ``NoiseMatrix2D``. Anything else is an ``(npsr, k)`` variance table and
+    inverts as a batch of diagonals, including when that table is square.
+    """
+    is_2d = getattr(getN, "type", None) is jax.Array
+    return (NoiseMatrix2D if is_2d else VectorNoiseMatrix1D)(getN)
 
 
 class WoodburyKernel(Kernel):
@@ -1208,7 +1495,19 @@ class WoodburyKernel(Kernel):
         return mm.prune_graph(woodbury(None, self.N.make_solve, self.F, self.P.make_inv), output='solve')
 
     def make_kernelproduct(self, y):
-        return woodbury(y, self.N.make_solve, self.F, self.P.make_inv)
+        mean = getattr(self, 'mean', None)
+        args = (y, self.N.make_solve, self.F, self.P.make_inv)
+        if mean is None:
+            return woodbury(*args)
+        return woodbury(*args, mean)
+
+    def make_kernelterms(self, y, T):
+        """Graph returning (p0, T^T Σ^-1 y, T^T Σ^-1 T), Σ = N + F P F^T.
+
+        p0 = -0.5 y^T Σ^-1 y - 0.5 logdet Σ. Materialise with ``ffunc``
+        at the likelihood boundary; ``GlobalLikelihood.plogL`` does.
+        """
+        return woodburykernelterms(y, T, self.N.make_solve, self.F, self.P.make_inv)
 
     def make_kernelsolve(self, y, T, working=None):
         """Callable returning (T^T Σ^-1 y, T^T Σ^-1 T) for Σ = N + F P F^T.
@@ -1247,7 +1546,7 @@ class WoodburyProjKernel(Kernel):
     applies it to the outer commongp/globalgp bases the projection propagates
     through the whole likelihood — no 1e40 block is ever formed.
 
-      N : base white-noise kernel (must expose `make_whiten`).
+      N : base white-noise kernel (must expose `make_whiten` and `make_whiten_T`).
       M : timing design matrix (n_toa, m_tm) — projected OUT.
       F : kept GP basis (e.g. ECORR exposure) and P its prior kernel.
     """
@@ -1257,11 +1556,13 @@ class WoodburyProjKernel(Kernel):
     @property
     def make_solve(self):
         return mm.prune_graph(
-            woodbury_proj(None, self.N.make_whiten, self.M, self.F, self.P.make_inv),
+            woodbury_proj(None, self.N.make_whiten, self.M, self.F, self.P.make_inv,
+                          self.N.make_whiten_T),
             output='solve')
 
     def make_kernelproduct(self, y):
-        return woodbury_proj(y, self.N.make_whiten, self.M, self.F, self.P.make_inv)
+        return woodbury_proj(y, self.N.make_whiten, self.M, self.F, self.P.make_inv,
+                             self.N.make_whiten_T)
 
     def make_sample(self):
         # Sampling y under a flat (improper) timing prior is ill-defined; the
@@ -1276,10 +1577,25 @@ class GlobalWoodburyKernel(Kernel):
     def __init__(self, Ns, Fs, P):
         self.Ns, self.Fs, self.P = Ns, Fs, P
 
+    def _joint(self, fn, ys, *tail):
+        """Fused inner solve, with commongp and globalgp means when either is set."""
+        base = (ys, self.Fs, [N.make_solve for N in self.Ns.Ns],
+                self.Ns.Fs, self.Ns.P.make_inv)
+        inner, outer = _pair_means(
+            getattr(self.Ns, 'means', None), self.Ns.Fs,
+            getattr(self, 'means', None), self.Fs)
+        if inner is None:
+            return fn(*base, *tail)
+        return fn(*base, *tail, inner, outer)
+
     def make_kernelproduct(self, ys):
+        means = getattr(self, 'means', None)
         if isinstance(self.Ns, (tuple, list)):
             # old path: list of per-pulsar noise kernels
-            return globalwoodbury(ys, [N.make_solve for N in self.Ns], self.Fs, self.P.make_inv)
+            args = (ys, [N.make_solve for N in self.Ns], self.Fs, self.P.make_inv)
+            if means is None:
+                return globalwoodbury(*args)
+            return globalwoodbury(*args, _mean_leaves(means, self.Fs, 'flat'))
         elif hasattr(self.Ns, 'Ns'):
             # compound kernel: vectorized fused two-level path.
             # Reference+delta (single-precision Half B) opt-in (ADR 0003): when
@@ -1291,9 +1607,7 @@ class GlobalWoodburyKernel(Kernel):
             P_ref_in = getattr(self.Ns, 'P_ref', None)
             P_ref_out = getattr(self, 'P_ref', None)
             if P_ref_in is not None and P_ref_out is not None:
-                joint_graph = vectorwoodburyjointsolve_refdelta(
-                    ys, self.Fs, [N.make_solve for N in self.Ns.Ns],
-                    self.Ns.Fs, self.Ns.P.make_inv, P_ref_in.make_inv)
+                joint_graph = self._joint(vectorwoodburyjointsolve_refdelta, ys, P_ref_in.make_inv)
                 # Two separate prunes: the reference graph has only constant
                 # outputs (folds wholesale -> the outer reference solve folds), the
                 # increment graph is live. Bundling them would keep the constant
@@ -1302,14 +1616,15 @@ class GlobalWoodburyKernel(Kernel):
                 refincr_graph = mm.prune_graph(joint_graph, output='refincr')
                 return globalwoodbury_fused_refdelta(
                     refconst_graph, refincr_graph, self.P.make_inv, P_ref_out.make_inv)
-            joint_graph = vectorwoodburyjointsolve(
-                ys, self.Fs, [N.make_solve for N in self.Ns.Ns],
-                self.Ns.Fs, self.Ns.P.make_inv)
+            joint_graph = self._joint(vectorwoodburyjointsolve, ys)
             proj_graph = mm.prune_graph(joint_graph, output='projected')
             return globalwoodbury_fused(proj_graph, self.P.make_inv)
         else:
             # single noise matrix
-            return globalwoodbury(ys, self.Ns.make_solve, self.Fs, self.P.make_inv)
+            args = (ys, self.Ns.make_solve, self.Fs, self.P.make_inv)
+            if means is None:
+                return globalwoodbury(*args)
+            return globalwoodbury(*args, _mean_leaves(means, self.Fs, 'flat'))
 
 
 class VectorWoodburyKernel(Kernel):
@@ -1327,10 +1642,17 @@ class VectorWoodburyKernel(Kernel):
         # self.P_ref routes to the batched single-level refdelta twin (CURN/IRN,
         # no Hellings-Downs). Absent -> today's vectorwoodbury, byte-identical.
         P_ref = getattr(self, 'P_ref', None)
+        solves = [N.make_solve for N in self.Ns]
+        means = _mean_leaves(getattr(self, 'means', None), self.Fs, 'rows')
         if P_ref is not None:
-            return vectorwoodbury_refdelta(ys, [N.make_solve for N in self.Ns],
-                                           self.Fs, self.P.make_inv, P_ref.make_inv)
-        return vectorwoodbury(ys, [N.make_solve for N in self.Ns], self.Fs, self.P.make_inv)
+            args = (ys, solves, self.Fs, self.P.make_inv, P_ref.make_inv)
+            if means is None:
+                return vectorwoodbury_refdelta(*args)
+            return vectorwoodbury_refdelta(*args, means)
+        args = (ys, solves, self.Fs, self.P.make_inv)
+        if means is None:
+            return vectorwoodbury(*args)
+        return vectorwoodbury(*args, means)
 
     def make_conditional(self, ys):
         return mm.prune_graph(vectorwoodbury(ys, [N.make_solve for N in self.Ns], self.Fs, self.P.make_inv), output='cond')
@@ -1439,6 +1761,39 @@ def inverse_coefficient_logprior(c, inverse, logabsdet):
     return -0.5 * (flat @ inverse @ flat + logabsdet)
 
 
+def _as_pulsar_rows(phi_n, npsr):
+    """Reshape a flat 1-D global prior ``(npsr * k,)`` to ``(npsr, k)``.
+
+    A prior that is already one row per pulsar is unchanged. ``phi_n`` is a
+    ``Phi.N`` leaf: a callable, a metamatrix graph, or an array.
+    """
+
+    def reshape(x, n=npsr):
+        return jnp.reshape(x, (n, -1)) if x.ndim == 1 else x
+
+    if isinstance(phi_n, dict):
+        graph = phi_n if isinstance(phi_n, OrderedDict) else OrderedDict(phi_n)
+
+        @mm.graph
+        def rows(g, phi):
+            g.node(reshape, [phi])
+
+        return rows(graph)
+
+    if callable(phi_n):
+
+        def wrapped(params):
+            return reshape(phi_n(params))
+
+        wrapped.params = list(getattr(phi_n, "params", []) or [])
+        for attr in ("args", "type"):
+            if hasattr(phi_n, attr):
+                setattr(wrapped, attr, getattr(phi_n, attr))
+        return wrapped
+
+    return reshape(jnp.asarray(phi_n))
+
+
 class CompoundGP:
     def __new__(cls, x):
         if not isinstance(x, (list, tuple)):
@@ -1457,13 +1812,14 @@ class CompoundGP:
 
     def __init__(self, gplist):
         self.gplist = gplist
-        # Mixed-Phi compound: at least one gp's Phi is dense (NoiseMatrix2D,
-        # e.g. HD globalgp) while another is per-pulsar diagonal
-        # (NoiseMatrix1D, e.g. commongp). The Phi.N arrays can't be concat'd
-        # into a single batched Phi.
+        # Dense Phi (NoiseMatrix2D: fftcov, HD, ...) cannot be hstacked.
+        # `_mixed_phi` is the 1D/2D mix. `_any_dense` is that mix plus an
+        # all-2D compound (two fftcov GPs), which also needs a block-diagonal
+        # prior. Only an all-1D compound can concat Phi.N.
         phi_kinds = {('2D' if isinstance(gp.Phi, NoiseMatrix2D) else '1D')
                      for gp in gplist}
         self._mixed_phi = len(phi_kinds) > 1
+        self._any_dense = '2D' in phi_kinds
 
         # The per-GP coefficient log-prior (with Phi=None) is only for the
         # vector / decentered path — commongp/globalgp whose coefficients are
@@ -1481,8 +1837,7 @@ class CompoundGP:
             # (the globalgp carries Fs as a list). Either way → list-of-dicts,
             # one per pulsar, matching matrix.VectorCompoundGP.
             if all(self._is_vector(gp) for gp in gplist):
-                self.index = [dict(g) for g in
-                              zip(*[gp.index.items() for gp in gplist])]
+                self.index = group_index_by_pulsar(gplist)
             else:
                 # non-vector (single PulsarLikelihood): cumulative-offset flat dict
                 index, cnt = {}, 0
@@ -1492,8 +1847,29 @@ class CompoundGP:
                         index[var] = slice(cnt, cnt + width)
                         cnt += width
                 self.index = index
+
+        # Same contract as matrix.VectorCompoundGP: once commongps are compounded
+        # (a list, or a commongp plus a globalgp) the prior mean is the
+        # column-stacked per-GP means, not absent.
+        if all(self._is_vector(gp) for gp in gplist):
+            stacked = stack_gp_means(gplist)
+            if stacked is not None:
+                self.means = stacked
+
     def _concat(self, vecmats):
         return functools.reduce(lambda x, y: concat(x, y), vecmats)
+
+    @staticmethod
+    def _batched_phi_n(gp):
+        # makegp_fourier_allpsr carries Fs and a flat 1-D Phi of length npsr*k.
+        # A per-pulsar commongp Phi is already (npsr, k). Reshape only the flat
+        # global prior so the two hstack along the component axis.
+        phi_n = gp.Phi.N
+        bases = getattr(gp, "Fs", None)
+        if isinstance(bases, (list, tuple)) and not isinstance(gp.Phi, NoiseMatrix2D):
+            return _as_pulsar_rows(phi_n, len(bases))
+        return phi_n
+
     @property
     def F(self):
         # for VectorWoodburyKernel: each gp exposes either F (tuple of per-pulsar
@@ -1527,9 +1903,7 @@ class CompoundGP:
         b = mm.GraphBuilder()
         c_for_prior = b.leaf(None, name='c_for_prior')
 
-        widths = [next(iter(gp.index.values())).stop -
-                  next(iter(gp.index.values())).start
-                  for gp in gplist]
+        widths = [index_width_per_pulsar(gp) for gp in gplist]
         offsets = [0]
         for w in widths:
             offsets.append(offsets[-1] + w)
@@ -1579,12 +1953,12 @@ class CompoundGP:
         return b.graph
 
     def _mixed_dense_Phi(self):
-        """Combined dense Phi for a mixed 1D/2D *marginalized* compound.
+        """Combined dense Phi for a marginalized compound with any 2D prior.
 
         Promotes each per-pulsar-diagonal (1D) block to a dense diagonal and
-        block-diagonals everything into one dense covariance, mirroring
-        matrix.CompoundGP's mixed-const / mixed-var handling. Handles constant
-        (static arrays) and variable (callables) Phi blocks.
+        block-diagonals every member into one covariance, mirroring
+        matrix.CompoundGP. An all-2D compound (two fftcov GPs) is the same
+        layout with no 1D promotion. Handles constant and variable Phi blocks.
         """
         parts = [(_materialize(gp.Phi.N), isinstance(gp.Phi, NoiseMatrix2D))
                  for gp in self.gplist]
@@ -1613,12 +1987,24 @@ class CompoundGP:
             # branch. likelihood.py threads this None through as P and never
             # calls P.make_inv when self.prior is set.
             return None
-        if self._mixed_phi:
-            # mixed 1D/2D but marginalized (no sampled coefficients): build a
-            # real combined dense Phi for the Woodbury.
+        if self._any_dense:
+            # Any dense member, marginalized (not the vector/decentered prior):
+            # block-diagonal Phi. hstack below is only valid for all-1D priors.
             return self._mixed_dense_Phi()
-        N = self._concat([gp.Phi.N for gp in self.gplist])
-        nm = NoiseMatrix(N)
+        N = self._concat([self._batched_phi_n(gp) for gp in self.gplist])
+        # A stack of per-pulsar diagonal priors is still (npsr, k_total),
+        # including a flat global prior reshaped onto pulsar rows.
+        # A plain NoiseMatrix would invert a square table as one dense matrix.
+        def _row_prior(gp):
+            if isinstance(gp.Phi, VectorNoiseMatrix1D):
+                return True
+            bases = getattr(gp, "Fs", None)
+            return isinstance(bases, (list, tuple)) and not isinstance(gp.Phi, NoiseMatrix2D)
+
+        if all(_row_prior(gp) for gp in self.gplist):
+            nm = VectorNoiseMatrix1D(N)
+        else:
+            nm = NoiseMatrix(N)
 
         # combined_inv only available when every gp supplies a Phi_inv;
         # otherwise fall through to the default noiseinv graph.
