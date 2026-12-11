@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>discovery.measurement_noise &#8212; Discovery 0.6.0 documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../_static/plot_directive.css" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx_autodoc_typehints.css?v=057ac668" />
+    <link rel="stylesheet" type="text/css" href="../../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+
+    <script src="../../_static/documentation_options.js?v=8fa8b3e9"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = '_modules/discovery/measurement_noise';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="../../_static/searchtools.js"></script>
+    <script src="../../_static/language_data.js"></script>
+    <script src="../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">Discovery 0.6.0 documentation</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../installation.html">
+    Installation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../quickstart.html">
+    Quick Start
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guide/overview.html">
+    Overview
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guide/model_summary.html">
+    Inspecting a model
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/basic_likelihood.html">
+    Basic Likelihood
+  </a>
+</li>
+
+            <li class="nav-item dropdown">
+                <button class="btn dropdown-toggle nav-item" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false"
+                aria-controls="pst-nav-more-links">
+                    More
+                </button>
+                <ul id="pst-nav-more-links" class="dropdown-menu">
+                    
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../tutorials/curn_example.html">
+    How best to run a CURN model
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../tutorials/params_example.html">
+    Fast likelihood evaluation with Params
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../tutorials/optimal_statistic.html">
+    Optimal Statistic
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../tutorials/simulations.html">
+    Simulations
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../tutorials/cookbook_models.html">
+    Model cookbook
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../tutorials/cw_extsignal_example.html">
+    Sampling a continuous-wave signal on its own Fourier basis
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../examples.html">
+    More examples
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../components/noise_signals.html">
+    Noise and Signal Components
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../components/chromatic_noise.html">
+    Chromatic noise analyses
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../components/priors_spectra.html">
+    GP Priors and Spectra
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../components/orf.html">
+    Overlap Reduction Functions
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../components/delays.html">
+    Deterministic Delays
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../guide/data_model.html">
+    Data Model
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../guide/pulsar_data.html">
+    Pulsar Data
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../advanced/conditional_sampling.html">
+    Conditional Sampling of GP Coefficients
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../advanced/single_precision.html">
+    Single-precision likelihoods (and the reference–delta trick)
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../metamatrix.html">
+    Metamatrix: graph-based kernels (user guide)
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../api/index.html">
+    API Reference
+  </a>
+</li>
+
+                </ul>
+            </li>
+            
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+        
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../installation.html">
+    Installation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../quickstart.html">
+    Quick Start
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guide/overview.html">
+    Overview
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guide/model_summary.html">
+    Inspecting a model
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/basic_likelihood.html">
+    Basic Likelihood
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/curn_example.html">
+    How best to run a CURN model
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/params_example.html">
+    Fast likelihood evaluation with Params
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/optimal_statistic.html">
+    Optimal Statistic
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/simulations.html">
+    Simulations
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/cookbook_models.html">
+    Model cookbook
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/cw_extsignal_example.html">
+    Sampling a continuous-wave signal on its own Fourier basis
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../examples.html">
+    More examples
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../components/noise_signals.html">
+    Noise and Signal Components
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../components/chromatic_noise.html">
+    Chromatic noise analyses
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../components/priors_spectra.html">
+    GP Priors and Spectra
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../components/orf.html">
+    Overlap Reduction Functions
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../components/delays.html">
+    Deterministic Delays
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guide/data_model.html">
+    Data Model
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guide/pulsar_data.html">
+    Pulsar Data
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../advanced/conditional_sampling.html">
+    Conditional Sampling of GP Coefficients
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../advanced/single_precision.html">
+    Single-precision likelihoods (and the reference–delta trick)
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../metamatrix.html">
+    Metamatrix: graph-based kernels (user guide)
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../api/index.html">
+    API Reference
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+      </div>
+    
+  </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../index.html" class="nav-link">Module code</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">discovery.measurement_noise</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <h1>Source code for discovery.measurement_noise</h1><div class="highlight"><pre>
+<span></span><span class="sd">"""Measurement (white) noise constructors — collapsed form.</span>
+
+<span class="sd">These are the Role-A functions from `signals.py`: the only ones whose return</span>
+<span class="sd">value *is* the per-pulsar measurement-noise kernel ``N`` (everything else in</span>
+<span class="sd">`signals.py` builds ``N`` only as a GP prior). They are reproduced here in</span>
+<span class="sd">*collapsed* form: instead of selecting a matrix.py variant class by name</span>
+<span class="sd">(`NoiseMatrix1D_novar` vs `_var`, `NoiseMatrixSM_novar` vs `_var`), they call</span>
+<span class="sd">the variant-agnostic factory entry points `_kernels.NoiseMatrix1D` /</span>
+<span class="sd">`_kernels.NoiseMatrixSM`, passing an array (fixed) or a callable (variable).</span>
+<span class="sd">The factory picks the concrete class.</span>
+
+<span class="sd">This is the strangler replacement for `signals.makenoise_measurement{,_simple}`.</span>
+<span class="sd">While both coexist, the parity suite compares them in matrix mode (collapsed vs</span>
+<span class="sd">original both build matrix.py classes, isolating that the collapse is faithful)</span>
+<span class="sd">and in metamath mode (collapsed builds metamath kernels, compared to the matrix</span>
+<span class="sd">oracle). Once green, `signals.py` is repointed here and the originals deleted.</span>
+<span class="sd">"""</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">jax.numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">jnp</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">.</span><span class="w"> </span><span class="kn">import</span> <span class="n">utils</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.</span><span class="w"> </span><span class="kn">import</span> <span class="n">_kernels</span> <span class="k">as</span> <span class="n">kernels</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.</span><span class="w"> </span><span class="kn">import</span> <span class="n">signals</span>
+
+
+<span class="c1"># no backends</span>
+<div class="viewcode-block" id="makenoise_measurement_simple">
+<a class="viewcode-back" href="../../api/measurement_noise.html#discovery.measurement_noise.makenoise_measurement_simple">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">makenoise_measurement_simple</span><span class="p">(</span><span class="n">psr</span><span class="p">,</span> <span class="n">noisedict</span><span class="o">=</span><span class="p">{},</span> <span class="n">add_equad</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">tnequad</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Single-EFAC (optionally single-EQUAD) white-noise model for a pulsar.</span>
+
+<span class="sd">    Builds a diagonal measurement-noise matrix using one ``efac`` for the whole</span>
+<span class="sd">    pulsar. When ``add_equad`` is True an EQUAD term is included: ``tnequad=True``</span>
+<span class="sd">    uses the TempoNest convention (EQUAD added outside the EFAC scaling), while the</span>
+<span class="sd">    default (``tnequad=False``) uses the tempo2/``t2equad`` convention (EQUAD added</span>
+<span class="sd">    in quadrature with the TOA errors, inside the EFAC scaling). Set</span>
+<span class="sd">    ``add_equad=False`` for an EFAC-only model. If all required parameters are present</span>
+<span class="sd">    in ``noisedict`` a constant matrix is returned, otherwise a variable one.</span>
+<span class="sd">    """</span>
+    <span class="n">efac</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">psr</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1">_efac'</span>
+    <span class="k">if</span> <span class="n">tnequad</span> <span class="ow">and</span> <span class="n">add_equad</span><span class="p">:</span>
+        <span class="n">log10_tnequad</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">psr</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1">_log10_tnequad'</span>
+        <span class="n">params</span> <span class="o">=</span> <span class="p">[</span><span class="n">efac</span><span class="p">,</span> <span class="n">log10_tnequad</span><span class="p">]</span>
+    <span class="k">elif</span> <span class="n">add_equad</span><span class="p">:</span>
+        <span class="n">log10_t2equad</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">psr</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1">_log10_t2equad'</span>
+        <span class="n">params</span> <span class="o">=</span> <span class="p">[</span><span class="n">efac</span><span class="p">,</span> <span class="n">log10_t2equad</span><span class="p">]</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">params</span> <span class="o">=</span> <span class="p">[</span><span class="n">efac</span><span class="p">]</span>
+
+    <span class="n">is_const</span> <span class="o">=</span> <span class="nb">all</span><span class="p">(</span><span class="n">par</span> <span class="ow">in</span> <span class="n">noisedict</span> <span class="k">for</span> <span class="n">par</span> <span class="ow">in</span> <span class="n">params</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">is_const</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">tnequad</span> <span class="ow">and</span> <span class="n">add_equad</span><span class="p">:</span>
+            <span class="n">noise</span> <span class="o">=</span> <span class="n">noisedict</span><span class="p">[</span><span class="n">efac</span><span class="p">]</span><span class="o">**</span><span class="mi">2</span> <span class="o">*</span> <span class="n">psr</span><span class="o">.</span><span class="n">toaerrs</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="p">(</span><span class="mf">10.0</span><span class="o">**</span><span class="p">(</span><span class="mf">2.0</span> <span class="o">*</span> <span class="n">noisedict</span><span class="p">[</span><span class="n">log10_tnequad</span><span class="p">]))</span>
+        <span class="k">elif</span> <span class="n">add_equad</span><span class="p">:</span>
+            <span class="n">noise</span> <span class="o">=</span> <span class="n">noisedict</span><span class="p">[</span><span class="n">efac</span><span class="p">]</span><span class="o">**</span><span class="mi">2</span> <span class="o">*</span> <span class="p">(</span><span class="n">psr</span><span class="o">.</span><span class="n">toaerrs</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="mf">10.0</span><span class="o">**</span><span class="p">(</span><span class="mf">2.0</span> <span class="o">*</span> <span class="n">noisedict</span><span class="p">[</span><span class="n">log10_t2equad</span><span class="p">]))</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">noise</span> <span class="o">=</span> <span class="n">noisedict</span><span class="p">[</span><span class="n">efac</span><span class="p">]</span><span class="o">**</span><span class="mi">2</span> <span class="o">*</span> <span class="n">psr</span><span class="o">.</span><span class="n">toaerrs</span><span class="o">**</span><span class="mi">2</span>
+        <span class="n">N</span> <span class="o">=</span> <span class="n">noise</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">toaerrs</span> <span class="o">=</span> <span class="n">utils</span><span class="o">.</span><span class="n">jnparray</span><span class="p">(</span><span class="n">psr</span><span class="o">.</span><span class="n">toaerrs</span><span class="p">)</span>
+        <span class="k">def</span><span class="w"> </span><span class="nf">getnoise</span><span class="p">(</span><span class="n">params</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">tnequad</span> <span class="ow">and</span> <span class="n">add_equad</span><span class="p">:</span>
+                <span class="k">return</span> <span class="n">params</span><span class="p">[</span><span class="n">efac</span><span class="p">]</span><span class="o">**</span><span class="mi">2</span> <span class="o">*</span> <span class="n">toaerrs</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="mf">10.0</span><span class="o">**</span><span class="p">(</span><span class="mf">2.0</span> <span class="o">*</span> <span class="n">params</span><span class="p">[</span><span class="n">log10_tnequad</span><span class="p">])</span>
+            <span class="k">elif</span> <span class="n">add_equad</span><span class="p">:</span>
+                <span class="k">return</span> <span class="n">params</span><span class="p">[</span><span class="n">efac</span><span class="p">]</span><span class="o">**</span><span class="mi">2</span> <span class="o">*</span> <span class="p">(</span><span class="n">toaerrs</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="mf">10.0</span><span class="o">**</span><span class="p">(</span><span class="mf">2.0</span> <span class="o">*</span> <span class="n">params</span><span class="p">[</span><span class="n">log10_t2equad</span><span class="p">]))</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">return</span> <span class="n">params</span><span class="p">[</span><span class="n">efac</span><span class="p">]</span><span class="o">**</span><span class="mi">2</span> <span class="o">*</span> <span class="n">toaerrs</span><span class="o">**</span><span class="mi">2</span>
+        <span class="n">getnoise</span><span class="o">.</span><span class="n">params</span> <span class="o">=</span> <span class="n">params</span>
+        <span class="n">N</span> <span class="o">=</span> <span class="n">getnoise</span>
+
+    <span class="n">kern</span> <span class="o">=</span> <span class="n">kernels</span><span class="o">.</span><span class="n">NoiseMatrix1D</span><span class="p">(</span><span class="n">N</span><span class="p">)</span>
+    <span class="c1"># introspection tag read by discovery.summary (harmless to the math path):</span>
+    <span class="c1"># which white-noise parameters this kernel carries, and whether they were</span>
+    <span class="c1"># fixed from the noise dictionary rather than left free.</span>
+    <span class="n">kern</span><span class="o">.</span><span class="n">measurement</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'name'</span><span class="p">:</span> <span class="s1">'measurement'</span><span class="p">,</span> <span class="s1">'params'</span><span class="p">:</span> <span class="n">params</span><span class="p">,</span> <span class="s1">'psrname'</span><span class="p">:</span> <span class="n">psr</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
+                        <span class="s1">'toaerrs'</span><span class="p">:</span> <span class="n">psr</span><span class="o">.</span><span class="n">toaerrs</span><span class="p">,</span> <span class="s1">'fixed'</span><span class="p">:</span> <span class="n">is_const</span><span class="p">,</span> <span class="s1">'ecorr'</span><span class="p">:</span> <span class="kc">False</span><span class="p">}</span>
+    <span class="k">return</span> <span class="n">kern</span></div>
+
+
+
+<div class="viewcode-block" id="makenoise_measurement">
+<a class="viewcode-back" href="../../api/measurement_noise.html#discovery.measurement_noise.makenoise_measurement">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">makenoise_measurement</span><span class="p">(</span><span class="n">psr</span><span class="p">,</span> <span class="n">noisedict</span><span class="o">=</span><span class="p">{},</span> <span class="n">scale</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">tnequad</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">ecorr</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">chromequad</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+                          <span class="n">chromequad_idx_per_backend</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+                          <span class="n">selection</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">vectorize</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                          <span class="n">outliers</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">enterprise</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">fref</span><span class="o">=</span><span class="mi">1400</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Build a measurement noise matrix for a pulsar.</span>
+
+<span class="sd">    The noise variance per TOA is (tnequad=True):</span>
+<span class="sd">        efac^2 * (scale * toaerr)^2 + (scale * EQUAD)^2 [+ (scale * CHROMEQUAD)^2 * (fref/freq)^chrom_idx]</span>
+
+<span class="sd">    or (tnequad=False, t2equad convention):</span>
+<span class="sd">        efac^2 * ((scale * toaerr)^2 + (scale * EQUAD)^2) [+ (scale * CHROMEQUAD)^2 * (fref/freq)^chrom_idx]</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    chromequad : bool</span>
+<span class="sd">        If True, add a per-backend frequency-dependent noise floor term.</span>
+<span class="sd">    chromequad_idx_per_backend : bool</span>
+<span class="sd">        If True, float a separate chrom_idx for each backend.</span>
+<span class="sd">        Default False uses a single per-pulsar chrom_idx (better constrained).</span>
+<span class="sd">    fref : float</span>
+<span class="sd">        Reference frequency in MHz for the chromatic scaling.</span>
+<span class="sd">    """</span>
+    <span class="c1"># default resolved lazily to avoid a def-time reference into `signals`</span>
+    <span class="c1"># (which imports this module): signals re-exports these functions.</span>
+    <span class="k">if</span> <span class="n">selection</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">selection</span> <span class="o">=</span> <span class="n">signals</span><span class="o">.</span><span class="n">selection_backend_flags</span>
+    <span class="n">backend_flags</span> <span class="o">=</span> <span class="n">selection</span><span class="p">(</span><span class="n">psr</span><span class="p">)</span>
+    <span class="n">backends</span> <span class="o">=</span> <span class="p">[</span><span class="n">b</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">backend_flags</span><span class="p">))</span> <span class="k">if</span> <span class="n">b</span> <span class="o">!=</span> <span class="s1">''</span><span class="p">]</span>
+
+    <span class="n">efacs</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">psr</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1">_</span><span class="si">{</span><span class="n">backend</span><span class="si">}</span><span class="s1">_efac'</span> <span class="k">for</span> <span class="n">backend</span> <span class="ow">in</span> <span class="n">backends</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">tnequad</span><span class="p">:</span>
+        <span class="n">log10_equads</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">psr</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1">_</span><span class="si">{</span><span class="n">backend</span><span class="si">}</span><span class="s1">_log10_tnequad'</span> <span class="k">for</span> <span class="n">backend</span> <span class="ow">in</span> <span class="n">backends</span><span class="p">]</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">log10_equads</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">psr</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1">_</span><span class="si">{</span><span class="n">backend</span><span class="si">}</span><span class="s1">_log10_t2equad'</span> <span class="k">for</span> <span class="n">backend</span> <span class="ow">in</span> <span class="n">backends</span><span class="p">]</span>
+
+    <span class="n">params</span> <span class="o">=</span> <span class="n">efacs</span> <span class="o">+</span> <span class="n">log10_equads</span>
+
+    <span class="k">if</span> <span class="n">chromequad</span><span class="p">:</span>
+        <span class="n">log10_chromequads</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">psr</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1">_</span><span class="si">{</span><span class="n">backend</span><span class="si">}</span><span class="s1">_log10_chromequad'</span> <span class="k">for</span> <span class="n">backend</span> <span class="ow">in</span> <span class="n">backends</span><span class="p">]</span>
+        <span class="n">params</span> <span class="o">=</span> <span class="n">params</span> <span class="o">+</span> <span class="n">log10_chromequads</span>
+        <span class="k">if</span> <span class="n">chromequad_idx_per_backend</span><span class="p">:</span>
+            <span class="n">chromequad_idxs</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">psr</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1">_</span><span class="si">{</span><span class="n">backend</span><span class="si">}</span><span class="s1">_chromequad_idx'</span> <span class="k">for</span> <span class="n">backend</span> <span class="ow">in</span> <span class="n">backends</span><span class="p">]</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">chromequad_idxs</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">psr</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1">_chromequad_idx'</span><span class="p">]</span>
+        <span class="n">params</span> <span class="o">=</span> <span class="n">params</span> <span class="o">+</span> <span class="n">chromequad_idxs</span>
+
+    <span class="n">masks</span> <span class="o">=</span> <span class="p">[(</span><span class="n">backend_flags</span> <span class="o">==</span> <span class="n">backend</span><span class="p">)</span> <span class="k">for</span> <span class="n">backend</span> <span class="ow">in</span> <span class="n">backends</span><span class="p">]</span>
+    <span class="n">logscale</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="n">scale</span><span class="p">)</span>
+
+    <span class="c1"># scale each toa individually. register scales as a parameter</span>
+    <span class="k">if</span> <span class="n">outliers</span><span class="p">:</span>
+        <span class="n">toaerr_scaling</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">psr</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1">_alpha_scaling(</span><span class="si">{</span><span class="n">psr</span><span class="o">.</span><span class="n">toas</span><span class="o">.</span><span class="n">size</span><span class="si">}</span><span class="s1">)'</span>
+        <span class="n">params</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">toaerr_scaling</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">chromequad_name</span><span class="p">(</span><span class="n">backend_index</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">chromequad_idxs</span><span class="p">[</span><span class="n">backend_index</span><span class="p">]</span> <span class="k">if</span> <span class="n">chromequad_idx_per_backend</span> <span class="k">else</span> <span class="n">chromequad_idxs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">chrom_scaling_fixed</span><span class="p">(</span><span class="n">backend_index</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Per-TOA chromatic EQUAD variance for one backend, from noisedict values."""</span>
+        <span class="n">chromequad2</span> <span class="o">=</span> <span class="mf">10.0</span><span class="o">**</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="p">(</span><span class="n">logscale</span> <span class="o">+</span> <span class="n">noisedict</span><span class="p">[</span><span class="n">log10_chromequads</span><span class="p">[</span><span class="n">backend_index</span><span class="p">]]))</span>
+        <span class="k">return</span> <span class="n">chromequad2</span> <span class="o">*</span> <span class="p">(</span><span class="n">fref</span> <span class="o">/</span> <span class="n">psr</span><span class="o">.</span><span class="n">freqs</span><span class="p">)</span><span class="o">**</span><span class="n">noisedict</span><span class="p">[</span><span class="n">chromequad_name</span><span class="p">(</span><span class="n">backend_index</span><span class="p">)]</span>
+
+    <span class="n">is_const</span> <span class="o">=</span> <span class="nb">all</span><span class="p">(</span><span class="n">par</span> <span class="ow">in</span> <span class="n">noisedict</span> <span class="k">for</span> <span class="n">par</span> <span class="ow">in</span> <span class="n">params</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">is_const</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">outliers</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"No outlier scaling if white noise is fixed."</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">tnequad</span><span class="p">:</span>
+            <span class="n">noise</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">mask</span> <span class="o">*</span> <span class="p">(</span><span class="n">noisedict</span><span class="p">[</span><span class="n">efac</span><span class="p">]</span><span class="o">**</span><span class="mi">2</span> <span class="o">*</span> <span class="p">(</span><span class="n">scale</span> <span class="o">*</span> <span class="n">psr</span><span class="o">.</span><span class="n">toaerrs</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span>
+                                <span class="o">+</span> <span class="mf">10.0</span><span class="o">**</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="p">(</span><span class="n">logscale</span> <span class="o">+</span> <span class="n">noisedict</span><span class="p">[</span><span class="n">log10_equad</span><span class="p">])))</span>
+                        <span class="k">for</span> <span class="n">mask</span><span class="p">,</span> <span class="n">efac</span><span class="p">,</span> <span class="n">log10_equad</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">masks</span><span class="p">,</span> <span class="n">efacs</span><span class="p">,</span> <span class="n">log10_equads</span><span class="p">))</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">noise</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">mask</span> <span class="o">*</span> <span class="n">noisedict</span><span class="p">[</span><span class="n">efac</span><span class="p">]</span><span class="o">**</span><span class="mi">2</span> <span class="o">*</span> <span class="p">((</span><span class="n">scale</span> <span class="o">*</span> <span class="n">psr</span><span class="o">.</span><span class="n">toaerrs</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span>
+                                                      <span class="o">+</span> <span class="mf">10.0</span><span class="o">**</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="p">(</span><span class="n">logscale</span> <span class="o">+</span> <span class="n">noisedict</span><span class="p">[</span><span class="n">log10_equad</span><span class="p">])))</span>
+                        <span class="k">for</span> <span class="n">mask</span><span class="p">,</span> <span class="n">efac</span><span class="p">,</span> <span class="n">log10_equad</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">masks</span><span class="p">,</span> <span class="n">efacs</span><span class="p">,</span> <span class="n">log10_equads</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">chromequad</span><span class="p">:</span>
+            <span class="n">noise</span> <span class="o">=</span> <span class="n">noise</span> <span class="o">+</span> <span class="nb">sum</span><span class="p">(</span><span class="n">mask</span> <span class="o">*</span> <span class="n">chrom_scaling_fixed</span><span class="p">(</span><span class="n">backend_index</span><span class="p">)</span>
+                                <span class="k">for</span> <span class="n">backend_index</span><span class="p">,</span> <span class="n">mask</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">masks</span><span class="p">))</span>
+        <span class="n">N</span> <span class="o">=</span> <span class="n">noise</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">chromequad</span><span class="p">:</span>
+            <span class="n">freqs_jnp</span> <span class="o">=</span> <span class="n">utils</span><span class="o">.</span><span class="n">jnparray</span><span class="p">(</span><span class="n">psr</span><span class="o">.</span><span class="n">freqs</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">vectorize</span><span class="p">:</span>
+            <span class="n">toaerrs2</span><span class="p">,</span> <span class="n">masks_jnp</span> <span class="o">=</span> <span class="n">utils</span><span class="o">.</span><span class="n">jnparray</span><span class="p">(</span><span class="n">scale</span><span class="o">**</span><span class="mi">2</span> <span class="o">*</span> <span class="n">psr</span><span class="o">.</span><span class="n">toaerrs</span><span class="o">**</span><span class="mi">2</span><span class="p">),</span> <span class="n">utils</span><span class="o">.</span><span class="n">jnparray</span><span class="p">([</span><span class="n">mask</span> <span class="k">for</span> <span class="n">mask</span> <span class="ow">in</span> <span class="n">masks</span><span class="p">])</span>
+
+            <span class="k">def</span><span class="w"> </span><span class="nf">chrom_term</span><span class="p">(</span><span class="n">params</span><span class="p">):</span>
+                <span class="c1"># chromatic EQUAD variance summed over backends, shape (n_toa,)</span>
+                <span class="k">if</span> <span class="n">chromequad_idx_per_backend</span><span class="p">:</span>
+                    <span class="n">idxs</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">params</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">chromequad_idxs</span><span class="p">])</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">idxs</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">backends</span><span class="p">),</span> <span class="n">params</span><span class="p">[</span><span class="n">chromequad_idxs</span><span class="p">[</span><span class="mi">0</span><span class="p">]])</span>
+                <span class="n">chromequad2</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">10.0</span><span class="o">**</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="p">(</span><span class="n">logscale</span> <span class="o">+</span> <span class="n">params</span><span class="p">[</span><span class="n">name</span><span class="p">]))</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">log10_chromequads</span><span class="p">])</span>
+                <span class="n">freq_scale</span> <span class="o">=</span> <span class="p">(</span><span class="n">fref</span> <span class="o">/</span> <span class="n">freqs_jnp</span><span class="p">[</span><span class="n">jnp</span><span class="o">.</span><span class="n">newaxis</span><span class="p">,</span> <span class="p">:])</span><span class="o">**</span><span class="n">idxs</span><span class="p">[:,</span> <span class="n">jnp</span><span class="o">.</span><span class="n">newaxis</span><span class="p">]</span>
+                <span class="k">return</span> <span class="p">(</span><span class="n">masks_jnp</span> <span class="o">*</span> <span class="n">chromequad2</span><span class="p">[:,</span> <span class="n">jnp</span><span class="o">.</span><span class="n">newaxis</span><span class="p">]</span> <span class="o">*</span> <span class="n">freq_scale</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+
+            <span class="k">if</span> <span class="n">tnequad</span><span class="p">:</span>
+                <span class="k">def</span><span class="w"> </span><span class="nf">getnoise</span><span class="p">(</span><span class="n">params</span><span class="p">):</span>
+                    <span class="n">alpha_scaling</span> <span class="o">=</span> <span class="n">params</span><span class="p">[</span><span class="n">toaerr_scaling</span><span class="p">]</span> <span class="k">if</span> <span class="n">outliers</span> <span class="k">else</span> <span class="mf">1.0</span>
+                    <span class="n">efac2</span>  <span class="o">=</span> <span class="n">utils</span><span class="o">.</span><span class="n">jnparray</span><span class="p">([</span><span class="n">params</span><span class="p">[</span><span class="n">efac</span><span class="p">]</span><span class="o">**</span><span class="mi">2</span> <span class="k">for</span> <span class="n">efac</span> <span class="ow">in</span> <span class="n">efacs</span><span class="p">])</span>
+                    <span class="n">equad2</span> <span class="o">=</span> <span class="n">utils</span><span class="o">.</span><span class="n">jnparray</span><span class="p">([</span><span class="mf">10.0</span><span class="o">**</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="p">(</span><span class="n">logscale</span> <span class="o">+</span> <span class="n">params</span><span class="p">[</span><span class="n">log10_equad</span><span class="p">]))</span> <span class="k">for</span> <span class="n">log10_equad</span> <span class="ow">in</span> <span class="n">log10_equads</span><span class="p">])</span>
+
+                    <span class="n">base</span> <span class="o">=</span> <span class="p">(</span><span class="n">masks_jnp</span> <span class="o">*</span> <span class="p">(</span><span class="n">efac2</span><span class="p">[:,</span><span class="n">jnp</span><span class="o">.</span><span class="n">newaxis</span><span class="p">]</span> <span class="o">*</span> <span class="p">(</span><span class="n">alpha_scaling</span><span class="o">*</span><span class="n">toaerrs2</span><span class="p">)[</span><span class="n">jnp</span><span class="o">.</span><span class="n">newaxis</span><span class="p">,:]</span> <span class="o">+</span> <span class="n">equad2</span><span class="p">[:,</span><span class="n">jnp</span><span class="o">.</span><span class="n">newaxis</span><span class="p">]))</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+                    <span class="k">return</span> <span class="n">base</span> <span class="o">+</span> <span class="n">chrom_term</span><span class="p">(</span><span class="n">params</span><span class="p">)</span> <span class="k">if</span> <span class="n">chromequad</span> <span class="k">else</span> <span class="n">base</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">def</span><span class="w"> </span><span class="nf">getnoise</span><span class="p">(</span><span class="n">params</span><span class="p">):</span>
+                    <span class="n">alpha_scaling</span> <span class="o">=</span> <span class="n">params</span><span class="p">[</span><span class="n">toaerr_scaling</span><span class="p">]</span> <span class="k">if</span> <span class="n">outliers</span> <span class="k">else</span> <span class="mf">1.0</span>
+                    <span class="n">efac2</span>  <span class="o">=</span> <span class="n">utils</span><span class="o">.</span><span class="n">jnparray</span><span class="p">([</span><span class="n">params</span><span class="p">[</span><span class="n">efac</span><span class="p">]</span><span class="o">**</span><span class="mi">2</span> <span class="k">for</span> <span class="n">efac</span> <span class="ow">in</span> <span class="n">efacs</span><span class="p">])</span>
+                    <span class="n">equad2</span> <span class="o">=</span> <span class="n">utils</span><span class="o">.</span><span class="n">jnparray</span><span class="p">([</span><span class="mf">10.0</span><span class="o">**</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="p">(</span><span class="n">logscale</span> <span class="o">+</span> <span class="n">params</span><span class="p">[</span><span class="n">log10_equad</span><span class="p">]))</span> <span class="k">for</span> <span class="n">log10_equad</span> <span class="ow">in</span> <span class="n">log10_equads</span><span class="p">])</span>
+
+                    <span class="n">base</span> <span class="o">=</span> <span class="p">(</span><span class="n">masks_jnp</span> <span class="o">*</span> <span class="n">efac2</span><span class="p">[:,</span><span class="n">jnp</span><span class="o">.</span><span class="n">newaxis</span><span class="p">]</span> <span class="o">*</span> <span class="p">((</span><span class="n">alpha_scaling</span><span class="o">*</span><span class="n">toaerrs2</span><span class="p">)[</span><span class="n">jnp</span><span class="o">.</span><span class="n">newaxis</span><span class="p">,:]</span> <span class="o">+</span> <span class="n">equad2</span><span class="p">[:,</span><span class="n">jnp</span><span class="o">.</span><span class="n">newaxis</span><span class="p">]))</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+                    <span class="k">return</span> <span class="n">base</span> <span class="o">+</span> <span class="n">chrom_term</span><span class="p">(</span><span class="n">params</span><span class="p">)</span> <span class="k">if</span> <span class="n">chromequad</span> <span class="k">else</span> <span class="n">base</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">toaerrs</span><span class="p">,</span> <span class="n">masks_list</span> <span class="o">=</span> <span class="n">utils</span><span class="o">.</span><span class="n">jnparray</span><span class="p">(</span><span class="n">scale</span> <span class="o">*</span> <span class="n">psr</span><span class="o">.</span><span class="n">toaerrs</span><span class="p">),</span> <span class="p">[</span><span class="n">utils</span><span class="o">.</span><span class="n">jnparray</span><span class="p">(</span><span class="n">mask</span><span class="p">)</span> <span class="k">for</span> <span class="n">mask</span> <span class="ow">in</span> <span class="n">masks</span><span class="p">]</span>
+
+            <span class="k">def</span><span class="w"> </span><span class="nf">chrom_term</span><span class="p">(</span><span class="n">params</span><span class="p">):</span>
+                <span class="k">return</span> <span class="nb">sum</span><span class="p">(</span><span class="n">mask</span> <span class="o">*</span> <span class="mf">10.0</span><span class="o">**</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="p">(</span><span class="n">logscale</span> <span class="o">+</span> <span class="n">params</span><span class="p">[</span><span class="n">log10_chromequad</span><span class="p">]))</span> <span class="o">*</span> <span class="p">(</span><span class="n">fref</span> <span class="o">/</span> <span class="n">freqs_jnp</span><span class="p">)</span><span class="o">**</span><span class="n">params</span><span class="p">[</span><span class="n">chromequad_name</span><span class="p">(</span><span class="n">backend_index</span><span class="p">)]</span>
+                           <span class="k">for</span> <span class="n">backend_index</span><span class="p">,</span> <span class="p">(</span><span class="n">mask</span><span class="p">,</span> <span class="n">log10_chromequad</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">masks_list</span><span class="p">,</span> <span class="n">log10_chromequads</span><span class="p">)))</span>
+
+            <span class="k">if</span> <span class="n">tnequad</span><span class="p">:</span>
+                <span class="k">def</span><span class="w"> </span><span class="nf">getnoise</span><span class="p">(</span><span class="n">params</span><span class="p">):</span>
+                    <span class="n">alpha_scaling</span> <span class="o">=</span> <span class="n">params</span><span class="p">[</span><span class="n">toaerr_scaling</span><span class="p">]</span> <span class="k">if</span> <span class="n">outliers</span> <span class="k">else</span> <span class="mf">1.0</span>
+                    <span class="n">base</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">mask</span> <span class="o">*</span> <span class="p">(</span><span class="n">params</span><span class="p">[</span><span class="n">efac</span><span class="p">]</span><span class="o">**</span><span class="mi">2</span> <span class="o">*</span> <span class="p">(</span><span class="n">alpha_scaling</span> <span class="o">*</span> <span class="n">toaerrs</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span> <span class="o">+</span> <span class="mf">10.0</span><span class="o">**</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="p">(</span><span class="n">logscale</span> <span class="o">+</span> <span class="n">params</span><span class="p">[</span><span class="n">log10_equad</span><span class="p">])))</span>
+                               <span class="k">for</span> <span class="n">mask</span><span class="p">,</span> <span class="n">efac</span><span class="p">,</span> <span class="n">log10_equad</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">masks_list</span><span class="p">,</span> <span class="n">efacs</span><span class="p">,</span> <span class="n">log10_equads</span><span class="p">))</span>
+                    <span class="k">return</span> <span class="n">base</span> <span class="o">+</span> <span class="n">chrom_term</span><span class="p">(</span><span class="n">params</span><span class="p">)</span> <span class="k">if</span> <span class="n">chromequad</span> <span class="k">else</span> <span class="n">base</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">def</span><span class="w"> </span><span class="nf">getnoise</span><span class="p">(</span><span class="n">params</span><span class="p">):</span>
+                    <span class="n">alpha_scaling</span> <span class="o">=</span> <span class="n">params</span><span class="p">[</span><span class="n">toaerr_scaling</span><span class="p">]</span> <span class="k">if</span> <span class="n">outliers</span> <span class="k">else</span> <span class="mf">1.0</span>
+                    <span class="n">base</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">mask</span> <span class="o">*</span> <span class="n">params</span><span class="p">[</span><span class="n">efac</span><span class="p">]</span><span class="o">**</span><span class="mi">2</span> <span class="o">*</span> <span class="p">(</span><span class="n">alpha_scaling</span> <span class="o">*</span> <span class="n">toaerrs</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="mf">10.0</span><span class="o">**</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="p">(</span><span class="n">logscale</span> <span class="o">+</span> <span class="n">params</span><span class="p">[</span><span class="n">log10_equad</span><span class="p">])))</span>
+                               <span class="k">for</span> <span class="n">mask</span><span class="p">,</span> <span class="n">efac</span><span class="p">,</span> <span class="n">log10_equad</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">masks_list</span><span class="p">,</span> <span class="n">efacs</span><span class="p">,</span> <span class="n">log10_equads</span><span class="p">))</span>
+                    <span class="k">return</span> <span class="n">base</span> <span class="o">+</span> <span class="n">chrom_term</span><span class="p">(</span><span class="n">params</span><span class="p">)</span> <span class="k">if</span> <span class="n">chromequad</span> <span class="k">else</span> <span class="n">base</span>
+
+        <span class="n">getnoise</span><span class="o">.</span><span class="n">params</span> <span class="o">=</span> <span class="n">params</span>
+        <span class="n">N</span> <span class="o">=</span> <span class="n">getnoise</span>
+
+    <span class="k">if</span> <span class="n">ecorr</span><span class="p">:</span>
+        <span class="c1"># ecorr folded into N via Sherman-Morrison. The ecorr GP supplies the</span>
+        <span class="c1"># low-rank basis F and its prior P; const vs variable tracks `is_const`</span>
+        <span class="c1"># exactly as the original did (P is the array `.N` or the callable `.getN`).</span>
+        <span class="n">egp</span> <span class="o">=</span> <span class="n">signals</span><span class="o">.</span><span class="n">makegp_ecorr</span><span class="p">(</span><span class="n">psr</span><span class="p">,</span> <span class="n">noisedict</span><span class="o">=</span><span class="p">(</span><span class="n">noisedict</span> <span class="k">if</span> <span class="n">is_const</span> <span class="k">else</span> <span class="p">{}),</span>
+                                   <span class="n">enterprise</span><span class="o">=</span><span class="n">enterprise</span><span class="p">,</span> <span class="n">scale</span><span class="o">=</span><span class="n">scale</span><span class="p">,</span> <span class="n">selection</span><span class="o">=</span><span class="n">selection</span><span class="p">)</span>
+        <span class="n">P</span> <span class="o">=</span> <span class="n">egp</span><span class="o">.</span><span class="n">Phi</span><span class="o">.</span><span class="n">N</span> <span class="k">if</span> <span class="n">is_const</span> <span class="k">else</span> <span class="n">egp</span><span class="o">.</span><span class="n">Phi</span><span class="o">.</span><span class="n">getN</span>
+        <span class="n">kern</span> <span class="o">=</span> <span class="n">kernels</span><span class="o">.</span><span class="n">NoiseMatrixSM</span><span class="p">(</span><span class="n">N</span><span class="p">,</span> <span class="n">egp</span><span class="o">.</span><span class="n">F</span><span class="p">,</span> <span class="n">P</span><span class="p">)</span>
+        <span class="n">ecorr_backends</span> <span class="o">=</span> <span class="p">[</span><span class="n">bf</span> <span class="k">for</span> <span class="n">bf</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">selection</span><span class="p">(</span><span class="n">psr</span><span class="p">)))</span> <span class="k">if</span> <span class="n">bf</span> <span class="o">!=</span> <span class="s1">''</span><span class="p">]</span>
+        <span class="n">kern</span><span class="o">.</span><span class="n">measurement</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'name'</span><span class="p">:</span> <span class="s1">'measurement'</span><span class="p">,</span> <span class="s1">'params'</span><span class="p">:</span> <span class="n">params</span><span class="p">,</span> <span class="s1">'psrname'</span><span class="p">:</span> <span class="n">psr</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
+                            <span class="s1">'toaerrs'</span><span class="p">:</span> <span class="n">psr</span><span class="o">.</span><span class="n">toaerrs</span><span class="p">,</span> <span class="s1">'fixed'</span><span class="p">:</span> <span class="n">is_const</span><span class="p">,</span> <span class="s1">'ecorr'</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+                            <span class="s1">'ecorr_params'</span><span class="p">:</span> <span class="p">[</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">psr</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1">_</span><span class="si">{</span><span class="n">b</span><span class="si">}</span><span class="s1">_log10_ecorr'</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">ecorr_backends</span><span class="p">],</span>
+                            <span class="s1">'ecorr_basis_shape'</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">shape</span><span class="p">(</span><span class="n">egp</span><span class="o">.</span><span class="n">F</span><span class="p">))}</span>
+        <span class="k">return</span> <span class="n">kern</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">kern</span> <span class="o">=</span> <span class="n">kernels</span><span class="o">.</span><span class="n">NoiseMatrix1D</span><span class="p">(</span><span class="n">N</span><span class="p">)</span>
+        <span class="n">kern</span><span class="o">.</span><span class="n">measurement</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'name'</span><span class="p">:</span> <span class="s1">'measurement'</span><span class="p">,</span> <span class="s1">'params'</span><span class="p">:</span> <span class="n">params</span><span class="p">,</span> <span class="s1">'psrname'</span><span class="p">:</span> <span class="n">psr</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
+                            <span class="s1">'toaerrs'</span><span class="p">:</span> <span class="n">psr</span><span class="o">.</span><span class="n">toaerrs</span><span class="p">,</span> <span class="s1">'fixed'</span><span class="p">:</span> <span class="n">is_const</span><span class="p">,</span> <span class="s1">'ecorr'</span><span class="p">:</span> <span class="kc">False</span><span class="p">}</span>
+        <span class="k">return</span> <span class="n">kern</span></div>
+
+</pre></div>
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2026, Michele Vallisneri.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.1.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

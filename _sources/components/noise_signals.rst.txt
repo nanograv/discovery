@@ -28,8 +28,8 @@ Parameters are multiplexed to pulsar and backend (e.g., ``B1855+09_430_ASP_efac`
 then **all** parameters become free (unfrozen). Otherwise, parameters in ``noisedict``
 are frozen to their specified values.
 
-See :func:`~discovery.signals.makenoise_measurement` and
-:func:`~discovery.signals.makenoise_measurement_simple`.
+See :func:`~discovery.measurement_noise.makenoise_measurement` and
+:func:`~discovery.measurement_noise.makenoise_measurement_simple`.
 
 ECORR
 ~~~~~
@@ -210,7 +210,7 @@ See :func:`~discovery.signals.fourierbasis`.
 DM Fourier Basis
 ~~~~~~~~~~~~~~~~
 
-For dispersion measure variations (chromatic index :math:`\\alpha = 2`):
+For dispersion measure variations (chromatic index :math:`\alpha = 2`):
 
 .. code-block:: python
 
@@ -233,7 +233,7 @@ For general chromatic noise with arbitrary spectral index:
    F = fmat_func(alpha)  # Returns basis scaled by (fref / psr.freqs)**alpha
 
 The function returns a closure ``fmat_func(alpha)`` that generates the basis matrix
-scaled by ``(fref / psr.freqs)**alpha`` for any chromatic index :math:`\\alpha`.
+scaled by ``(fref / psr.freqs)**alpha`` for any chromatic index :math:`\alpha`.
 This allows the chromatic index to be a free parameter in the model.
 
 **Example usage:**

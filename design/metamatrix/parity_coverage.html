@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Parity coverage (matrix ↔ metamath) &#8212; Discovery 0.6.0 documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../_static/plot_directive.css" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx_autodoc_typehints.css?v=057ac668" />
+    <link rel="stylesheet" type="text/css" href="../../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+
+    <script src="../../_static/documentation_options.js?v=8fa8b3e9"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'design/metamatrix/parity_coverage';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="../../_static/searchtools.js"></script>
+    <script src="../../_static/language_data.js"></script>
+    <script src="../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">Discovery 0.6.0 documentation</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../installation.html">
+    Installation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../quickstart.html">
+    Quick Start
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guide/overview.html">
+    Overview
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guide/model_summary.html">
+    Inspecting a model
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/basic_likelihood.html">
+    Basic Likelihood
+  </a>
+</li>
+
+            <li class="nav-item dropdown">
+                <button class="btn dropdown-toggle nav-item" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false"
+                aria-controls="pst-nav-more-links">
+                    More
+                </button>
+                <ul id="pst-nav-more-links" class="dropdown-menu">
+                    
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../tutorials/curn_example.html">
+    How best to run a CURN model
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../tutorials/params_example.html">
+    Fast likelihood evaluation with Params
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../tutorials/optimal_statistic.html">
+    Optimal Statistic
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../tutorials/simulations.html">
+    Simulations
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../tutorials/cookbook_models.html">
+    Model cookbook
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../tutorials/cw_extsignal_example.html">
+    Sampling a continuous-wave signal on its own Fourier basis
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../examples.html">
+    More examples
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../components/noise_signals.html">
+    Noise and Signal Components
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../components/chromatic_noise.html">
+    Chromatic noise analyses
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../components/priors_spectra.html">
+    GP Priors and Spectra
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../components/orf.html">
+    Overlap Reduction Functions
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../components/delays.html">
+    Deterministic Delays
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../guide/data_model.html">
+    Data Model
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../guide/pulsar_data.html">
+    Pulsar Data
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../advanced/conditional_sampling.html">
+    Conditional Sampling of GP Coefficients
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../advanced/single_precision.html">
+    Single-precision likelihoods (and the reference–delta trick)
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../metamatrix.html">
+    Metamatrix: graph-based kernels (user guide)
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../api/index.html">
+    API Reference
+  </a>
+</li>
+
+                </ul>
+            </li>
+            
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+        
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../installation.html">
+    Installation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../quickstart.html">
+    Quick Start
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guide/overview.html">
+    Overview
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guide/model_summary.html">
+    Inspecting a model
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/basic_likelihood.html">
+    Basic Likelihood
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/curn_example.html">
+    How best to run a CURN model
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/params_example.html">
+    Fast likelihood evaluation with Params
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/optimal_statistic.html">
+    Optimal Statistic
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/simulations.html">
+    Simulations
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/cookbook_models.html">
+    Model cookbook
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/cw_extsignal_example.html">
+    Sampling a continuous-wave signal on its own Fourier basis
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../examples.html">
+    More examples
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../components/noise_signals.html">
+    Noise and Signal Components
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../components/chromatic_noise.html">
+    Chromatic noise analyses
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../components/priors_spectra.html">
+    GP Priors and Spectra
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../components/orf.html">
+    Overlap Reduction Functions
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../components/delays.html">
+    Deterministic Delays
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guide/data_model.html">
+    Data Model
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guide/pulsar_data.html">
+    Pulsar Data
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../advanced/conditional_sampling.html">
+    Conditional Sampling of GP Coefficients
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../advanced/single_precision.html">
+    Single-precision likelihoods (and the reference–delta trick)
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../metamatrix.html">
+    Metamatrix: graph-based kernels (user guide)
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../api/index.html">
+    API Reference
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+      </div>
+    
+  </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Parity coverage (matrix ↔ metamath)</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="parity-coverage-matrix-metamath">
+<h1>Parity coverage (matrix ↔ metamath)<a class="headerlink" href="#parity-coverage-matrix-metamath" title="Link to this heading">#</a></h1>
+<p>Historical coverage audit: every kernel constructor that production code or
+the example/tutorial notebooks emit should be exercised by a parity route
+(or documented as out of scope). Living enforcement is <code class="docutils literal notranslate"><span class="pre">tests/metamatrix/</span></code>
+and <code class="docutils literal notranslate"><span class="pre">discovery.recipes</span></code>.</p>
+<p>Scope of “used”: <code class="docutils literal notranslate"><span class="pre">signals.py</span></code> / <code class="docutils literal notranslate"><span class="pre">measurement_noise.py</span></code> / <code class="docutils literal notranslate"><span class="pre">deterministic.py</span></code>
+call sites, plus the builders invoked by <code class="docutils literal notranslate"><span class="pre">examples/*.ipynb</span></code> and
+<code class="docutils literal notranslate"><span class="pre">docs/tutorials/*.ipynb</span></code> (incl. <code class="docutils literal notranslate"><span class="pre">cw_extsignal_example.ipynb</span></code>).</p>
+<section id="coverage-table">
+<h2>Coverage table<a class="headerlink" href="#coverage-table" title="Link to this heading">#</a></h2>
+<p>Column meanings:</p>
+<ul class="simple">
+<li><p><strong>Emitted by</strong> — the <code class="docutils literal notranslate"><span class="pre">signals.py</span></code> / <code class="docutils literal notranslate"><span class="pre">measurement_noise.py</span></code> builder whose call
+constructs this kernel.</p></li>
+<li><p><strong>metamath-mapped?</strong> — whether the <code class="docutils literal notranslate"><span class="pre">_kernels</span></code> factory resolves the constructor
+to a metamath class in metamath mode (<code class="docutils literal notranslate"><span class="pre">_METAMATH</span></code> entry), or it’s a collapsed
+factory function that dispatches directly.</p></li>
+<li><p><strong>Covering model (test builder)</strong> — the model-builder function in
+<code class="docutils literal notranslate"><span class="pre">tests/metamatrix/test_*.py</span></code> that assembles a model exercising this
+constructor (on real pulsar data). Each such model is run through <strong>all three
+routes</strong> in <code class="docutils literal notranslate"><span class="pre">_routes.build_routes</span></code> — <code class="docutils literal notranslate"><span class="pre">matrix</span></code> (oracle), <code class="docutils literal notranslate"><span class="pre">mh_patched</span></code>,
+<code class="docutils literal notranslate"><span class="pre">mh_native</span></code> — and their logL / conditional / clogL are asserted equal. That
+three-way equality is the “parity”; the builder is just the vehicle.</p></li>
+</ul>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Constructor</p></th>
+<th class="head"><p>Emitted by</p></th>
+<th class="head"><p>metamath-mapped?</p></th>
+<th class="head"><p>Covering model (test builder)</p></th>
+<th class="head"><p>Status</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">NoiseMatrix1D</span></code> (collapsed)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">makenoise_measurement*</span></code></p></td>
+<td><p>factory fn</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">measurement_white</span></code>, <code class="docutils literal notranslate"><span class="pre">measurement_simple</span></code></p></td>
+<td><p>✅</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">NoiseMatrixSM</span></code> (collapsed)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">makenoise_measurement(ecorr=True)</span></code></p></td>
+<td><p>factory fn</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ecorr_sm+timing</span></code></p></td>
+<td><p>✅</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">NoiseMatrix1D_novar</span></code>/<code class="docutils literal notranslate"><span class="pre">_var</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">makegp_ecorr*</span></code>, <code class="docutils literal notranslate"><span class="pre">makegp_timing</span></code>, <code class="docutils literal notranslate"><span class="pre">makegp_improper</span></code></p></td>
+<td><p>✅</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">measurement+ecorr_gp</span></code>, <code class="docutils literal notranslate"><span class="pre">…timing_svd</span></code>, <code class="docutils literal notranslate"><span class="pre">variable_timing</span></code></p></td>
+<td><p>✅</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">NoiseMatrix12D_var</span></code> (1D)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">makegp_fourier</span></code> (1D PSD)</p></td>
+<td><p>✅→<code class="docutils literal notranslate"><span class="pre">NoiseMatrix12D</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">full_rn</span></code>, <code class="docutils literal notranslate"><span class="pre">multi_vgp</span></code></p></td>
+<td><p>✅</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">NoiseMatrix2D_var</span></code> (2D)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">makegp_fftcov</span></code>/<code class="docutils literal notranslate"><span class="pre">avgcov</span></code>/<code class="docutils literal notranslate"><span class="pre">intcov</span></code></p></td>
+<td><p>✅</p></td>
+<td><p><strong><code class="docutils literal notranslate"><span class="pre">fftcov_2d</span></code> (added)</strong></p></td>
+<td><p>✅ closed</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">NoiseMatrix2D_novar</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">makegp_fourier_variance</span></code> (fixed)</p></td>
+<td><p>✅ (added)</p></td>
+<td><p><strong><code class="docutils literal notranslate"><span class="pre">fourier_variance_fixed</span></code></strong></p></td>
+<td><p>✅ closed (Phase 4a)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">VectorNoiseMatrix12D_var</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">makecommongp_fourier</span></code></p></td>
+<td><p>✅</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">intrinsic_rn</span></code>, <code class="docutils literal notranslate"><span class="pre">decenter+intrinsic_rn</span></code></p></td>
+<td><p>✅ (closed Phase 1)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">CompoundDelay</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">makedelay</span></code>/<code class="docutils literal notranslate"><span class="pre">makedelay_binary</span></code></p></td>
+<td><p>✅</p></td>
+<td><p><strong><code class="docutils literal notranslate"><span class="pre">delay</span></code> (added)</strong></p></td>
+<td><p>✅ closed</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">WoodburyKernel</span></code>, <code class="docutils literal notranslate"><span class="pre">CompoundGP</span></code>, <code class="docutils literal notranslate"><span class="pre">VectorCompoundGP</span></code>, <code class="docutils literal notranslate"><span class="pre">VectorWoodburyKernel_varP</span></code></p></td>
+<td><p>likelihood layer</p></td>
+<td><p>✅</p></td>
+<td><p>all model builders</p></td>
+<td><p>✅</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">CompoundGlobalGP</span></code></p></td>
+<td><p>globalgp-as-list (HD+monopole)</p></td>
+<td><p>✅ (Phase 4b)</p></td>
+<td><p><strong><code class="docutils literal notranslate"><span class="pre">global_compound</span></code></strong></p></td>
+<td><p>✅ closed (Phase 4b)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ExtSignal</span></code> (CW)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">makecw_extsignal</span></code></p></td>
+<td><p>✅ (marker in <code class="docutils literal notranslate"><span class="pre">utils</span></code>)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">extsignal_cw</span></code>; <code class="docutils literal notranslate"><span class="pre">decenter_extsignal_cw</span></code>, <code class="docutils literal notranslate"><span class="pre">decenter_extsignal_cw_global_hd</span></code> (<code class="docutils literal notranslate"><span class="pre">clogL</span></code> at equal coefficients, see below)</p></td>
+<td><p>✅</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>PSD/ORF helpers (<code class="docutils literal notranslate"><span class="pre">powerlaw</span></code>, <code class="docutils literal notranslate"><span class="pre">freespectrum</span></code>, <code class="docutils literal notranslate"><span class="pre">brokenpowerlaw</span></code>,
+<code class="docutils literal notranslate"><span class="pre">make_combined_crn</span></code>, <code class="docutils literal notranslate"><span class="pre">makepowerlaw_crn</span></code>, <code class="docutils literal notranslate"><span class="pre">hd_orf</span></code>, …) are prior functions, not
+kernel constructors — they ride on the GP builders above.</p>
+</section>
+<section id="gaps-found-and-disposition">
+<h2>Gaps found and disposition<a class="headerlink" href="#gaps-found-and-disposition" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><strong>A — 2D variable noise (<code class="docutils literal notranslate"><span class="pre">NoiseMatrix2D_var</span></code>).</strong> Used for real by
+<code class="docutils literal notranslate"><span class="pre">makegp_fftcov</span></code> in <code class="docutils literal notranslate"><span class="pre">os_example</span></code> / <code class="docutils literal notranslate"><span class="pre">numpyro_example</span></code>; no 1D-PSD parity row
+reached it. <strong>Closed:</strong> added <code class="docutils literal notranslate"><span class="pre">test_pulsar.py::_fftcov_2d</span></code> (passes matrix /
+mh_patched / mh_native).</p></li>
+<li><p><strong>B — delay (<code class="docutils literal notranslate"><span class="pre">CompoundDelay</span></code>).</strong> Used by the CW examples via <code class="docutils literal notranslate"><span class="pre">makedelay</span></code>; no
+parity row touched a delay. <strong>Closed:</strong> added <code class="docutils literal notranslate"><span class="pre">test_pulsar.py::_delay</span></code>
+(parameter-free deterministic delay; passes all routes).</p></li>
+<li><p><strong>C — fixed 2D GP prior (<code class="docutils literal notranslate"><span class="pre">NoiseMatrix2D_novar</span></code>).</strong> Emitted by
+<code class="docutils literal notranslate"><span class="pre">makegp_fourier_variance</span></code> when the variance matrix is supplied (no notebook
+uses this builder). The <strong>kernel</strong> maps (<code class="docutils literal notranslate"><span class="pre">NoiseMatrix2D_novar</span> <span class="pre">→</span> <span class="pre">mh.NoiseMatrix2D</span></code>),
+but the <strong>likelihood path</strong> is unsupported in metamath: an all-constant 2D GP
+prior reaches <code class="docutils literal notranslate"><span class="pre">metamath.CompoundGP._build_mixed_logprior</span></code>, which requires
+<code class="docutils literal notranslate"><span class="pre">gp.index</span></code> — a marginalized constant GP has none.
+<strong>Closed:</strong> <code class="docutils literal notranslate"><span class="pre">metamath.CompoundGP</span></code> now builds a real combined dense
+<code class="docutils literal notranslate"><span class="pre">Phi</span></code> (block-diagonal, promoting 1D blocks) for a mixed but <em>marginalized</em>
+compound, gating the coefficient-log-prior branch to the vector/decentered
+path. <code class="docutils literal notranslate"><span class="pre">test_pulsar.py::test_logL[fourier_variance_fixed]</span></code> passes (xfail removed).</p></li>
+<li><p><strong>D — <code class="docutils literal notranslate"><span class="pre">CompoundGlobalGP</span></code>.</strong> The Phase-2 factory fallthrough (globalgp passed
+as a <em>list</em>, e.g. HD + monopole). Originally lived only in <code class="docutils literal notranslate"><span class="pre">matrix.py</span></code> and
+built <code class="docutils literal notranslate"><span class="pre">matrix.NoiseMatrix1D_var</span></code> directly, so it couldn’t consume metamath GP
+priors. <strong>Closed:</strong> relocated to <code class="docutils literal notranslate"><span class="pre">signals.CompoundGlobalGP</span></code>,
+backend-agnostic (factory + <code class="docutils literal notranslate"><span class="pre">utils.GlobalVariableGP</span></code>, reading only
+mode-neutral <code class="docutils literal notranslate"><span class="pre">gp.Phi.getN</span></code>/<code class="docutils literal notranslate"><span class="pre">.getN.params</span></code>/<code class="docutils literal notranslate"><span class="pre">gp.Phi_inv</span></code>). Both <code class="docutils literal notranslate"><span class="pre">likelihood.py</span></code>
+and <code class="docutils literal notranslate"><span class="pre">likelihood_metamath.py</span></code> now call it; <code class="docutils literal notranslate"><span class="pre">matrix.CompoundGlobalGP</span></code> is dead
+code that goes with <code class="docutils literal notranslate"><span class="pre">matrix.py</span></code> when the legacy path is removed. Routed by <code class="docutils literal notranslate"><span class="pre">test_global.py</span></code>’s
+<code class="docutils literal notranslate"><span class="pre">global_compound</span></code> (logL + conditional).</p></li>
+</ul>
+</section>
+<section id="integration-check-cw-extsignal-example-ipynb">
+<h2>Integration check — <code class="docutils literal notranslate"><span class="pre">cw_extsignal_example.ipynb</span></code><a class="headerlink" href="#integration-check-cw-extsignal-example-ipynb" title="Link to this heading">#</a></h2>
+<p>During the audit the notebook’s model (5 pulsars, <code class="docutils literal notranslate"><span class="pre">n_cw=60</span></code>, CW + HD global GP</p>
+<ul class="simple">
+<li><p>decentered common red noise) was built under both kernel modes via
+<code class="docutils literal notranslate"><span class="pre">ds.config(kernels=...)</span></code> and its <code class="docutils literal notranslate"><span class="pre">clogL</span></code>/<code class="docutils literal notranslate"><span class="pre">logL</span></code> compared at the notebook’s
+fixed test point. The values recorded then:</p></li>
+</ul>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">clogL</span>  <span class="n">matrix</span><span class="o">=</span><span class="mf">840535.522183</span>  <span class="n">metamath</span><span class="o">=</span><span class="mf">840535.522183</span>  <span class="n">diff</span><span class="o">=</span><span class="mf">5.8e-10</span>
+<span class="n">logL</span>   <span class="n">matrix</span><span class="o">=</span><span class="mf">840636.442313</span>  <span class="n">metamath</span><span class="o">=</span><span class="mf">840636.442313</span>  <span class="n">diff</span><span class="o">=</span><span class="mf">5.8e-10</span>
+</pre></div>
+</div>
+<p>They have not been re-measured since. The <code class="docutils literal notranslate"><span class="pre">clogL</span></code> figure predates the
+transport and was taken at equal whitened <code class="docutils literal notranslate"><span class="pre">xi</span></code>, which the two paths no longer
+share (next section). The notebook’s NUTS sampling cells were not run.</p>
+</section>
+<section id="decentering-with-an-extsignal-parity-at-equal-coefficients">
+<h2>Decentering with an ExtSignal: parity at equal coefficients<a class="headerlink" href="#decentering-with-an-extsignal-parity-at-equal-coefficients" title="Link to this heading">#</a></h2>
+<p>With <code class="docutils literal notranslate"><span class="pre">decenter=True</span></code> and <code class="docutils literal notranslate"><span class="pre">extsignals=[...]</span></code> the two paths use different
+whitened coordinates: the <code class="docutils literal notranslate"><span class="pre">likelihood.py</span></code> closure whitens about
+<code class="docutils literal notranslate"><span class="pre">A⁻¹FᵀN⁻¹y</span></code>, the metamath transport about <code class="docutils literal notranslate"><span class="pre">A⁻¹FᵀN⁻¹(y</span> <span class="pre">−</span> <span class="pre">F_ext</span> <span class="pre">c_ext)</span></code>, the
+conditional mode given the ExtSignal. Both are exact charts of the same
+density over the coefficients <code class="docutils literal notranslate"><span class="pre">c</span></code>, so <code class="docutils literal notranslate"><span class="pre">logL</span></code> agrees, but <code class="docutils literal notranslate"><span class="pre">clogL</span></code> at the same
+whitened <code class="docutils literal notranslate"><span class="pre">xi</span></code> does not. <code class="docutils literal notranslate"><span class="pre">test_array.py::test_clogL_decenter_extsignal_equal_coefficients</span></code>
+therefore compares <code class="docutils literal notranslate"><span class="pre">clogL</span></code> where both paths reach the same <code class="docutils literal notranslate"><span class="pre">c</span></code>, on the recipes
+<code class="docutils literal notranslate"><span class="pre">decenter_extsignal_cw</span></code> and <code class="docutils literal notranslate"><span class="pre">decenter_extsignal_cw_global_hd</span></code>; the
+<code class="docutils literal notranslate"><span class="pre">mh_patched</span></code> route keeps the closure’s origin and is compared at equal <code class="docutils literal notranslate"><span class="pre">xi</span></code>.
+Whitened samples from one path cannot be replayed on the other; <code class="docutils literal notranslate"><span class="pre">c</span></code> and the
+hyperparameters can.</p>
+</section>
+<section id="outside-the-parity-suite">
+<h2>Outside the parity suite<a class="headerlink" href="#outside-the-parity-suite" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">cglogL</span></code>.</strong> Not compared. On the metamath path it raises
+<code class="docutils literal notranslate"><span class="pre">NotImplementedError</span></code>.</p></li>
+<li><p><strong>Performance.</strong> The suite checks values, not speed.</p></li>
+<li><p><strong>GPU and float32.</strong> <code class="docutils literal notranslate"><span class="pre">tests/metamatrix/conftest.py</span></code> enables x64; the
+comparisons are not run on GPU. Single precision has its own tests under
+<code class="docutils literal notranslate"><span class="pre">tests/single_precision/</span></code>.</p></li>
+<li><p><strong>Samplers.</strong> The numpyro samplers call <code class="docutils literal notranslate"><span class="pre">logL</span></code>/<code class="docutils literal notranslate"><span class="pre">clogL</span></code>, which are compared;
+no end-to-end sampling run is compared between the two paths.</p></li>
+</ul>
+</section>
+<section id="result">
+<h2>Result<a class="headerlink" href="#result" title="Link to this heading">#</a></h2>
+<p>All production / notebook-driven kernel constructors are now parity-routed.
+The two carry-overs (C <code class="docutils literal notranslate"><span class="pre">NoiseMatrix2D_novar</span></code>, D <code class="docutils literal notranslate"><span class="pre">CompoundGlobalGP</span></code>) were closed
+later — see the updated dispositions above; there are no remaining
+<code class="docutils literal notranslate"><span class="pre">xfail</span></code>s. Every constructor the matrix oracle covers is now matched by the
+metamath path, so the oracle may be deleted when the legacy path is removed.</p>
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#coverage-table">Coverage table</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gaps-found-and-disposition">Gaps found and disposition</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#integration-check-cw-extsignal-example-ipynb">Integration check — <code class="docutils literal notranslate"><span class="pre">cw_extsignal_example.ipynb</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#decentering-with-an-extsignal-parity-at-equal-coefficients">Decentering with an ExtSignal: parity at equal coefficients</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#outside-the-parity-suite">Outside the parity suite</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#result">Result</a></li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="../../_sources/design/metamatrix/parity_coverage.md.txt">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2026, Michele Vallisneri.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.1.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

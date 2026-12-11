@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Metamatrix architecture &#8212; Discovery 0.6.0 documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../_static/plot_directive.css" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx_autodoc_typehints.css?v=057ac668" />
+    <link rel="stylesheet" type="text/css" href="../../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+
+    <script src="../../_static/documentation_options.js?v=8fa8b3e9"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'design/metamatrix/architecture';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="../../_static/searchtools.js"></script>
+    <script src="../../_static/language_data.js"></script>
+    <script src="../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">Discovery 0.6.0 documentation</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../installation.html">
+    Installation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../quickstart.html">
+    Quick Start
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guide/overview.html">
+    Overview
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guide/model_summary.html">
+    Inspecting a model
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/basic_likelihood.html">
+    Basic Likelihood
+  </a>
+</li>
+
+            <li class="nav-item dropdown">
+                <button class="btn dropdown-toggle nav-item" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false"
+                aria-controls="pst-nav-more-links">
+                    More
+                </button>
+                <ul id="pst-nav-more-links" class="dropdown-menu">
+                    
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../tutorials/curn_example.html">
+    How best to run a CURN model
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../tutorials/params_example.html">
+    Fast likelihood evaluation with Params
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../tutorials/optimal_statistic.html">
+    Optimal Statistic
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../tutorials/simulations.html">
+    Simulations
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../tutorials/cookbook_models.html">
+    Model cookbook
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../tutorials/cw_extsignal_example.html">
+    Sampling a continuous-wave signal on its own Fourier basis
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../examples.html">
+    More examples
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../components/noise_signals.html">
+    Noise and Signal Components
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../components/chromatic_noise.html">
+    Chromatic noise analyses
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../components/priors_spectra.html">
+    GP Priors and Spectra
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../components/orf.html">
+    Overlap Reduction Functions
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../components/delays.html">
+    Deterministic Delays
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../guide/data_model.html">
+    Data Model
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../guide/pulsar_data.html">
+    Pulsar Data
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../advanced/conditional_sampling.html">
+    Conditional Sampling of GP Coefficients
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../advanced/single_precision.html">
+    Single-precision likelihoods (and the reference–delta trick)
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../metamatrix.html">
+    Metamatrix: graph-based kernels (user guide)
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../api/index.html">
+    API Reference
+  </a>
+</li>
+
+                </ul>
+            </li>
+            
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+        
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../installation.html">
+    Installation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../quickstart.html">
+    Quick Start
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guide/overview.html">
+    Overview
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guide/model_summary.html">
+    Inspecting a model
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/basic_likelihood.html">
+    Basic Likelihood
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/curn_example.html">
+    How best to run a CURN model
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/params_example.html">
+    Fast likelihood evaluation with Params
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/optimal_statistic.html">
+    Optimal Statistic
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/simulations.html">
+    Simulations
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/cookbook_models.html">
+    Model cookbook
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/cw_extsignal_example.html">
+    Sampling a continuous-wave signal on its own Fourier basis
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../examples.html">
+    More examples
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../components/noise_signals.html">
+    Noise and Signal Components
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../components/chromatic_noise.html">
+    Chromatic noise analyses
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../components/priors_spectra.html">
+    GP Priors and Spectra
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../components/orf.html">
+    Overlap Reduction Functions
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../components/delays.html">
+    Deterministic Delays
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guide/data_model.html">
+    Data Model
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guide/pulsar_data.html">
+    Pulsar Data
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../advanced/conditional_sampling.html">
+    Conditional Sampling of GP Coefficients
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../advanced/single_precision.html">
+    Single-precision likelihoods (and the reference–delta trick)
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../metamatrix.html">
+    Metamatrix: graph-based kernels (user guide)
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../api/index.html">
+    API Reference
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+      </div>
+    
+  </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Metamatrix architecture</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="metamatrix-architecture">
+<h1>Metamatrix architecture<a class="headerlink" href="#metamatrix-architecture" title="Link to this heading">#</a></h1>
+<p>Design rationale and house rules for the graph kernel path. This is a
+<strong>durable design note</strong>, not a living project board.</p>
+<p>For day-to-day contributor guidance see the Sphinx
+<a class="reference internal" href="../../metamatrix_dev.html"><span class="std std-doc">Metamatrix developer guide</span></a>. For the remaining
+deletion work see <a class="reference internal" href="deletion_checklist.html"><span class="std std-doc">deletion_checklist.md</span></a>.</p>
+<hr class="docutils" />
+<section id="end-state">
+<h2>End state<a class="headerlink" href="#end-state" title="Link to this heading">#</a></h2>
+<p><strong><code class="docutils literal notranslate"><span class="pre">matrix.py</span></code> does not exist.</strong> Every kernel operation, GP, and likelihood
+component is built on the graph machinery in <code class="docutils literal notranslate"><span class="pre">metamatrix.py</span></code> (the DSL) and
+<code class="docutils literal notranslate"><span class="pre">metamath.py</span></code> (the kernel/GP classes that use it). <code class="docutils literal notranslate"><span class="pre">signals.py</span></code> constructs
+metamath objects directly. <code class="docutils literal notranslate"><span class="pre">likelihood.py</span></code> composes metamath graphs without
+any matrix.py imports.</p>
+<p>The current code is a transitional state. <code class="docutils literal notranslate"><span class="pre">matrix.py</span></code> is still present,
+still imported by <code class="docutils literal notranslate"><span class="pre">likelihood.py</span></code> and the <code class="docutils literal notranslate"><span class="pre">_kernels</span></code> factory, and still functionally
+correct — which is the only reason it is useful: <strong>it is the oracle against
+which the metamath replacements are tested</strong>. The parity suite under
+<code class="docutils literal notranslate"><span class="pre">tests/metamatrix/</span></code> exists to certify, row by row, that every method the
+likelihood layer calls produces the same numerical result via the metamath
+graph as via the matrix.py closure. When the parity suite covers every
+path that any production user exercises, matrix.py gets deleted.</p>
+<p>The motivation is not “make metamath also work” — it is “stop maintaining
+matrix.py.” matrix.py is costly to maintain (see the variant table below),
+has known gaps (no <code class="docutils literal notranslate"><span class="pre">make_kernelproduct_gpcomponent</span></code> for non-VectorWoodbury,
+no CG-MDL logdet outside one class, no <code class="docutils literal notranslate"><span class="pre">make_conditional</span></code> on
+<code class="docutils literal notranslate"><span class="pre">VectorWoodburyKernel_varP</span></code>, etc.), and adding a feature means touching 4-6
+sibling classes. The graph-based rewrite eliminates that combinatorial
+maintenance surface entirely.</p>
+</section>
+<section id="why-this-refactor-exists">
+<h2>Why this refactor exists<a class="headerlink" href="#why-this-refactor-exists" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">matrix.py</span></code> evolved into a combinatorial explosion. For the Woodbury kernel
+<code class="docutils literal notranslate"><span class="pre">Σ</span> <span class="pre">=</span> <span class="pre">N</span> <span class="pre">+</span> <span class="pre">F</span> <span class="pre">P</span> <span class="pre">F^T</span></code>, each of <code class="docutils literal notranslate"><span class="pre">N</span></code>, <code class="docutils literal notranslate"><span class="pre">F</span></code>, and <code class="docutils literal notranslate"><span class="pre">P</span></code> can be either fixed-at-trace-time
+(“constant”) or parameter-dependent (“variable”). The current file enumerates
+the variants by hand:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Class</p></th>
+<th class="head"><p>N</p></th>
+<th class="head"><p>F</p></th>
+<th class="head"><p>P</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">WoodburyKernel_novar</span></code></p></td>
+<td><p>const</p></td>
+<td><p>const</p></td>
+<td><p>const</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">WoodburyKernel_varP</span></code></p></td>
+<td><p>const</p></td>
+<td><p>const</p></td>
+<td><p>var</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">WoodburyKernel_varN</span></code></p></td>
+<td><p>var</p></td>
+<td><p>const</p></td>
+<td><p>const</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">WoodburyKernel_varNP</span></code></p></td>
+<td><p>var</p></td>
+<td><p>const</p></td>
+<td><p>var</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">WoodburyKernel_varFP</span></code></p></td>
+<td><p>const</p></td>
+<td><p>var</p></td>
+<td><p>var</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">VectorWoodburyKernel_varP</span></code></p></td>
+<td><p>const</p></td>
+<td><p>const</p></td>
+<td><p>var (per-pulsar)</p></td>
+</tr>
+<tr class="row-even"><td><p>…</p></td>
+<td><p></p></td>
+<td><p></p></td>
+<td><p></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Plus per-class duplication of:
+<code class="docutils literal notranslate"><span class="pre">make_kernelproduct</span></code>, <code class="docutils literal notranslate"><span class="pre">make_kernelproduct_vary</span></code>,
+<code class="docutils literal notranslate"><span class="pre">make_kernelterms</span></code>, <code class="docutils literal notranslate"><span class="pre">make_kernelterms_vary</span></code>,
+<code class="docutils literal notranslate"><span class="pre">make_kernelsolve</span></code>, <code class="docutils literal notranslate"><span class="pre">make_kernelsolve_vary</span></code>,
+<code class="docutils literal notranslate"><span class="pre">make_kernelsolve_simple</span></code>, <code class="docutils literal notranslate"><span class="pre">make_solve_1d</span></code>, <code class="docutils literal notranslate"><span class="pre">make_solve_2d</span></code>,
+<code class="docutils literal notranslate"><span class="pre">make_kernelproduct_gpcomponent</span></code>, <code class="docutils literal notranslate"><span class="pre">make_sample</span></code>…</p>
+<p>Each of these does the same math, branching on whether things are callables vs
+arrays, threading <code class="docutils literal notranslate"><span class="pre">params</span></code> only where needed, and pre-baking everything else.
+The result is ~2000 lines of <code class="docutils literal notranslate"><span class="pre">matrix.py</span></code> where any nontrivial change has to be
+mirrored across 4–6 sibling classes. New features (decentering, additives,
+ExtSignals, CG-MDL logdet) get added to <em>one</em> class and the rest go stale.</p>
+<p><strong>The metamatrix refactor exists to collapse this into a single generic path.</strong></p>
+</section>
+<section id="the-core-idea">
+<h2>The core idea<a class="headerlink" href="#the-core-idea" title="Link to this heading">#</a></h2>
+<p>Express every kernel operation as a <strong>computation graph</strong>, not a Python
+closure. The graph is built once, declaratively, in terms of symbolic
+operands. At runtime:</p>
+<ul class="simple">
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">fold_constants</span></code></strong> walks the graph and evaluates every node whose inputs
+are all constants. A “variable” thing becomes a constant simply by being a
+leaf with no free params — same code path.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">prune_graph</span></code></strong> removes nodes the requested output doesn’t depend on.</p></li>
+</ul>
+<p>This means the same source for <code class="docutils literal notranslate"><span class="pre">woodbury(y,</span> <span class="pre">Nsolve,</span> <span class="pre">F,</span> <span class="pre">Pinv)</span></code>:</p>
+<ul class="simple">
+<li><p>if <code class="docutils literal notranslate"><span class="pre">Nsolve</span></code>, <code class="docutils literal notranslate"><span class="pre">F</span></code>, <code class="docutils literal notranslate"><span class="pre">Pinv</span></code> are all constant → folds entirely into a single
+ConstLeaf at trace time. Equivalent to <code class="docutils literal notranslate"><span class="pre">WoodburyKernel_novar</span></code>.</p></li>
+<li><p>if <code class="docutils literal notranslate"><span class="pre">Pinv</span></code> is parameter-dependent → fold stops at the <code class="docutils literal notranslate"><span class="pre">cho_factor</span></code> node;
+everything upstream that doesn’t depend on <code class="docutils literal notranslate"><span class="pre">Pinv</span></code> is still pre-baked.
+Equivalent to <code class="docutils literal notranslate"><span class="pre">WoodburyKernel_varP</span></code>.</p></li>
+<li><p>if <code class="docutils literal notranslate"><span class="pre">Nsolve</span></code> <em>and</em> <code class="docutils literal notranslate"><span class="pre">Pinv</span></code> are param-dependent → almost nothing folds;
+graph is evaluated end-to-end at runtime. Equivalent to <code class="docutils literal notranslate"><span class="pre">WoodburyKernel_varNP</span></code>.</p></li>
+<li><p>if <code class="docutils literal notranslate"><span class="pre">F</span></code> is callable → fold stops at the <code class="docutils literal notranslate"><span class="pre">F</span></code>-using nodes; same logic falls out.</p></li>
+</ul>
+<p><strong>There is no “fixed N case” vs “variable N case” in the source.</strong> There is
+one expression. Folding decides what runs at trace time vs runtime.</p>
+<p>This is why metamatrix’s <code class="docutils literal notranslate"><span class="pre">mh.WoodburyKernel</span></code> doesn’t have suffixes. There is
+no <code class="docutils literal notranslate"><span class="pre">_var*</span></code> — there is just <code class="docutils literal notranslate"><span class="pre">WoodburyKernel</span></code>. The graph adapts.</p>
+</section>
+<section id="combining-different-gp-prior-structures">
+<h2>Combining different GP prior structures<a class="headerlink" href="#combining-different-gp-prior-structures" title="Link to this heading">#</a></h2>
+<p>A <code class="docutils literal notranslate"><span class="pre">CompoundGP</span></code> can combine a per-pulsar diagonal prior (for example,
+intrinsic red noise) with a dense cross-pulsar prior (for example, a
+Hellings–Downs-correlated background). For the explicit-coefficient
+<code class="docutils literal notranslate"><span class="pre">clogL</span></code> path, the GP components have independent priors, so the compound
+log-prior is the sum of the component log-priors. The backend evaluates
+each term with its own covariance representation instead of building one
+large combined covariance. The dense term still accounts for correlations
+between pulsars within that GP.</p>
+<p>This applies to indexed, vectorized components whose coefficients are
+sampled explicitly. A compound of marginalized GPs instead needs a combined
+covariance for the marginal likelihood. Both cases are implemented in
+<code class="docutils literal notranslate"><span class="pre">src/discovery/metamath.py</span></code> in <code class="docutils literal notranslate"><span class="pre">CompoundGP</span></code>.</p>
+</section>
+<section id="graph-primitives">
+<h2>Graph primitives<a class="headerlink" href="#graph-primitives" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">metamatrix.py</span></code> defines:</p>
+<ul>
+<li><p><strong>Leaves</strong></p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">ArgLeaf(name)</span></code> — runtime argument (e.g. residual vector passed each call).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">ConstLeaf(value)</span></code> — fixed array, baked into the graph.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">FuncLeaf(fn)</span></code> — callable that takes <code class="docutils literal notranslate"><span class="pre">params</span></code> and returns an array.
+Carries <code class="docutils literal notranslate"><span class="pre">fn.params</span></code> so the resulting graph callable knows what params to
+accept.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">GraphLeaf(graph)</span></code> — a nested graph, called via <code class="docutils literal notranslate"><span class="pre">Apply</span></code>.</p></li>
+</ul>
+</li>
+<li><p><strong>Nodes</strong></p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">Node(op,</span> <span class="pre">inputs,</span> <span class="pre">description)</span></code> — a JAX-friendly op applied to upstream
+nodes/leaves by name.</p></li>
+</ul>
+</li>
+<li><p><strong>The DSL</strong> (<code class="docutils literal notranslate"><span class="pre">GraphBuilder</span></code>, <code class="docutils literal notranslate"><span class="pre">Sym</span></code>) — Python-level shorthand. <code class="docutils literal notranslate"><span class="pre">Sym</span></code>
+overloads <code class="docutils literal notranslate"><span class="pre">&#64;</span></code>, <code class="docutils literal notranslate"><span class="pre">*</span></code>, <code class="docutils literal notranslate"><span class="pre">+</span></code>, <code class="docutils literal notranslate"><span class="pre">-</span></code>, <code class="docutils literal notranslate"><span class="pre">__call__</span></code>, <code class="docutils literal notranslate"><span class="pre">.T</span></code>, <code class="docutils literal notranslate"><span class="pre">.solve</span></code>, <code class="docutils literal notranslate"><span class="pre">.inv</span></code>, <code class="docutils literal notranslate"><span class="pre">.dot</span></code>,
+<code class="docutils literal notranslate"><span class="pre">.split</span></code>, <code class="docutils literal notranslate"><span class="pre">__iter__</span></code> so the math reads naturally:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nd">@mm</span><span class="o">.</span><span class="n">graph</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">woodbury</span><span class="p">(</span><span class="n">g</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">Nsolve</span><span class="p">,</span> <span class="n">F</span><span class="p">,</span> <span class="n">Pinv</span><span class="p">):</span>
+    <span class="n">Nmy</span><span class="p">,</span> <span class="n">lN</span> <span class="o">=</span> <span class="n">Nsolve</span><span class="p">(</span><span class="n">y</span><span class="p">)</span>            <span class="c1"># Apply on a GraphLeaf</span>
+    <span class="n">NmF</span><span class="p">,</span> <span class="n">_</span>  <span class="o">=</span> <span class="n">Nsolve</span><span class="p">(</span><span class="n">F</span><span class="p">)</span>
+    <span class="n">FtNmy</span>   <span class="o">=</span> <span class="n">g</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">NmF</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span>        <span class="c1"># F^T N^-1 y</span>
+    <span class="n">FtNmF</span>   <span class="o">=</span> <span class="n">g</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">F</span><span class="p">,</span> <span class="n">NmF</span><span class="p">)</span>
+    <span class="n">Pm</span><span class="p">,</span> <span class="n">lP</span>  <span class="o">=</span> <span class="n">Pinv</span>                 <span class="c1"># destructure a 2-tuple result</span>
+    <span class="n">cf</span><span class="p">,</span> <span class="n">lS</span>  <span class="o">=</span> <span class="n">g</span><span class="o">.</span><span class="n">cho_factor</span><span class="p">(</span><span class="n">Pm</span> <span class="o">+</span> <span class="n">FtNmF</span><span class="p">)</span>
+    <span class="o">...</span>
+    <span class="n">logp</span> <span class="o">=</span> <span class="o">-</span><span class="mf">0.5</span> <span class="o">*</span> <span class="p">(</span><span class="n">g</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">Nmy</span><span class="p">)</span> <span class="o">-</span> <span class="n">g</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">FtNmy</span><span class="p">,</span> <span class="n">mu</span><span class="p">))</span> <span class="o">-</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">ld</span>
+</pre></div>
+</div>
+<p>No <code class="docutils literal notranslate"><span class="pre">if</span> <span class="pre">callable(F):</span> <span class="pre">...</span></code> branches. No <code class="docutils literal notranslate"><span class="pre">params</span> <span class="pre">=</span> <span class="pre">...</span> <span class="pre">if</span> <span class="pre">var</span> <span class="pre">else</span> <span class="pre">None</span></code>.
+Just the math.</p>
+</li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">mm.func(graph)</span></code></strong> → builds a JAX-jittable callable <code class="docutils literal notranslate"><span class="pre">f(*args,</span> <span class="pre">params={})</span></code>.
+Walks the (folded, pruned) graph and emits ops. Carries <code class="docutils literal notranslate"><span class="pre">f.params</span></code> (gathered
+from FuncLeaf / GraphLeaf params).</p></li>
+</ul>
+</section>
+<section id="method-contracts-under-metamatrix">
+<h2>Method contracts under metamatrix<a class="headerlink" href="#method-contracts-under-metamatrix" title="Link to this heading">#</a></h2>
+<p>Every kernel method that used to return a closure now returns a <strong>graph</strong>.
+Where matrix.py exposed <code class="docutils literal notranslate"><span class="pre">make_kernelproduct(y)</span> <span class="pre">-&gt;</span> <span class="pre">callable</span></code>, metamath exposes
+<code class="docutils literal notranslate"><span class="pre">make_kernelproduct(y)</span> <span class="pre">-&gt;</span> <span class="pre">Graph</span></code>. The caller composes graphs and converts to
+a callable only at the outermost boundary (<code class="docutils literal notranslate"><span class="pre">ffunc</span></code> / <code class="docutils literal notranslate"><span class="pre">mm.func</span></code>) — i.e.,
+inside <code class="docutils literal notranslate"><span class="pre">likelihood.py</span></code>’s <code class="docutils literal notranslate"><span class="pre">logL</span></code>, <code class="docutils literal notranslate"><span class="pre">conditional</span></code>, <code class="docutils literal notranslate"><span class="pre">clogL</span></code> cached_properties.</p>
+<p>Concretely:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Method</p></th>
+<th class="head"><p>Returns</p></th>
+<th class="head"><p>Notes</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">NoiseMatrix.make_solve</span></code></p></td>
+<td><p>graph</p></td>
+<td><p>input <code class="docutils literal notranslate"><span class="pre">y</span></code> → <code class="docutils literal notranslate"><span class="pre">(Nmy,</span> <span class="pre">lN)</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">NoiseMatrix.make_inv</span></code></p></td>
+<td><p>graph</p></td>
+<td><p>() → <code class="docutils literal notranslate"><span class="pre">(Nm,</span> <span class="pre">lN)</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">WoodburyKernel.make_solve</span></code></p></td>
+<td><p>graph (pruned to ‘solve’)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">WoodburyKernel.make_kernelproduct(y)</span></code></p></td>
+<td><p>graph</p></td>
+<td><p>scalar logp</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">WoodburyKernel.make_kernelsolve(y,</span> <span class="pre">T)</span></code></p></td>
+<td><p>callable wrapping a graph</p></td>
+<td><p>matrix.py contract for callsites that expect <code class="docutils literal notranslate"><span class="pre">ksolve(params)</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">WoodburyKernel.make_conditional(y)</span></code></p></td>
+<td><p>graph (pruned to ‘cond’)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">VectorWoodburyKernel.make_kernelproduct(ys)</span></code></p></td>
+<td><p>graph</p></td>
+<td><p>over a list of pulsars</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">VectorWoodburyKernel.make_kernelproduct_gpcomponent(...)</span></code></p></td>
+<td><p>graph</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ArrayLikelihood.clogL</span></code> (cross form)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">make_sample</span></code></p></td>
+<td><p>plain callable</p></td>
+<td><p>PRNG threading doesn’t fit the graph DSL cleanly; exception</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Subgraphs compose naturally. When <code class="docutils literal notranslate"><span class="pre">WoodburyKernel.make_kernelproduct</span></code> needs
+the inner noise solve, it doesn’t <em>call</em> <code class="docutils literal notranslate"><span class="pre">self.N.make_solve()</span></code> to get an
+array — it embeds <code class="docutils literal notranslate"><span class="pre">self.N.make_solve</span></code> as a <code class="docutils literal notranslate"><span class="pre">GraphLeaf</span></code>. The whole tree is
+one composite graph that <code class="docutils literal notranslate"><span class="pre">fold_constants</span></code> simplifies in one pass.</p>
+</section>
+<section id="what-this-means-for-porting-from-matrix-py">
+<h2>What this means for porting from matrix.py<a class="headerlink" href="#what-this-means-for-porting-from-matrix-py" title="Link to this heading">#</a></h2>
+<p>The wrong way to port a matrix.py method to metamath:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># DON'T — transliterates the variable/constant branching</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">make_kernelproduct_gpcomponent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ys</span><span class="p">,</span> <span class="o">...</span><span class="p">):</span>
+    <span class="n">NmFs</span> <span class="o">=</span> <span class="p">[</span><span class="n">N</span><span class="o">.</span><span class="n">solve_2d</span><span class="p">(</span><span class="n">F</span><span class="p">)</span> <span class="k">for</span> <span class="n">N</span><span class="p">,</span> <span class="n">F</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">Ns</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">Fs</span><span class="p">)]</span>   <span class="c1"># const-path only</span>
+    <span class="n">FtNmFs</span> <span class="o">=</span> <span class="p">[</span><span class="n">F</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">NmF</span> <span class="k">for</span> <span class="n">F</span><span class="p">,</span> <span class="n">NmF</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">Fs</span><span class="p">,</span> <span class="n">NmFs</span><span class="p">)]</span>
+    <span class="n">FtNmF</span> <span class="o">=</span> <span class="n">jnparray</span><span class="p">(</span><span class="n">FtNmFs</span><span class="p">)</span>
+    <span class="o">...</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">kernelproduct</span><span class="p">(</span><span class="n">params</span><span class="p">):</span> <span class="o">...</span>
+    <span class="k">return</span> <span class="n">kernelproduct</span>
+</pre></div>
+</div>
+<p>This reproduces the matrix.py constraint (“N and F must be constant”) and
+adds nothing — it’s matrix.py written in a different file. Every variant
+class still implicitly exists; it’s just been folded into runtime errors and
+“don’t pass variable N” assumptions.</p>
+<p>The right way:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># DO — express the math symbolically; let folding handle const-vs-var</span>
+<span class="nd">@mm</span><span class="o">.</span><span class="n">graph</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">vectorgpcomponent</span><span class="p">(</span><span class="n">g</span><span class="p">,</span> <span class="n">ys</span><span class="p">,</span> <span class="n">Nsolves</span><span class="p">,</span> <span class="n">Fs</span><span class="p">,</span> <span class="n">Pinv</span><span class="p">,</span> <span class="n">reparams</span><span class="o">=</span><span class="p">(),</span> <span class="n">additives</span><span class="o">=</span><span class="p">(),</span> <span class="n">extsignals</span><span class="o">=</span><span class="p">()):</span>
+    <span class="c1"># per-pulsar trace-time-or-runtime solves (graph picks)</span>
+    <span class="n">NmFs</span>   <span class="o">=</span> <span class="p">[</span><span class="n">Nsolve</span><span class="p">(</span><span class="n">F</span><span class="p">)</span> <span class="k">for</span> <span class="n">Nsolve</span><span class="p">,</span> <span class="n">F</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">Nsolves</span><span class="p">,</span> <span class="n">Fs</span><span class="p">)]</span>
+    <span class="n">Nmys</span>   <span class="o">=</span> <span class="p">[</span><span class="n">Nsolve</span><span class="p">(</span><span class="n">y</span><span class="p">)</span> <span class="k">for</span> <span class="n">Nsolve</span><span class="p">,</span> <span class="n">y</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">Nsolves</span><span class="p">,</span> <span class="n">ys</span><span class="p">)]</span>
+    <span class="n">FtNmFs</span> <span class="o">=</span> <span class="p">[</span><span class="n">g</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">F</span><span class="p">,</span> <span class="n">NmF</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span> <span class="k">for</span> <span class="n">F</span><span class="p">,</span> <span class="n">NmF</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">Fs</span><span class="p">,</span> <span class="n">NmFs</span><span class="p">)]</span>
+    <span class="n">NmFtys</span> <span class="o">=</span> <span class="p">[</span><span class="n">g</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">NmF</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">y</span><span class="p">)</span> <span class="k">for</span> <span class="n">NmF</span><span class="p">,</span> <span class="n">y</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">NmFs</span><span class="p">,</span> <span class="n">ys</span><span class="p">)]</span>
+    <span class="n">ytNmys</span> <span class="o">=</span> <span class="p">[</span><span class="n">g</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">Nmy</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span> <span class="k">for</span> <span class="n">y</span><span class="p">,</span> <span class="n">Nmy</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">ys</span><span class="p">,</span> <span class="n">Nmys</span><span class="p">)]</span>
+    <span class="n">ldNs</span>   <span class="o">=</span> <span class="p">[</span><span class="n">Nmy</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">Nmy</span> <span class="ow">in</span> <span class="n">Nmys</span><span class="p">]</span>
+    <span class="o">...</span>
+</pre></div>
+</div>
+<p>When <code class="docutils literal notranslate"><span class="pre">Nsolves[i]</span></code> is a constant (noisedict supplied), the <code class="docutils literal notranslate"><span class="pre">Nsolve(F)</span></code> subgraph
+folds entirely. When it’s parameter-dependent (free efacs), the same source
+runs at runtime. <strong>One code path, both cases.</strong> No <code class="docutils literal notranslate"><span class="pre">solve_2d</span></code> vs
+<code class="docutils literal notranslate"><span class="pre">make_solve_2d</span></code> split. No <code class="docutils literal notranslate"><span class="pre">_var</span></code> class. No <code class="docutils literal notranslate"><span class="pre">if</span> <span class="pre">callable(F)</span></code>.</p>
+</section>
+<section id="house-rules-for-metamath-py">
+<h2>House rules for <code class="docutils literal notranslate"><span class="pre">metamath.py</span></code><a class="headerlink" href="#house-rules-for-metamath-py" title="Link to this heading">#</a></h2>
+<p><strong>We build graphs. We do not build closure factories.</strong></p>
+<p>Every kernel-math method (<code class="docutils literal notranslate"><span class="pre">make_kernelproduct</span></code>, <code class="docutils literal notranslate"><span class="pre">make_solve</span></code>,
+<code class="docutils literal notranslate"><span class="pre">make_conditional</span></code>, <code class="docutils literal notranslate"><span class="pre">make_kernelproduct_gpcomponent</span></code>, …) returns a
+metamatrix graph (a dict produced by an <code class="docutils literal notranslate"><span class="pre">&#64;mm.graph</span></code> function), not a Python
+callable. Composition with sub-objects (<code class="docutils literal notranslate"><span class="pre">N.make_solve</span></code>, <code class="docutils literal notranslate"><span class="pre">P.make_inv</span></code>, an
+ExtSignal’s coeff map, a reparam, <code class="docutils literal notranslate"><span class="pre">self.means</span></code>, …) happens by passing them
+into the graph as leaves — <code class="docutils literal notranslate"><span class="pre">GraphLeaf</span></code> for nested graphs, <code class="docutils literal notranslate"><span class="pre">FuncLeaf</span></code> for
+param-dependent callables, <code class="docutils literal notranslate"><span class="pre">ConstLeaf</span></code> for arrays. <code class="docutils literal notranslate"><span class="pre">fold_constants</span></code> then
+decides what runs at trace time vs runtime. That is the entire point.</p>
+<p>Hard rules for new code in <code class="docutils literal notranslate"><span class="pre">metamath.py</span></code>:</p>
+<ol class="arabic simple">
+<li><p><strong>Do not call <code class="docutils literal notranslate"><span class="pre">mm.func(...)</span></code> inside a kernel method to evaluate a subgraph
+at construction time and capture the result in a closure.</strong> That defeats
+folding/pruning across the composite graph and reinvents the matrix.py
+const-vs-var split this module exists to eliminate.</p></li>
+<li><p><strong>Do not write <code class="docutils literal notranslate"><span class="pre">mm.func(subgraph)(args,</span> <span class="pre">params={})</span></code> to “materialize” a piece
+at trace time.</strong> If a subexpression is constant, folding will bake it. If
+it isn’t, it must stay in the graph.</p></li>
+<li><p><strong>Do not branch on <code class="docutils literal notranslate"><span class="pre">callable(x)</span></code> / <code class="docutils literal notranslate"><span class="pre">isinstance(x,</span> <span class="pre">dict)</span></code> /
+<code class="docutils literal notranslate"><span class="pre">hasattr(self,</span> <span class="pre">'prior')</span></code></strong> to pick between a constant path and a variable
+path. Express the math once; let folding pick.</p></li>
+<li><p><strong>Do not introduce helpers like <code class="docutils literal notranslate"><span class="pre">_materialize</span></code> for kernel-math code.</strong>
+<code class="docutils literal notranslate"><span class="pre">_materialize</span></code> exists only for <code class="docutils literal notranslate"><span class="pre">make_sample</span></code>, the documented exception
+(PRNG threading doesn’t compose cleanly through the DSL). No other method
+gets that escape hatch.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">mm.func</span></code> is called exactly once, at the outermost boundary</strong> — in
+<code class="docutils literal notranslate"><span class="pre">likelihood.py</span></code>’s <code class="docutils literal notranslate"><span class="pre">logL</span></code> / <code class="docutils literal notranslate"><span class="pre">conditional</span></code> / <code class="docutils literal notranslate"><span class="pre">clogL</span></code> cached_properties. Not
+inside <code class="docutils literal notranslate"><span class="pre">metamath.py</span></code> kernel methods.</p></li>
+</ol>
+<p>If you’re translating something from <code class="docutils literal notranslate"><span class="pre">matrix.py</span></code> and find yourself reaching
+for <code class="docutils literal notranslate"><span class="pre">mm.func</span></code>, stop. You are writing <code class="docutils literal notranslate"><span class="pre">matrix.py</span></code> in a different file. See
+“What this means for porting from matrix.py” above for the right pattern.</p>
+</section>
+<section id="practical-guidance">
+<h2>Practical guidance<a class="headerlink" href="#practical-guidance" title="Link to this heading">#</a></h2>
+<ol class="arabic simple">
+<li><p><strong>Stop thinking “constant” vs “variable” when writing metamath methods.</strong>
+They are not two cases; they are two folding outcomes of one expression.</p></li>
+<li><p><strong>Don’t gate features on “N and F are constant.”</strong> If <code class="docutils literal notranslate"><span class="pre">make_kernelproduct_gpcomponent</span></code>
+needs to multiply <code class="docutils literal notranslate"><span class="pre">F^T</span> <span class="pre">N^-1</span> <span class="pre">F</span></code>, it writes <code class="docutils literal notranslate"><span class="pre">g.dot(F,</span> <span class="pre">Nsolve(F))</span></code> and lets
+folding handle the rest. The runtime cost when N is variable is exactly the
+cost of actually solving it — there is no extra overhead because of the
+graph layer (folded paths bake out completely).</p></li>
+<li><p><strong>Reparams / additives / extsignals are just leaves.</strong> A reparam is a
+FuncLeaf returning <code class="docutils literal notranslate"><span class="pre">(c,</span> <span class="pre">ldL)</span></code>. An additive is a FuncLeaf returning a
+coefficient correction. An ExtSignal contributes a precomputable
+trace-time block (its <code class="docutils literal notranslate"><span class="pre">Fs</span></code> are constant) and a coefficient-map FuncLeaf.
+These compose into the same graph without bespoke handling.</p></li>
+<li><p><strong>When porting matrix.py code, identify the math, then re-express it
+symbolically through <code class="docutils literal notranslate"><span class="pre">GraphBuilder</span></code>.</strong> Discard the bookkeeping that exists
+only to manage the constant/variable split.</p></li>
+<li><p><strong>Sampling (<code class="docutils literal notranslate"><span class="pre">make_sample</span></code>) is the documented exception</strong> — <code class="docutils literal notranslate"><span class="pre">jax.random</span></code>’s
+key-threading model doesn’t compose cleanly through the graph DSL, so
+<code class="docutils literal notranslate"><span class="pre">make_sample</span></code> returns a plain callable. This is the only kernel method
+that does.</p></li>
+</ol>
+</section>
+<section id="composition-example-decentering">
+<h2>Composition example: decentering<a class="headerlink" href="#composition-example-decentering" title="Link to this heading">#</a></h2>
+<p>To see how this scales, consider what <code class="docutils literal notranslate"><span class="pre">ArrayLikelihood.clogL</span></code> with
+<code class="docutils literal notranslate"><span class="pre">decenter=True</span></code> should look like in metamath:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nd">@mm</span><span class="o">.</span><span class="n">graph</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">gpcomponent_with_reparams</span><span class="p">(</span><span class="n">g</span><span class="p">,</span> <span class="n">ys</span><span class="p">,</span> <span class="n">Nsolves</span><span class="p">,</span> <span class="n">Fs</span><span class="p">,</span> <span class="n">Pinv</span><span class="p">,</span> <span class="n">decenter</span><span class="p">,</span> <span class="o">...</span><span class="p">):</span>
+    <span class="c1"># ... per-pulsar solves as above ...</span>
+
+    <span class="c1"># decentering is a reparam on c. In the graph: it's a node returning (c, ldL).</span>
+    <span class="n">c0</span> <span class="o">=</span> <span class="n">g</span><span class="o">.</span><span class="n">fold_params_to_array</span><span class="p">(</span><span class="o">...</span><span class="p">)</span>   <span class="c1"># xi -&gt; c via index map</span>
+    <span class="n">c</span><span class="p">,</span> <span class="n">ldL</span> <span class="o">=</span> <span class="n">decenter</span><span class="p">(</span><span class="n">c0</span><span class="p">,</span> <span class="n">FtNmFs</span><span class="p">,</span> <span class="n">NmFtys</span><span class="p">,</span> <span class="n">Pinv</span><span class="p">)</span>   <span class="c1"># ldL is just another scalar node</span>
+
+    <span class="n">logpr</span> <span class="o">=</span> <span class="o">...</span>   <span class="c1"># prior on c (post-reparam)</span>
+    <span class="n">c_total</span> <span class="o">=</span> <span class="n">c</span> <span class="o">+</span> <span class="nb">sum</span><span class="p">(</span><span class="n">add</span><span class="p">(</span><span class="n">params</span><span class="p">)</span> <span class="k">for</span> <span class="n">add</span> <span class="ow">in</span> <span class="n">additives</span><span class="p">)</span>
+    <span class="n">quad</span> <span class="o">=</span> <span class="o">-</span><span class="mf">0.5</span> <span class="o">*</span> <span class="n">jnp</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s1">'ij,ijk,ik'</span><span class="p">,</span> <span class="n">c_total</span><span class="p">,</span> <span class="n">FtNmF</span><span class="p">,</span> <span class="n">c_total</span><span class="p">)</span> <span class="o">+</span> <span class="o">...</span>
+    <span class="n">logp</span> <span class="o">=</span> <span class="n">quad</span> <span class="o">+</span> <span class="n">logpr</span> <span class="o">+</span> <span class="n">ldL</span> <span class="o">+</span> <span class="n">extcontrib</span><span class="p">(</span><span class="n">c_total</span><span class="p">,</span> <span class="n">extsignals</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The decenter transform itself is a small graph that consumes precomputed
+<code class="docutils literal notranslate"><span class="pre">FtNmFs</span></code>, <code class="docutils literal notranslate"><span class="pre">NmFtys</span></code>, and <code class="docutils literal notranslate"><span class="pre">Pinv</span></code> — and again, whether <code class="docutils literal notranslate"><span class="pre">Pinv</span></code> is “fixed”
+(because all GP params are pinned) or variable doesn’t change the source.
+The graph adapts.</p>
+<p>This is the eventual payoff: matrix.py’s <code class="docutils literal notranslate"><span class="pre">WoodburyKernel_varP.make_kernelproduct_gpcomponent</span></code>
+becomes one symbolic expression in metamath, valid for every combination of
+fixed/variable N/F/P. <strong>The 18 paths collapse to one.</strong></p>
+</section>
+<section id="migration-plan-historical">
+<h2>Migration plan (historical)<a class="headerlink" href="#migration-plan-historical" title="Link to this heading">#</a></h2>
+<p>Phases 0–4 (shared substrate, factory, likelihood_metamath, parity coverage,
+carry-overs) are <strong>done</strong>. The remaining work is deletion of the legacy
+<code class="docutils literal notranslate"><span class="pre">matrix.py</span></code> / <code class="docutils literal notranslate"><span class="pre">likelihood.py</span></code> oracle path.</p>
+<p>See:</p>
+<ul class="simple">
+<li><p><a class="reference internal" href="deletion_checklist.html"><span class="std std-doc">Deletion checklist</span></a> — ordered steps for the cutover</p></li>
+<li><p><a class="reference internal" href="parity_coverage.html"><span class="std std-doc">Parity coverage</span></a> — constructor → test map</p></li>
+<li><p>Sphinx <a class="reference internal" href="../../metamatrix_dev.html"><span class="std std-doc">Metamatrix developer guide</span></a> — current ops docs</p></li>
+</ul>
+<p>Do not use older “current state / next session” notes in git history as
+authoritative; the checklist and Sphinx guides supersede them.</p>
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#end-state">End state</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#why-this-refactor-exists">Why this refactor exists</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-core-idea">The core idea</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#combining-different-gp-prior-structures">Combining different GP prior structures</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#graph-primitives">Graph primitives</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#method-contracts-under-metamatrix">Method contracts under metamatrix</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-this-means-for-porting-from-matrix-py">What this means for porting from matrix.py</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#house-rules-for-metamath-py">House rules for <code class="docutils literal notranslate"><span class="pre">metamath.py</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#practical-guidance">Practical guidance</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#composition-example-decentering">Composition example: decentering</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#migration-plan-historical">Migration plan (historical)</a></li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="../../_sources/design/metamatrix/architecture.md.txt">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2026, Michele Vallisneri.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.1.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

@@ -7,16 +7,16 @@
    "source": [
     "# Fast likelihood evaluation with `Params`\n",
     "\n",
-    "A discovery likelihood `logL` is normally called with a parameter **dict** keyed by name. Under JAX every dict entry is a separate pytree leaf, so a jitted `logL` has one input binding per parameter and `jax.value_and_grad` produces a leaf-per-parameter cotangent. For a full PTA (~136 parameters) that per-leaf marshalling at the jit boundary -- not the linear algebra -- dominates the GPU forward/grad time.\n",
+    "A Discovery likelihood `logL` is normally called with a parameter **dict** keyed by name. Under JAX every dict entry is a separate pytree leaf, so a jitted `logL` has one input binding per parameter and `jax.value_and_grad` produces a leaf-per-parameter cotangent. For a full PTA (~136 parameters) that per-leaf marshalling at the JIT boundary -- not the linear algebra -- dominates the GPU forward/grad time.\n",
     "\n",
     "[`discovery.Params`](../api/index.rst) solves this: it stores every parameter in **one flat array** plus a static layout, and registers as a *single-leaf* JAX pytree. It is also a read-only `Mapping`, so a dict-based `logL` indexes it unchanged.\n",
     "\n",
-    "This notebook shows, for a single pulsar (`B1855+09` from the shipped 15yr data):\n",
+    "This notebook shows, for a single pulsar (`B1855+09` from the bundled 15-year dataset):\n",
     "\n",
     "1. sampling parameters from their uniform priors,\n",
     "2. wrapping them in a `Params` object,\n",
     "3. calling the jitted likelihood and its gradient, and\n",
-    "4. using `Params` inside a `numpyro` model."
+    "4. using `Params` inside a NumPyro model."
    ]
   },
   {
@@ -38,6 +38,7 @@
     "\n",
     "import jax.random\n",
     "import jax.numpy as jnp\n",
+    "from pathlib import Path\n",
     "\n",
     "import discovery as ds\n",
     "from discovery import prior\n",
@@ -81,7 +82,8 @@
     }
    ],
    "source": [
-    "psr = ds.Pulsar.read_feather('../../data/v1p1_de440_pint_bipm2019-B1855+09.feather')\n",
+    "datapath = Path(ds.__path__[0]) / '../../data'\n",
+    "psr = ds.Pulsar.read_feather(datapath / 'v1p1_de440_pint_bipm2019-B1855+09.feather')\n",
     "Tspan = psr.toas.max() - psr.toas.min()\n",
     "\n",
     "logL = ds.PulsarLikelihood([psr.residuals,\n",
@@ -260,9 +262,9 @@
    "id": "a7e66053",
    "metadata": {},
    "source": [
-    "## 4. Using `Params` in a `numpyro` model\n",
+    "## 4. Use `Params` in a NumPyro model\n",
     "\n",
-    "(This section requires `numpyro`.)\n",
+    "This section requires NumPyro. See {ref}`Running the notebooks <running-the-notebooks>` for setup.\n",
     "\n",
     "To keep the single-leaf benefit through MCMC, sample **one flat array** site rather than one site per parameter, then rebuild a `Params` from it inside the model. `make_layout` gives the static layout, and `prior.getprior_uniform` gives the per-parameter uniform bounds."
    ]

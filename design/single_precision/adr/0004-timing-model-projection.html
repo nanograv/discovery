@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Timing-model projection = exact flat-prior marginalization (and it keeps the corrections) &#8212; Discovery 0.6.0 documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/plot_directive.css" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/sphinx_autodoc_typehints.css?v=057ac668" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+
+    <script src="../../../_static/documentation_options.js?v=8fa8b3e9"></script>
+    <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
+    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'design/single_precision/adr/0004-timing-model-projection';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="../../../_static/searchtools.js"></script>
+    <script src="../../../_static/language_data.js"></script>
+    <script src="../../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">Discovery 0.6.0 documentation</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../installation.html">
+    Installation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../quickstart.html">
+    Quick Start
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../guide/overview.html">
+    Overview
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../guide/model_summary.html">
+    Inspecting a model
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../tutorials/basic_likelihood.html">
+    Basic Likelihood
+  </a>
+</li>
+
+            <li class="nav-item dropdown">
+                <button class="btn dropdown-toggle nav-item" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false"
+                aria-controls="pst-nav-more-links">
+                    More
+                </button>
+                <ul id="pst-nav-more-links" class="dropdown-menu">
+                    
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../tutorials/curn_example.html">
+    How best to run a CURN model
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../tutorials/params_example.html">
+    Fast likelihood evaluation with Params
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../tutorials/optimal_statistic.html">
+    Optimal Statistic
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../tutorials/simulations.html">
+    Simulations
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../tutorials/cookbook_models.html">
+    Model cookbook
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../tutorials/cw_extsignal_example.html">
+    Sampling a continuous-wave signal on its own Fourier basis
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../examples.html">
+    More examples
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../components/noise_signals.html">
+    Noise and Signal Components
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../components/chromatic_noise.html">
+    Chromatic noise analyses
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../components/priors_spectra.html">
+    GP Priors and Spectra
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../components/orf.html">
+    Overlap Reduction Functions
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../components/delays.html">
+    Deterministic Delays
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../guide/data_model.html">
+    Data Model
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../guide/pulsar_data.html">
+    Pulsar Data
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../advanced/conditional_sampling.html">
+    Conditional Sampling of GP Coefficients
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../advanced/single_precision.html">
+    Single-precision likelihoods (and the reference–delta trick)
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../metamatrix.html">
+    Metamatrix: graph-based kernels (user guide)
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../api/index.html">
+    API Reference
+  </a>
+</li>
+
+                </ul>
+            </li>
+            
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+        
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../installation.html">
+    Installation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../quickstart.html">
+    Quick Start
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../guide/overview.html">
+    Overview
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../guide/model_summary.html">
+    Inspecting a model
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../tutorials/basic_likelihood.html">
+    Basic Likelihood
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../tutorials/curn_example.html">
+    How best to run a CURN model
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../tutorials/params_example.html">
+    Fast likelihood evaluation with Params
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../tutorials/optimal_statistic.html">
+    Optimal Statistic
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../tutorials/simulations.html">
+    Simulations
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../tutorials/cookbook_models.html">
+    Model cookbook
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../tutorials/cw_extsignal_example.html">
+    Sampling a continuous-wave signal on its own Fourier basis
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../examples.html">
+    More examples
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../components/noise_signals.html">
+    Noise and Signal Components
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../components/chromatic_noise.html">
+    Chromatic noise analyses
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../components/priors_spectra.html">
+    GP Priors and Spectra
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../components/orf.html">
+    Overlap Reduction Functions
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../components/delays.html">
+    Deterministic Delays
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../guide/data_model.html">
+    Data Model
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../guide/pulsar_data.html">
+    Pulsar Data
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../advanced/conditional_sampling.html">
+    Conditional Sampling of GP Coefficients
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../advanced/single_precision.html">
+    Single-precision likelihoods (and the reference–delta trick)
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../metamatrix.html">
+    Metamatrix: graph-based kernels (user guide)
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../api/index.html">
+    API Reference
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+      </div>
+    
+  </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Timing-model projection = exact flat-prior marginalization (and it keeps the corrections)</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="timing-model-projection-exact-flat-prior-marginalization-and-it-keeps-the-corrections">
+<h1>Timing-model projection = exact flat-prior marginalization (and it keeps the corrections)<a class="headerlink" href="#timing-model-projection-exact-flat-prior-marginalization-and-it-keeps-the-corrections" title="Link to this heading">#</a></h1>
+<p>The timing model is marginalized with an (effectively) <strong>flat / improper prior</strong> — in the
+code as a <code class="docutils literal notranslate"><span class="pre">ConstantGP</span></code> with prior variance <code class="docutils literal notranslate"><span class="pre">constant</span> <span class="pre">=</span> <span class="pre">1.0e40</span></code> (<code class="docutils literal notranslate"><span class="pre">signals.py:165,191</span></code>).
+Feeding that <span class="math notranslate nohighlight">\(10^{40}\)</span> into the Woodbury small matrix <span class="math notranslate nohighlight">\(C = \Phi^{-1} + F^{\mathsf T}N^{-1}F\)</span>
+is the single worst conditioning offender in float32: the timing block of <span class="math notranslate nohighlight">\(\Phi^{-1}\)</span> is
+<span class="math notranslate nohighlight">\(10^{-40}\)</span>, and <span class="math notranslate nohighlight">\(10^{40}\)</span> itself <strong>overflows float32</strong> (max <span class="math notranslate nohighlight">\(\approx 3.4\times10^{38}\)</span>).
+The fix (Rutger’s, months ago — it was <em>the</em> main issue; once it worked, the
+<code class="docutils literal notranslate"><span class="pre">regularize_FtNmF</span></code> eigenvalue hack was no longer needed) is to take the flat-prior limit
+<strong>analytically</strong>: project the data orthogonal to the timing subspace instead of carrying the
+huge prior variance through the solve.</p>
+<p>This ADR records the math, and corrects an earlier overcautious claim that projection could
+only serve the marginal <span class="math notranslate nohighlight">\(\log L\)</span>. <strong>It is not restricted to the marginal likelihood — it
+serves the conditional / <code class="docutils literal notranslate"><span class="pre">clogL</span></code> path too, and it does not throw the timing corrections
+away.</strong></p>
+<section id="model">
+<h2>Model<a class="headerlink" href="#model" title="Link to this heading">#</a></h2>
+<p>Per pulsar, residuals <span class="math notranslate nohighlight">\(\mathbf y\in\mathbb R^{n}\)</span>, white noise <span class="math notranslate nohighlight">\(K\)</span>:</p>
+<div class="math notranslate nohighlight">
+\[\mathbf y = M\boldsymbol\varepsilon + F\mathbf a + \mathbf n,\qquad
+\mathbf n\sim\mathcal N(\mathbf 0, K),\qquad
+\mathbf a\sim\mathcal N(\mathbf 0, \Phi),\qquad
+\boldsymbol\varepsilon\sim\text{“flat”}\ (\sigma_\varepsilon^2\to\infty).\]</div>
+<ul class="simple">
+<li><p><span class="math notranslate nohighlight">\(M\in\mathbb R^{n\times m_{\rm tm}}\)</span>: timing-model design matrix, improper/flat prior on
+<span class="math notranslate nohighlight">\(\boldsymbol\varepsilon\)</span>.</p></li>
+<li><p><span class="math notranslate nohighlight">\(F\in\mathbb R^{n\times m_{\rm gp}}\)</span>: Fourier (and other proper-GP) basis, prior <span class="math notranslate nohighlight">\(\Phi(\theta)\)</span>.</p></li>
+<li><p><span class="math notranslate nohighlight">\(K = \operatorname{diag}(\mathbf N) + F_{\rm ec}\operatorname{diag}(\mathbf P)F_{\rm ec}^{\mathsf T}\)</span>:
+white noise, optionally with ECORR (<span class="math notranslate nohighlight">\(F_{\rm ec}\)</span> the <span class="math notranslate nohighlight">\(0/1\)</span> epoch indicators, <span class="math notranslate nohighlight">\(\mathbf P\)</span>
+per-epoch variances). Without ECORR, <span class="math notranslate nohighlight">\(K=\operatorname{diag}(\mathbf N)\)</span>.</p></li>
+</ul>
+<p>Whitened quantities use a factor <span class="math notranslate nohighlight">\(W\)</span> with <span class="math notranslate nohighlight">\(W^{\mathsf T}W = K^{-1}\)</span>
+(equivalently <span class="math notranslate nohighlight">\(WKW^{\mathsf T}=I\)</span>):</p>
+<div class="math notranslate nohighlight">
+\[\mathbf y_w = W\mathbf y,\qquad A = WM,\qquad B = WF.\]</div>
+<p>For diagonal noise <span class="math notranslate nohighlight">\(W\)</span> is the symmetric square root. With ECORR, <span class="math notranslate nohighlight">\(W\)</span> is the
+factor in §1 and is <strong>not</strong> symmetric when the <span class="math notranslate nohighlight">\(N_i\)</span> differ inside an epoch.
+The projected precision is <span class="math notranslate nohighlight">\(W^{\mathsf T}QW\)</span>, so the TOA-space solve applies
+<span class="math notranslate nohighlight">\(W^{\mathsf T}\)</span>, not <span class="math notranslate nohighlight">\(W\)</span>.</p>
+</section>
+<section id="whitening-applying-w-w-mathsf-t-w-k-1">
+<h2>1. Whitening: applying <span class="math notranslate nohighlight">\(W\)</span> (<span class="math notranslate nohighlight">\(W^{\mathsf T}W = K^{-1}\)</span>)<a class="headerlink" href="#whitening-applying-w-w-mathsf-t-w-k-1" title="Link to this heading">#</a></h2>
+<p>For diagonal <span class="math notranslate nohighlight">\(K=\operatorname{diag}(\mathbf N)\)</span> this is just <span class="math notranslate nohighlight">\(W=\operatorname{diag}(\mathbf N^{-1/2})\)</span>,
+<span class="math notranslate nohighlight">\(\operatorname{logdet}K=\sum_i\log N_i\)</span>. That factor is symmetric, so <span class="math notranslate nohighlight">\(W^{\mathsf T}=W\)</span>.</p>
+<p>With ECORR, <span class="math notranslate nohighlight">\(K = D + F_{\rm ec}\Lambda F_{\rm ec}^{\mathsf T}\)</span> with
+<span class="math notranslate nohighlight">\(D=\operatorname{diag}(\mathbf N)\)</span>, <span class="math notranslate nohighlight">\(\Lambda=\operatorname{diag}(\mathbf P)\)</span>. The ECORR
+indicators are <strong>orthogonal</strong> (each TOA is in one epoch), so <span class="math notranslate nohighlight">\(F_{\rm ec}^{\mathsf T}D^{-1}F_{\rm ec}\)</span>
+is diagonal with entries</p>
+<div class="math notranslate nohighlight">
+\[u_k = \mathbf P_k\!\!\sum_{i\in\text{epoch }k}\!\frac{1}{N_i},\]</div>
+<p>and <span class="math notranslate nohighlight">\(K\)</span> decouples per epoch. A whitening factor — not the symmetric square root — is</p>
+<div class="math notranslate nohighlight">
+\[W = D^{-1/2} + D^{-1/2}F_{\rm ec}\,\operatorname{diag}(\alpha_k P_k)\,F_{\rm ec}^{\mathsf T}D^{-1},
+\qquad
+\alpha_k = \frac{(1+u_k)^{-1/2}-1}{u_k},\]</div>
+<p>with the safe limit <span class="math notranslate nohighlight">\(\alpha_k\to-\tfrac12\)</span> as <span class="math notranslate nohighlight">\(u_k\to0\)</span> (used below <span class="math notranslate nohighlight">\(u_k&lt;10^{-14}\)</span>). Acting on
+a vector <span class="math notranslate nohighlight">\(\mathbf x\)</span>, with <span class="math notranslate nohighlight">\(b_k=\mathbf P_k\sum_{i\in k}x_i/N_i\)</span>,</p>
+<div class="math notranslate nohighlight">
+\[(W\mathbf x)_i = \frac{x_i}{\sqrt{N_i}} + \frac{1}{\sqrt{N_i}}\sum_{k\ni i}\alpha_k b_k,
+\qquad
+(W^{\mathsf T}\mathbf x)_i = \frac{x_i}{\sqrt{N_i}} + \frac{1}{N_i}\sum_{k\ni i}\alpha_k P_k\sum_{j\in k}\frac{x_j}{\sqrt{N_j}},\]</div>
+<div class="math notranslate nohighlight">
+\[\operatorname{logdet}K = \sum_i\log N_i + \sum_k\log(1+u_k).\]</div>
+<p>This is exactly <code class="docutils literal notranslate"><span class="pre">smwhiten</span></code> / <code class="docutils literal notranslate"><span class="pre">SM_whiten_1d_fused</span></code> / <code class="docutils literal notranslate"><span class="pre">SM_whiten_2d_fused</span></code>, and
+<code class="docutils literal notranslate"><span class="pre">smwhiten_T</span></code> is the transpose (the <span class="math notranslate nohighlight">\(\log\!1p\)</span> form keeps <span class="math notranslate nohighlight">\(\operatorname{logdet}K\)</span>
+accurate). The same <span class="math notranslate nohighlight">\(W\)</span> whitens every column of <span class="math notranslate nohighlight">\(M\)</span> and <span class="math notranslate nohighlight">\(F\)</span>; the
+<span class="math notranslate nohighlight">\(\operatorname{logdet}K\)</span> is computed once and shared. <code class="docutils literal notranslate"><span class="pre">make_solve</span></code> maps the
+whitened residual back with <span class="math notranslate nohighlight">\(W^{\mathsf T}\)</span>.</p>
+</section>
+<section id="projection-is-the-sigma-varepsilon-2-to-infty-limit-exactly">
+<h2>2. Projection is the <span class="math notranslate nohighlight">\(\sigma_\varepsilon^2\to\infty\)</span> limit, exactly<a class="headerlink" href="#projection-is-the-sigma-varepsilon-2-to-infty-limit-exactly" title="Link to this heading">#</a></h2>
+<p>Let <span class="math notranslate nohighlight">\(P_A = A(A^{\mathsf T}A)^{-1}A^{\mathsf T}\)</span> be the orthogonal projector onto the whitened
+timing span and <span class="math notranslate nohighlight">\(Q = I - P_A\)</span>. With <span class="math notranslate nohighlight">\(\mathbf r_\perp = Q\mathbf y_w\)</span> and <span class="math notranslate nohighlight">\(B_\perp = QB\)</span>,
+marginalizing <span class="math notranslate nohighlight">\(\boldsymbol\varepsilon\)</span> and taking <span class="math notranslate nohighlight">\(\sigma_\varepsilon^2\to\infty\)</span> gives, up to
+an additive constant independent of <span class="math notranslate nohighlight">\(\theta\)</span> (so it cancels in any <span class="math notranslate nohighlight">\(\Delta\log L\)</span> and in any
+posterior over <span class="math notranslate nohighlight">\(\theta\)</span>):</p>
+<div class="math notranslate nohighlight">
+\[-2\log L =
+\underbrace{\mathbf r_\perp^{\mathsf T}\big(I + B_\perp\Phi B_\perp^{\mathsf T}\big)^{-1}\mathbf r_\perp}_{\text{projected quadratic}}
++ \operatorname{logdet}\!\big(I + B_\perp\Phi B_\perp^{\mathsf T}\big)
++ \underbrace{\operatorname{logdet}(A^{\mathsf T}A)}_{\text{timing Jacobian}}
++ \operatorname{logdet}K .\]</div>
+<p>The inner Woodbury reduces the first two terms to the small <span class="math notranslate nohighlight">\(m_{\rm gp}\)</span> space through
+<span class="math notranslate nohighlight">\(C = \Phi^{-1} + B_\perp^{\mathsf T}B_\perp\)</span>:</p>
+<div class="math notranslate nohighlight">
+\[\mathbf r_\perp^{\mathsf T}(I+B_\perp\Phi B_\perp^{\mathsf T})^{-1}\mathbf r_\perp
+= \mathbf r_\perp^{\mathsf T}\mathbf r_\perp
+- (B_\perp^{\mathsf T}\mathbf r_\perp)^{\mathsf T}C^{-1}(B_\perp^{\mathsf T}\mathbf r_\perp),
+\qquad
+\operatorname{logdet}(I+B_\perp\Phi B_\perp^{\mathsf T}) = \operatorname{logdet}\Phi + \operatorname{logdet}C .\]</div>
+<p>With <span class="math notranslate nohighlight">\(10^{40}\)</span> gone, <span class="math notranslate nohighlight">\(C\)</span> no longer contains the timing block — it is well conditioned and
+float32-safe.</p>
+<p><strong>Derivation.</strong> With <span class="math notranslate nohighlight">\(K_\varepsilon = K + \sigma_\varepsilon^2 MM^{\mathsf T}\)</span>, Woodbury gives
+<span class="math notranslate nohighlight">\(K_\varepsilon^{-1} = K^{-1} - K^{-1}M(\sigma_\varepsilon^{-2}I + M^{\mathsf T}K^{-1}M)^{-1}M^{\mathsf T}K^{-1}\)</span>.
+As <span class="math notranslate nohighlight">\(\sigma_\varepsilon^2\to\infty\)</span>,</p>
+<div class="math notranslate nohighlight">
+\[K_\varepsilon^{-1}\to K^{-1} - K^{-1}M(M^{\mathsf T}K^{-1}M)^{-1}M^{\mathsf T}K^{-1} = W^{\mathsf T}QW,\]</div>
+<p>the projected precision, and
+<span class="math notranslate nohighlight">\(\operatorname{logdet}K_\varepsilon = \operatorname{logdet}K + \operatorname{logdet}(M^{\mathsf T}K^{-1}M) + m_{\rm tm}\log\sigma_\varepsilon^2\)</span>;
+the last term is the dropped constant, and <span class="math notranslate nohighlight">\(M^{\mathsf T}K^{-1}M = A^{\mathsf T}A\)</span>.
+Substituting <span class="math notranslate nohighlight">\(W^{\mathsf T}QW\)</span> into the quadratic and the Fourier Woodbury yields the boxed
+result. <span class="math notranslate nohighlight">\(\blacksquare\)</span></p>
+<p><strong>Why whiten first (float32).</strong> The projected Gram <span class="math notranslate nohighlight">\(B_\perp^{\mathsf T}B_\perp\)</span> must be formed
+as the inner product of the <em>already projected</em> design
+<span class="math notranslate nohighlight">\(B_\perp = B - A(A^{\mathsf T}A)^{-1}A^{\mathsf T}B\)</span>, <strong>not</strong> as <span class="math notranslate nohighlight">\(F^{\mathsf T}K^{-1}F\)</span> minus a
+correction. The low-frequency Fourier modes overlap the timing polynomials strongly, so
+<span class="math notranslate nohighlight">\(F^{\mathsf T}K^{-1}F\)</span> has large entries that nearly cancel against the correction —
+catastrophic in float32. Doing the subtraction at the well-scaled, <span class="math notranslate nohighlight">\(O(1)\)</span> whitened-vector
+level and <em>then</em> summing squares keeps it safe. This is the whole reason for the whitening
+step (§1).</p>
+</section>
+<section id="compatibility-with-clogl-sampled-coefficients">
+<h2>3. Compatibility with <code class="docutils literal notranslate"><span class="pre">clogL</span></code> (sampled coefficients)<a class="headerlink" href="#compatibility-with-clogl-sampled-coefficients" title="Link to this heading">#</a></h2>
+<p>In the decentered path the Fourier coefficients <span class="math notranslate nohighlight">\(\mathbf a\)</span> are sampled and only
+<span class="math notranslate nohighlight">\(\boldsymbol\varepsilon\)</span> is marginalized. Because <span class="math notranslate nohighlight">\(Q\)</span> is linear, marginalizing
+<span class="math notranslate nohighlight">\(\boldsymbol\varepsilon\)</span> out of <span class="math notranslate nohighlight">\(\mathbf y - F\mathbf a\)</span> commutes with subtracting <span class="math notranslate nohighlight">\(B\mathbf a\)</span>:</p>
+<div class="math notranslate nohighlight">
+\[Q(\mathbf y_w - B\mathbf a) = \mathbf r_\perp - B_\perp\mathbf a,\]</div>
+<p>so</p>
+<div class="math notranslate nohighlight">
+\[\mathrm{clogL}(\mathbf a) = -\tfrac12\big\|\mathbf r_\perp - B_\perp\mathbf a\big\|^2
+- \tfrac12\big[\operatorname{logdet}K + \operatorname{logdet}(A^{\mathsf T}A)\big]
++ \log p(\mathbf a).\]</div>
+<p>Project once (independent of <span class="math notranslate nohighlight">\(\mathbf a\)</span>); the sampled-coefficient likelihood then runs on
+<span class="math notranslate nohighlight">\(\mathbf r_\perp, B_\perp\)</span>, with the timing <span class="math notranslate nohighlight">\(\operatorname{logdet}\)</span> an additive constant in
+<span class="math notranslate nohighlight">\(\mathbf a\)</span>. So projection is <strong>not</strong> restricted to the marginal <span class="math notranslate nohighlight">\(\log L\)</span>. (This is where the
+earlier “marginal <span class="math notranslate nohighlight">\(\log L\)</span> only” claim was wrong.)</p>
+</section>
+<section id="the-timing-model-corrections-are-recoverable">
+<h2>4. The timing-model corrections are recoverable<a class="headerlink" href="#the-timing-model-corrections-are-recoverable" title="Link to this heading">#</a></h2>
+<p>Under the flat prior, the conditional mean of the timing coefficients given data and
+hyperparameters is the GLS estimate</p>
+<div class="math notranslate nohighlight">
+\[\hat{\boldsymbol\varepsilon}
+= (M^{\mathsf T}K^{-1}M)^{-1}M^{\mathsf T}K^{-1}(\mathbf y - F\hat{\mathbf a})
+= (A^{\mathsf T}A)^{-1}A^{\mathsf T}(\mathbf y_w - B\hat{\mathbf a}),\]</div>
+<p>i.e. exactly the regression coefficients the projection already computes (<code class="docutils literal notranslate"><span class="pre">coeffr</span></code> for
+<span class="math notranslate nohighlight">\(\hat{\mathbf a}=0\)</span>, corrected by <span class="math notranslate nohighlight">\(-(A^{\mathsf T}A)^{-1}A^{\mathsf T}B\,\hat{\mathbf a}\)</span>). The
+joint timing×Fourier cross-covariance is
+<span class="math notranslate nohighlight">\(-(A^{\mathsf T}A)^{-1}A^{\mathsf T}B\,\operatorname{cov}(\hat{\mathbf a})\)</span>. So projection does
+<strong>not</strong> discard the timing corrections; it produces them. To reproduce the full-Woodbury
+<code class="docutils literal notranslate"><span class="pre">cond</span></code> output (<code class="docutils literal notranslate"><span class="pre">metamath.py:80</span></code>, the joint coefficient posterior mean), back-substitute
+<span class="math notranslate nohighlight">\(\hat{\boldsymbol\varepsilon}\)</span> from the projection pieces after the Fourier solve.</p>
+<p>The only thing projection removes is the explicit <span class="math notranslate nohighlight">\(10^{40}\)</span> block in one joint Gaussian; the
+estimates and covariances it stood for are all recoverable, more accurately, from the
+projected solve.</p>
+</section>
+<section id="decision">
+<h2>Decision<a class="headerlink" href="#decision" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p>Projection is the <strong>default-quality, float32-safe</strong> way to marginalize the timing model,
+switched on per model by an explicit <code class="docutils literal notranslate"><span class="pre">makegp_timing(...,</span> <span class="pre">project=True)</span></code> flag (opt-in, so
+existing models stay byte-identical — ADR 0003’s no-surprises stance).</p></li>
+<li><p>It serves the <strong>marginal <span class="math notranslate nohighlight">\(\log L\)</span> and the <code class="docutils literal notranslate"><span class="pre">clogL</span></code>/decentered path</strong>.</p></li>
+<li><p>Timing-model corrections are obtained by back-substituting <span class="math notranslate nohighlight">\(\hat{\boldsymbol\varepsilon}\)</span>
+from the projection regression coefficients — no separate un-projected solve is required in
+principle. (Implementation may keep the un-projected Woodbury available as the conditional
+path until the back-substitution is wired; that is an implementation choice, not a math
+limitation.)</p></li>
+</ul>
+</section>
+<section id="status-provenance">
+<h2>Status / provenance<a class="headerlink" href="#status-provenance" title="Link to this heading">#</a></h2>
+<p>Math is standard GLS / flat-prior marginalization; matches the <code class="docutils literal notranslate"><span class="pre">_projection_products</span></code> and
+<code class="docutils literal notranslate"><span class="pre">SM_whiten_*</span></code> implementations on <code class="docutils literal notranslate"><span class="pre">meyers-academic/discovery&#64;whitening_and_safe_solves</span></code>
+(matrix backend). A LaTeX manuscript Patrick uploaded earlier may state the same result — not
+in this repo; reconcile if re-supplied. For larger-than-NG15 datasets the residual sampled-GP
+cancellation still needs reference+delta (ADR 0003, <code class="docutils literal notranslate"><span class="pre">research_nested.md</span></code>);
+projection handles the timing-model (flat-prior) cancellation, which is the NG15-scale fix.</p>
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#model">Model</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#whitening-applying-w-w-mathsf-t-w-k-1">1. Whitening: applying <span class="math notranslate nohighlight">\(W\)</span> (<span class="math notranslate nohighlight">\(W^{\mathsf T}W = K^{-1}\)</span>)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#projection-is-the-sigma-varepsilon-2-to-infty-limit-exactly">2. Projection is the <span class="math notranslate nohighlight">\(\sigma_\varepsilon^2\to\infty\)</span> limit, exactly</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#compatibility-with-clogl-sampled-coefficients">3. Compatibility with <code class="docutils literal notranslate"><span class="pre">clogL</span></code> (sampled coefficients)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-timing-model-corrections-are-recoverable">4. The timing-model corrections are recoverable</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#decision">Decision</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#status-provenance">Status / provenance</a></li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="../../../_sources/design/single_precision/adr/0004-timing-model-projection.md.txt">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2026, Michele Vallisneri.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.1.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

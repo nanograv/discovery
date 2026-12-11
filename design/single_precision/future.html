@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Future work — single precision &#8212; Discovery 0.6.0 documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../_static/plot_directive.css" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx_autodoc_typehints.css?v=057ac668" />
+    <link rel="stylesheet" type="text/css" href="../../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+
+    <script src="../../_static/documentation_options.js?v=8fa8b3e9"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'design/single_precision/future';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="../../_static/searchtools.js"></script>
+    <script src="../../_static/language_data.js"></script>
+    <script src="../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">Discovery 0.6.0 documentation</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../installation.html">
+    Installation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../quickstart.html">
+    Quick Start
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guide/overview.html">
+    Overview
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guide/model_summary.html">
+    Inspecting a model
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/basic_likelihood.html">
+    Basic Likelihood
+  </a>
+</li>
+
+            <li class="nav-item dropdown">
+                <button class="btn dropdown-toggle nav-item" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false"
+                aria-controls="pst-nav-more-links">
+                    More
+                </button>
+                <ul id="pst-nav-more-links" class="dropdown-menu">
+                    
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../tutorials/curn_example.html">
+    How best to run a CURN model
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../tutorials/params_example.html">
+    Fast likelihood evaluation with Params
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../tutorials/optimal_statistic.html">
+    Optimal Statistic
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../tutorials/simulations.html">
+    Simulations
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../tutorials/cookbook_models.html">
+    Model cookbook
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../tutorials/cw_extsignal_example.html">
+    Sampling a continuous-wave signal on its own Fourier basis
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../examples.html">
+    More examples
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../components/noise_signals.html">
+    Noise and Signal Components
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../components/chromatic_noise.html">
+    Chromatic noise analyses
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../components/priors_spectra.html">
+    GP Priors and Spectra
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../components/orf.html">
+    Overlap Reduction Functions
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../components/delays.html">
+    Deterministic Delays
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../guide/data_model.html">
+    Data Model
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../guide/pulsar_data.html">
+    Pulsar Data
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../advanced/conditional_sampling.html">
+    Conditional Sampling of GP Coefficients
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../advanced/single_precision.html">
+    Single-precision likelihoods (and the reference–delta trick)
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../metamatrix.html">
+    Metamatrix: graph-based kernels (user guide)
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../api/index.html">
+    API Reference
+  </a>
+</li>
+
+                </ul>
+            </li>
+            
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+        
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../installation.html">
+    Installation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../quickstart.html">
+    Quick Start
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guide/overview.html">
+    Overview
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guide/model_summary.html">
+    Inspecting a model
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/basic_likelihood.html">
+    Basic Likelihood
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/curn_example.html">
+    How best to run a CURN model
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/params_example.html">
+    Fast likelihood evaluation with Params
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/optimal_statistic.html">
+    Optimal Statistic
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/simulations.html">
+    Simulations
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/cookbook_models.html">
+    Model cookbook
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/cw_extsignal_example.html">
+    Sampling a continuous-wave signal on its own Fourier basis
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../examples.html">
+    More examples
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../components/noise_signals.html">
+    Noise and Signal Components
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../components/chromatic_noise.html">
+    Chromatic noise analyses
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../components/priors_spectra.html">
+    GP Priors and Spectra
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../components/orf.html">
+    Overlap Reduction Functions
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../components/delays.html">
+    Deterministic Delays
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guide/data_model.html">
+    Data Model
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../guide/pulsar_data.html">
+    Pulsar Data
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../advanced/conditional_sampling.html">
+    Conditional Sampling of GP Coefficients
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../advanced/single_precision.html">
+    Single-precision likelihoods (and the reference–delta trick)
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../metamatrix.html">
+    Metamatrix: graph-based kernels (user guide)
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../api/index.html">
+    API Reference
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+      </div>
+    
+  </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Future work — single precision</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="future-work-single-precision">
+<h1>Future work — single precision<a class="headerlink" href="#future-work-single-precision" title="Link to this heading">#</a></h1>
+<p>Deferred ideas. Not started. Each entry: what, why, and a rough how.
+Product docs: <a class="reference internal" href="../../metamatrix.html"><span class="std std-doc">Metamatrix user guide</span></a>,
+<a class="reference internal" href="../../metamatrix_dev.html"><span class="std std-doc">developer guide</span></a>, <a class="reference internal" href="../../advanced/single_precision.html"><span class="doc std std-doc">tutorial</span></a>.</p>
+<section id="configurable-pin-set">
+<h2>1. Configurable pin set<a class="headerlink" href="#configurable-pin-set" title="Link to this heading">#</a></h2>
+<p><strong>What.</strong> Today the float64 pins are hardcoded in <code class="docutils literal notranslate"><span class="pre">metamath.woodbury</span></code>
+(<code class="docutils literal notranslate"><span class="pre">g.pin_f64(ytNmy)</span></code>, <code class="docutils literal notranslate"><span class="pre">g.pin_f64(lN)</span></code>, <code class="docutils literal notranslate"><span class="pre">g.pin_f64(lP)</span></code>). The set of pinned
+quantities is fixed in the kernel math. Make <em>which</em> quantities are pinned a
+config choice, without editing the kernel math.</p>
+<p><strong>Why.</strong></p>
+<ul class="simple">
+<li><p>The design (see the single-precision design README) left an explicit open question: which of
+<code class="docutils literal notranslate"><span class="pre">{ytNmy,</span> <span class="pre">lN,</span> <span class="pre">lP,</span> <span class="pre">lS,</span> <span class="pre">ld}</span></code> should be pins. Confirming that wants experiments on
+different datasets, not code edits.</p></li>
+<li><p>Lets us run accuracy/perf sweeps: is <code class="docutils literal notranslate"><span class="pre">lP</span></code> ever load-bearing? does pinning <code class="docutils literal notranslate"><span class="pre">lS</span></code>
+(and paying for a float64 Cholesky) ever actually help on a big array?</p></li>
+</ul>
+<p><strong>How (sketch).</strong> Move from a boolean to a <em>label</em>, and split intent (in the
+math) from policy (in config):</p>
+<ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">Node.pin</span></code> becomes <code class="docutils literal notranslate"><span class="pre">Optional[str]</span></code> (a label) instead of <code class="docutils literal notranslate"><span class="pre">bool</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">GraphBuilder.pin_f64(sym,</span> <span class="pre">key=&quot;ytNmy&quot;)</span></code> tags a node with its label. Still pure
+graph intent — the kernel math advertises the <em>candidates</em>; it does not decide
+which are active. House rule (methods return graphs) preserved.</p></li>
+<li><p>The policy lives in config and is read at materialization (<code class="docutils literal notranslate"><span class="pre">func()</span></code> boundary),
+in <code class="docutils literal notranslate"><span class="pre">_dtype_map</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">active</span> <span class="o">=</span> <span class="n">utils</span><span class="o">.</span><span class="n">active_pins</span><span class="p">()</span>          <span class="c1"># default: all known labels</span>
+<span class="n">pinned</span> <span class="o">=</span> <span class="p">[</span><span class="n">name</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">graph</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+          <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="s2">"pin"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">in</span> <span class="n">active</span><span class="p">]</span>
+</pre></div>
+</div>
+</li>
+<li><p><code class="docutils literal notranslate"><span class="pre">utils.config(pins=&quot;all&quot;</span> <span class="pre">|</span> <span class="pre">None</span> <span class="pre">|</span> <span class="pre">{&quot;ytNmy&quot;,</span> <span class="pre">&quot;lN&quot;})</span></code> selects the set. Default
+“all” = exactly today’s behavior, so it’s a pure superset and the existing
+tests stay green.</p></li>
+<li><p>Add a test: a disabled pin really drops that node to the working dtype (the
+dtype map no longer marks it / its cone float64).</p></li>
+</ul>
+<p><strong>Cost.</strong> ~3 small touchpoints (<code class="docutils literal notranslate"><span class="pre">Node</span></code>, <code class="docutils literal notranslate"><span class="pre">_dtype_map</span></code>, <code class="docutils literal notranslate"><span class="pre">pin_f64</span></code> signature) + the
+config knob + one test. Default-preserving.</p>
+<p><strong>Pairs with</strong> the graph visualization (below): once pins have labels, the
+visualization can show <em>which</em> pin each float64 region traces back to.</p>
+</section>
+<section id="unify-the-two-paths-make-the-reference-impotent-when-none-is-supplied">
+<h2>2. Unify the two paths — make the reference “impotent” when none is supplied<a class="headerlink" href="#unify-the-two-paths-make-the-reference-impotent-when-none-is-supplied" title="Link to this heading">#</a></h2>
+<p><strong>What.</strong> Today every refdelta kernel has a <em>twin</em>: <code class="docutils literal notranslate"><span class="pre">vectorwoodbury</span></code> vs
+<code class="docutils literal notranslate"><span class="pre">vectorwoodbury_refdelta</span></code>, <code class="docutils literal notranslate"><span class="pre">globalwoodbury_fused</span></code> vs
+<code class="docutils literal notranslate"><span class="pre">globalwoodbury_fused_refdelta</span></code>, and the kernels branch on whether a frozen
+<code class="docutils literal notranslate"><span class="pre">P_ref</span></code> is present (ADR 0003 opt-in). That is two code paths to maintain.</p>
+<p><strong>Why.</strong> When <code class="docutils literal notranslate"><span class="pre">reference=None</span></code> there is no reason we cannot just construct a
+reference covariance that is <em>impotent</em> — i.e. set Φ_ref ≡ Φ (the live prior) so
+every increment is identically zero and logL = logL_ref exactly. If the
+no-reference case is expressible as “refdelta with a self-cancelling reference”,
+the <strong>non-refdelta paths can be deleted</strong>: one kernel per level instead of two.</p>
+<p><strong>How (sketch).</strong></p>
+<ul class="simple">
+<li><p>When no reference is supplied, feed the refdelta graph <code class="docutils literal notranslate"><span class="pre">Pinv_ref</span> <span class="pre">=</span> <span class="pre">Pinv</span></code> (the
+<em>same</em> live leaf, not a frozen constant). Then ΔΦ = Φ − Φ_ref = 0, ΔD = 0, all
+Δ-quantities vanish, and <code class="docutils literal notranslate"><span class="pre">logL_ref</span></code> carries the whole answer.</p></li>
+<li><p>Care needed: with Φ_ref = Φ live, <code class="docutils literal notranslate"><span class="pre">logL_ref</span></code> no longer folds to an f64 constant
+(it now depends on params), so the f64/f32 dtype intent has to be re-checked —
+the reference solve must run at working dtype in that mode, and we lose the
+“reference folds to f64” trick. So this is a <em>code-simplification</em> refactor, not
+a free precision win; verify it stays byte-identical to today’s non-refdelta path
+(the parity tests in <code class="docutils literal notranslate"><span class="pre">tests/metamatrix/</span></code> are the guard).</p></li>
+<li><p>If the dtype story gets awkward, an alternative is keeping one kernel that
+<em>internally</em> skips the increment branch when ref is the live leaf — still one
+function, one set of tests.</p></li>
+</ul>
+<p><strong>Cost.</strong> A focused refactor of the four kernels + their routing in
+<code class="docutils literal notranslate"><span class="pre">likelihood_metamath.py</span></code>; the payoff is roughly halving the kernel surface area.</p>
+</section>
+<section id="pin-the-outer-increment-assembly-to-f64-tighten-the-hd-floor-3-decades">
+<h2>3. Pin the outer increment-assembly to f64 (tighten the HD floor ~3 decades)<a class="headerlink" href="#pin-the-outer-increment-assembly-to-f64-tighten-the-hd-floor-3-decades" title="Link to this heading">#</a></h2>
+<p><strong>What.</strong> Prior fused-HD refdelta experiments put the f32 floor near ~1e-2,
+while the increment itself is only ~10 (≈6 orders below |logL|), so the ideal
+floor is ~f32-eps×10 ≈ 1e-5. The ~1000× gap is f32 roundoff in the <em>outer</em>
+increment-assembly matrix ops, whose operands span a huge dynamic range
+(GW-block Φ⁻¹ ~ 1e10, covariances ~1e-12).</p>
+<p><strong>Why.</strong> The outer GW block is small (≤ npsr·14, ~630×630 at 45 psr), so pinning
+its increment assembly to f64 is nearly free, and there are ~3 decades on the
+table. The big <em>inner</em> batched Cholesky stays f32 (that is the speed win — must
+not be pinned).</p>
+<p><strong>How (sketch).</strong> In <code class="docutils literal notranslate"><span class="pre">globalwoodbury_fused_refdelta</span></code>, <code class="docutils literal notranslate"><span class="pre">combine_f64</span></code>/<code class="docutils literal notranslate"><span class="pre">pin_f64</span></code> the
+outer-only nodes: <code class="docutils literal notranslate"><span class="pre">dD_gw</span> <span class="pre">=</span> <span class="pre">−Pm·ΔΦ_gw·Pmr</span></code>, the dense outer <code class="docutils literal notranslate"><span class="pre">inv</span></code>/<code class="docutils literal notranslate"><span class="pre">ΔΦ_gw</span></code>, and the
+outer cross-term <code class="docutils literal notranslate"><span class="pre">cho_solve(cf,</span> <span class="pre">dbt</span> <span class="pre">−</span> <span class="pre">dK·nu_ref)</span></code>. Re-measure against the
+float64 fused path (see <code class="docutils literal notranslate"><span class="pre">tests/single_precision/</span></code>); pairs naturally with item 1
+(configurable pin set) so the outer-pin policy is a knob, not hardcoded.</p>
+</section>
+<section id="re-measure-scaling-and-the-gpu-floor">
+<h2>4. Re-measure scaling and the GPU floor<a class="headerlink" href="#re-measure-scaling-and-the-gpu-floor" title="Link to this heading">#</a></h2>
+<p><strong>What.</strong> The precision and cost figures quoted in the user guide come from a
+12-pulsar HD model. Still open: repeating the measurement at 45 and 67 pulsars
+on GPU, and checking whether <code class="docutils literal notranslate"><span class="pre">jax_default_matmul_precision='highest'</span></code> removes
+the TF32 floor (~1e-2) of the reference+delta float32 path on GPU.</p>
+</section>
+<section id="add-future-items-below-as-they-come-up">
+<h2>(add future items below as they come up)<a class="headerlink" href="#add-future-items-below-as-they-come-up" title="Link to this heading">#</a></h2>
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#configurable-pin-set">1. Configurable pin set</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#unify-the-two-paths-make-the-reference-impotent-when-none-is-supplied">2. Unify the two paths — make the reference “impotent” when none is supplied</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pin-the-outer-increment-assembly-to-f64-tighten-the-hd-floor-3-decades">3. Pin the outer increment-assembly to f64 (tighten the HD floor ~3 decades)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#re-measure-scaling-and-the-gpu-floor">4. Re-measure scaling and the GPU floor</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#add-future-items-below-as-they-come-up">(add future items below as they come up)</a></li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="../../_sources/design/single_precision/future.md.txt">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2026, Michele Vallisneri.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.1.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

@@ -30,8 +30,8 @@ deterministic delays in general, see :doc:`delays`.
 What is actually being inferred
 -------------------------------
 
-Every chromatic signal in discovery factorizes into a quantity that varies in time and a
-scaling that depends only on radio frequency:
+Every chromatic signal in Discovery factorizes into a quantity that varies in
+time and a scaling factor that depends only on radio frequency:
 
 .. math::
 
@@ -129,9 +129,9 @@ imposes a distinctive annual time structure that neither DM nor scattering noise
 Dispersion measure (DM) noise
 -----------------------------
 
-Cold-plasma dispersion delays the arrival of a pulse by :math:`\propto \mathrm{DM}/\nu^2`,
+The delay in pulse arrival due to cold-plasma dispersion is proportional to :math:`\mathrm{DM}/\nu^2`,
 so DM noise is the :math:`\alpha = 2` case, with :math:`\alpha` held fixed rather than
-fitted. In discovery this is a choice of *basis*: :func:`~discovery.signals.fourierbasis_dm`
+fitted. In Discovery, this is a choice of *basis*: :func:`~discovery.signals.fourierbasis_dm`
 is exactly :func:`~discovery.signals.fourierbasis` with every row multiplied by
 :math:`(f_\mathrm{ref}/\nu)^2`.
 
@@ -768,8 +768,8 @@ workflow for computational expediency is to run single-pulsar noise analyses fir
 then hold the chromatic noise at its measured values while sampling in the rest of the model.
 Discovery supports this directly: pass a noise dictionary to a GP factory,
 and if it supplies values for **all** of that GP's hyperparameters, the factory evaluates
-the prior once at build time and returns a cached :class:`~discovery.matrix.ConstantGP`
-instead of a sampled :class:`~discovery.matrix.VariableGP`.
+the prior once at build time and returns a cached :class:`~discovery.utils.ConstantGP`
+instead of a sampled :class:`~discovery.utils.VariableGP`.
 
 .. code-block:: python
 
