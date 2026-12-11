@@ -2505,11 +2505,15 @@ def makedelay(psr, delay, components=None, common=[], name='delay'):
     argspec = inspect.getfullargspec(delay)
     args = argspec.args + [arg for arg in argspec.kwonlyargs if arg not in argspec.kwonlydefaults]
 
+    # Only the leading arguments that are Pulsar attributes are filled from psr;
+    # the first other argument and everything after it are free parameters.
+    nbound = next((i for i, arg in enumerate(args) if not hasattr(psr, arg)), len(args))
+
     argmap = {arg: (arg if arg in common else f'{name}_{arg}' if f'{name}_{arg}' in common else f'{psr.name}_{name}_{arg}') +
                    (f'({components})' if (argspec.annotations.get(arg) == typing.Sequence and components is not None) else '')
-              for arg in args if not hasattr(psr, arg)}
+              for arg in args[nbound:]}
 
-    psrpars = {arg: utils.jnparray(getattr(psr, arg)) for arg in args if hasattr(psr, arg)}
+    psrpars = {arg: utils.jnparray(getattr(psr, arg)) for arg in args[:nbound]}
 
     def delayfunc(params):
         return delay(**psrpars, **{arg: params[argname] for arg,argname in argmap.items()})
