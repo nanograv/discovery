@@ -23,26 +23,31 @@ A first look
 produces a snapshot like::
 
    discovery model summary   (backend: matrix, float64)
-   ==============================================================================
+   ============================================================================================
    PulsarLikelihood - B1855+09   (7758 TOAs)
-   ------------------------------------------------------------------------------
-   signal                kind                              basis           free
-   measurement           white noise                       -                  0
+   --------------------------------------------------------------------------------------------
+   signal                kind                              basis           free  coefficients
+   --------------------------------------------------------------------------------------------
+   measurement           white noise                       -                  0  -
        . B1855+09_430_ASP_efac  (fixed)
        ...
-   ecorrGP               GP, fixed prior                   7758 x 360         0
-   timingmodel           GP, fixed prior                   7758 x 166         0
-   rednoise              GP, variable prior                7758 x 60          2
+   ecorrGP               GP, fixed prior                   7758 x 360         0  marginalized
+   timingmodel           GP, fixed prior                   7758 x 166         0  marginalized
+   rednoise              GP, variable prior                7758 x 60          2  sampled
        + B1855+09_rednoise_log10_A  [-20, -11]
        + B1855+09_rednoise_gamma  [0, 7]
-   ==============================================================================
+   ============================================================================================
    pulsars: 1   free params: 2   fixed: 8   common: 0
    total basis dimension: 586
+   coefficients: as treated by clogL (logL marginalizes every GP)
 
 Each signal row shows its name, what kind of object it is, the shape of its
-design (basis) matrix as *(number of TOAs) x (number of basis functions)*, and
-how many free parameters it carries. By default, both kinds of parameters are
-listed beneath each signal: the free parameters with their uniform prior ranges, and the fixed
+design (basis) matrix as *(number of TOAs) x (number of basis functions)*,
+how many free parameters it carries, and whether ``clogL`` takes the GP's
+coefficients as parameters (``sampled``) or integrates them out
+(``marginalized``); ``logL`` marginalizes every GP. By default the free and
+fixed parameters are listed beneath each
+signal: the free parameters with their uniform prior ranges, and the fixed
 parameters (e.g. white noise pinned from a noise dictionary) with a ``(fixed)``
 marker (see *Toggles* below to change this).
 

@@ -7,7 +7,7 @@ opt-in (`ds.config(kernels="metamath")`); the default remains `matrix`. This
 document is only the remaining **cutover** once maintainers sign off, and
 after the default has been flipped to metamath.
 
-Living summary: [Metamatrix developer guide](../../metamatrix_dev.md) §11.
+Living summary: [Metamatrix developer guide](../../metamatrix_dev.md) §12.
 Constructor coverage: [parity_coverage.md](parity_coverage.md).
 
 ## Preconditions
