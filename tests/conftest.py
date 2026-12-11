@@ -2,6 +2,7 @@ import copy
 import functools
 from pathlib import Path
 
+import jax
 import numpy as np
 import pytest
 import scipy.linalg
@@ -12,6 +13,13 @@ DATA = Path(__file__).resolve().parent.parent / "data"
 def pytest_addoption(parser):
     parser.addoption("--full-pulsars", action="store_true",
                      help="run every test on the full pulsar datasets (slow)")
+
+
+def pytest_configure(config):
+    # Most of the run time is JAX compiling the same functions again and again. Keep
+    # them in .pytest_cache, which xdist workers share.
+    jax.config.update("jax_compilation_cache_dir", str(config.cache.mkdir("jax")))
+    jax.config.update("jax_persistent_cache_min_compile_time_secs", 0)
 
 
 def _thin(psr, epochs=20, toas_per_epoch=6):
