@@ -80,7 +80,7 @@ def test_reference_matches_baseline_f64(psrs, recipe):
     catastrophically in the Woodbury expansion, and the result varies between
     machines (up to 3e-9 relative seen in CI). Tighten this once that
     cancellation is removed; that is work in progress elsewhere (Yu, Meyers,
-    van Haasteren)."""
+    van Haasteren, et al.)."""
     with _metamath():
         base = recipe(psrs)
         params = base.logL.params
