@@ -8,7 +8,7 @@ import jax
 jax.config.update('jax_enable_x64', True)
 import jax.numpy as jnp
 
-from discovery import const, matrix, solar
+from discovery import const, _kernels as matrix, solar  # matrix.X follows the active kernel
 from discovery.solar import (
     theta_impact,
     dm_solar,

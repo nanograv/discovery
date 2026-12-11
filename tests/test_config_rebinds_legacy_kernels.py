@@ -13,7 +13,7 @@ import numpy as np
 import pytest
 
 import discovery as ds
-from discovery import matrix, prior, utils
+from discovery import likelihood, matrix, prior, utils
 
 
 @pytest.fixture(autouse=True)
@@ -72,3 +72,11 @@ def test_legacy_config_roundtrip():
     assert matrix.matrix_norm == 1.0
     assert matrix.matrix_factor is utils.matrix_factor
     assert ds.config() == kernels
+
+
+def test_legacy_likelihood_rejects_metamath_kernels():
+    ds.config(kernels="metamath")
+    y = np.zeros(3)
+    likelihood.PulsarLikelihood([y, matrix.NoiseMatrix1D_novar(y + 1.0)])  # explicit legacy pieces
+    with pytest.raises(TypeError, match="discovery.PulsarLikelihood"):
+        likelihood.PulsarLikelihood([y, ds.NoiseMatrix1D_novar(y + 1.0)])

@@ -25,7 +25,7 @@ try:
 except _PackageNotFoundError:  # imported from a source tree that was never installed
     __version__ = "0+unknown"
 
-_KERNELS = "matrix"
+_KERNELS = "metamath"
 _LIKELIHOOD_CLASSES = ("PulsarLikelihood", "GlobalLikelihood", "ArrayLikelihood")
 
 
@@ -55,7 +55,8 @@ def config(kernels=None, **kwargs):
 
         When called, rebinds `discovery.PulsarLikelihood`,
         `discovery.GlobalLikelihood`, and `discovery.ArrayLikelihood` to the
-        corresponding classes from the chosen module. Existing class
+        corresponding classes from the chosen module, and the kernel classes
+        (`discovery.NoiseMatrix1D_novar`, etc.) likewise. Existing class
         references already imported into user code are NOT updated — call
         `config()` before constructing models.
 
@@ -98,7 +99,11 @@ def config(kernels=None, **kwargs):
     pkg = sys.modules[__name__]
     for name in _LIKELIHOOD_CLASSES:
         setattr(pkg, name, getattr(_src, name))
+    for name in _kernels._METAMATH:
+        setattr(pkg, name, getattr(_kernels, name))
 
     _KERNELS = kernels
 
 
+# Bind the top-level names to the default kernels.
+config(kernels=_KERNELS)

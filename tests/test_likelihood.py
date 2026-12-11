@@ -535,13 +535,15 @@ class TestLikelihood:
         T = ds.getspan(psrs)
 
         N = self._varF_only_model(psrs[0], T).N
-        assert type(N).__name__ == 'WoodburyKernel_varNP'
-
         T0 = np.ones((len(psrs[0].toas), 1))
         alpha = 'B1855+09_chrom_gp_alpha'
-        for fn in [N.make_solve_1d(), N.make_solve_2d(),
-                   N.make_kernelsolve(psrs[0].residuals, T0),
-                   N.make_kernelterms(psrs[0].residuals, T0)]:
+        kterms = N.make_kernelterms(psrs[0].residuals, T0)
+        if ds.config() == 'matrix':
+            assert type(N).__name__ == 'WoodburyKernel_varNP'
+            fns = [N.make_solve_1d(), N.make_solve_2d(), kterms]
+        else:
+            fns = [ds.metamatrix.func(graph) for graph in (N.make_solve, kterms)]
+        for fn in [*fns, N.make_kernelsolve(psrs[0].residuals, T0)]:
             assert alpha in fn.params
 
         gl = ds.GlobalLikelihood([self._varF_only_model(psr, T) for psr in psrs],
@@ -559,14 +561,14 @@ class TestConditionalAllVariable:
         return load_pulsar("B1855+09")
 
     def test_conditional_variable_timing_plus_red(self, psr):
-        N = ds.matrix.NoiseMatrix1D_novar(psr.toaerrs ** 2)
+        N = ds.NoiseMatrix1D_novar(psr.toaerrs ** 2)
         tm = ds.makegp_timing(psr, svd=True, variable=True)
         # name="rednoise" so params match priordict_standard (not bare "red")
         red = ds.makegp_fourier(psr, ds.powerlaw, components=10, name="rednoise")
         like = ds.PulsarLikelihood([psr.residuals, N, tm, red])
 
-        assert type(like.N).__name__ == "WoodburyKernel_varP"
-        assert isinstance(like.N.N, ds.matrix.NoiseMatrix)
+        assert type(like.N).__name__ == ("WoodburyKernel_varP" if ds.config() == "matrix" else "WoodburyKernel")
+        assert like.N.N is N
 
         p0 = ds.sample_uniform(like.logL.params)
         mu, cf = like.conditional(p0)
@@ -591,10 +593,10 @@ class TestConditionalAllVariable:
 
     def test_conditional_red_only_does_not_crash(self, psr):
         """Minimal simple-branch smoke: measurement + one variable Fourier GP."""
-        N = ds.matrix.NoiseMatrix1D_novar(psr.toaerrs ** 2)
+        N = ds.NoiseMatrix1D_novar(psr.toaerrs ** 2)
         red = ds.makegp_fourier(psr, ds.powerlaw, components=10, name="rednoise")
         like = ds.PulsarLikelihood([psr.residuals, N, red])
-        assert type(like.N).__name__ == "WoodburyKernel_varP"
+        assert type(like.N).__name__ == ("WoodburyKernel_varP" if ds.config() == "matrix" else "WoodburyKernel")
 
         p0 = ds.sample_uniform(like.logL.params)
         mu, cf = like.conditional(p0)

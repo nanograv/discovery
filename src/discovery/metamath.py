@@ -1293,6 +1293,7 @@ class NoiseMatrixSM(Kernel):
         self.F = F            # exposure matrix (n_toa, n_epoch), constant
         self.P = P            # callable: params -> per-epoch variance (n_epoch,)
         self.Uind = jnp.array(make_uind(F))
+        self.params = sorted({*getattr(N, 'params', []), *getattr(P, 'params', [])})
 
     @property
     def make_solve(self):
@@ -1352,6 +1353,7 @@ class NoiseMatrix(Kernel):
         # matrix.NoiseMatrix*_var classes expose the callable as `getN`; alias
         # for compat with signals.py construction (e.g. NoiseMatrixSM_var(..., egp.Phi.getN))
         self.getN = N
+        self.params = list(getattr(N, 'params', []))
 
     def make_sample(self):
         """Sample x ~ N(0, N). Dispatches on N.ndim at runtime: 1D → diag, 2D → cholesky."""

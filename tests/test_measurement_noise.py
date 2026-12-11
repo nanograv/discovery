@@ -1,6 +1,6 @@
 import numpy as np
 import pytest
-from discovery import signals, matrix
+from discovery import signals, _kernels as matrix  # follows the active kernel
 from pathlib import Path
 
 class MockPulsar:
@@ -529,8 +529,10 @@ def test_ecorr_gp_vs_noise_equivalence():
     # but should give the same results for solve_1d
     np.random.seed(42)  # For reproducibility
     y = np.random.randn(len(psr.toas))
-    Nmy1, logN1 = N1.solve_1d(y)
-    Nmy2, logN2 = N2.solve_1d(y)
+    def solve_1d(N, y):
+        return N.solve_1d(y) if hasattr(N, 'solve_1d') else ds.metamatrix.func(N.make_solve)(y)
+    Nmy1, logN1 = solve_1d(N1, y)
+    Nmy2, logN2 = solve_1d(N2, y)
 
     # Both should give the same result
     np.testing.assert_allclose(Nmy1, Nmy2, rtol=1e-10, atol=1e-10)
@@ -555,8 +557,8 @@ def test_ecorr_gp_vs_noise_equivalence():
     # Test solve_1d on a random vector
     np.random.seed(43)  # Different seed for second test
     y2 = np.random.randn(len(psr.toas))
-    Nmy3, logN3 = N3.solve_1d(y2)
-    Nmy4, logN4 = N4.solve_1d(y2)
+    Nmy3, logN3 = solve_1d(N3, y2)
+    Nmy4, logN4 = solve_1d(N4, y2)
 
     # Both should give the same result
     np.testing.assert_allclose(Nmy3, Nmy4, rtol=1e-10, atol=1e-10)

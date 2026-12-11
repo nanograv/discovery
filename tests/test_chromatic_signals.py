@@ -13,7 +13,7 @@ from pathlib import Path
 
 try:
     import discovery as ds
-    from discovery import signals, matrix, prior
+    from discovery import signals, _kernels as matrix, prior  # matrix.X follows the active kernel
     HAVE_DISCOVERY = True
 except ImportError:
     HAVE_DISCOVERY = False
