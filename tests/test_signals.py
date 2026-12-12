@@ -473,6 +473,42 @@ class TestLogFourierbasisDefaults:
             log_fourierbasis(psr, np.array([1e-9, 2e-9]))
 
 
+class TestGlobalFourierPairs:
+    @pytest.mark.parametrize('priors, orfs', [
+        (ds.powerlaw, [ds.hd_orf, ds.monopole_orf]),
+        ([ds.powerlaw, ds.freespectrum], ds.hd_orf),
+        ([ds.powerlaw, ds.freespectrum], [ds.hd_orf, ds.monopole_orf, ds.dipole_orf]),
+        ([], []),
+    ])
+    def test_rejects_unpaired_components(self, psr, priors, orfs):
+        with pytest.raises(ValueError, match='priors.*ORFs'):
+            ds.makegp_fourier_global([psr], priors, orfs, 2, T=ds.getspan(psr))
+
+    def test_two_pairs_match_dense_sum(self, psr):
+        second = _MockPulsar(seed=1)
+        second.name, second.pos = 'J0001+0001', np.array([0., 1., 0.])
+        psrs = [psr, second]
+        T = ds.getspan(psrs)
+        priors = [ds.powerlaw, ds.powerlaw]
+        orfs = [ds.hd_orf, ds.monopole_orf]
+        gp = ds.makeglobalgp_fourier(psrs, priors, orfs, 2, T, name='gw', clip=None)
+        params = {'gw_hdorf_log10_A': -14., 'gw_hdorf_gamma': 4.,
+                  'gw_monopoleorf_log10_A': -13.5, 'gw_monopoleorf_gamma': 3.}
+
+        f, df, _ = fourierbasis(psr, 2, T)
+
+        def term(orf, amplitude, gamma):
+            spatial = [[orf(a.pos, b.pos) for b in psrs] for a in psrs]
+            return np.kron(spatial, np.diag(ds.powerlaw(f, df, amplitude, gamma)))
+
+        expected = term(ds.hd_orf, -14., 4.) + term(ds.monopole_orf, -13.5, 3.)
+        np.testing.assert_allclose(gp.Phi.getN(params), expected, rtol=1e-10, atol=0)
+
+        # Reusing the input list must not drop a term at evaluation time.
+        priors.pop()
+        np.testing.assert_allclose(gp.Phi.getN(params), expected, rtol=1e-10, atol=0)
+
+
 class TestLogFourierbasisInGP:
     """The log bases plug into the GP builders as ``fourierbasis``: ``components`` is
     the total number of modes, ``nlog`` of them log-spaced."""
