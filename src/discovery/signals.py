@@ -1515,8 +1515,12 @@ def makeglobalgp_fourier(psrs, priors, orfs, components, T, fourierbasis=fourier
     # ncomp handles whether components is int, dictionary (keyed off parameters), or array of Fourier modes
     ncomp = components if isinstance(components, (int, np.integer)) else len(components)
 
-    priors = priors if isinstance(priors, list) else [priors]
-    orfs   = orfs   if isinstance(orfs, list)   else [orfs]
+    # The prior function runs later. Keep its spectra paired with the ORF matrices built here.
+    priors = tuple(priors) if isinstance(priors, list) else (priors,)
+    orfs   = tuple(orfs)   if isinstance(orfs, list)   else (orfs,)
+    if not priors or len(priors) != len(orfs):
+        raise ValueError(f'makeglobalgp_fourier needs equal nonzero numbers of priors and ORFs '
+                         f'(got {len(priors)} and {len(orfs)})')
 
     argmaps = []
     for prior, orf in zip(priors, orfs):
