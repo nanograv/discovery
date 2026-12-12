@@ -35,7 +35,7 @@ def makedelay_binary(pulsarterm=True):
         h0 = 10**log10_h0
         f0 = 10**log10_f0
 
-        dec, inc = jnp.arcsin(sindec), jnp.arccos(cosinc)
+        dec = jnp.arcsin(sindec)
 
         # calculate antenna pattern (note: pos is pulsar sky position unit vector)
         fplus, fcross = fpc_fast(pos, 0.5 * jnp.pi - dec, ra)  # careful with dec -> gwtheta conversion
@@ -62,8 +62,8 @@ def makedelay_binary(pulsarterm=True):
             delta_sin = sphase
             delta_cos = cphase
 
-        At = -1.0 * (1.0 + jnp.cos(inc)**2) * delta_sin
-        Bt =  2.0 * jnp.cos(inc) * delta_cos
+        At = -1.0 * (1.0 + cosinc**2) * delta_sin
+        Bt =  2.0 * cosinc * delta_cos
 
         alpha = h0 / (2 * jnp.pi * f0)
 
@@ -122,7 +122,7 @@ def makedelay_binary_coefficients(pulsarterm=True):
         h0 = 10**log10_h0
         f0 = 10**log10_f0
 
-        dec, inc = jnp.arcsin(sindec), jnp.arccos(cosinc)
+        dec = jnp.arcsin(sindec)
 
         # calculate antenna pattern (note: pos is pulsar sky position unit vector)
         fplus, fcross = fpc_fast(pos, 0.5 * jnp.pi - dec, ra)  # careful with dec -> gwtheta conversion
@@ -163,11 +163,10 @@ def makedelay_binary_coefficients(pulsarterm=True):
 
         # At = -1.0 * (1.0 + cos(inc)^2) * delta_sin
         # Bt = 2.0 * cos(inc) * delta_cos
-        cos_inc = jnp.cos(inc)
-        At_coeff_c = -1.0 * (1.0 + cos_inc**2) * c_coeff_sin
-        At_coeff_s = -1.0 * (1.0 + cos_inc**2) * s_coeff_sin
-        Bt_coeff_c = 2.0 * cos_inc * c_coeff_cos
-        Bt_coeff_s = 2.0 * cos_inc * s_coeff_cos
+        At_coeff_c = -1.0 * (1.0 + cosinc**2) * c_coeff_sin
+        At_coeff_s = -1.0 * (1.0 + cosinc**2) * s_coeff_sin
+        Bt_coeff_c = 2.0 * cosinc * c_coeff_cos
+        Bt_coeff_s = 2.0 * cosinc * s_coeff_cos
 
         alpha = h0 / (2 * jnp.pi * f0)
         cos_2psi = jnp.cos(2 * psi)
@@ -233,7 +232,7 @@ def makefourier_binary(pulsarterm=True):
         h0 = 10**log10_h0
         f0 = 10**log10_f0
 
-        dec, inc = jnp.arcsin(sindec), jnp.arccos(cosinc)
+        dec = jnp.arcsin(sindec)
 
         # calculate antenna pattern (note: pos is pulsar sky position unit vector)
         fplus, fcross = fpc_fast(pos, 0.5 * jnp.pi - dec, ra)  # careful with dec -> gwtheta conversion
@@ -260,8 +259,8 @@ def makefourier_binary(pulsarterm=True):
             delta_sin = sphase
             delta_cos = cphase
 
-        At = -1.0 * (1.0 + jnp.cos(inc)**2) * delta_sin
-        Bt =  2.0 * jnp.cos(inc) * delta_cos
+        At = -1.0 * (1.0 + cosinc**2) * delta_sin
+        Bt =  2.0 * cosinc * delta_cos
 
         alpha = h0 / (2 * jnp.pi * f0)
 

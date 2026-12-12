@@ -257,3 +257,23 @@ class TestOrthometricShapiro:
         expected = -(2.0 * h3 / stig**3) * np.log(1 + stig**2)
 
         np.testing.assert_almost_equal(result[0], expected, decimal=15)
+
+
+@pytest.mark.parametrize("model,args", [
+    (deterministic.makedelay_binary, (jnp.array([4.5e9, 4.6e9]),)),
+    (deterministic.makedelay_binary_coefficients, ()),
+    (deterministic.makefourier_binary, (jnp.full(2, 3e-9), jnp.full(2, 3e-9), 4.5e9)),
+])
+def test_binary_inclination_derivatives(model, args):
+    """The residual is quadratic in cosinc, including at both prior boundaries."""
+    delay = model()
+    pos = jnp.array([0.0, 0.0, 1.0])
+
+    def residual(c):
+        return delay(*args, pos, -14.0, -8.0, 0.7, 0.3, c, 0.4, 0.2, 1.1)
+
+    linear = (residual(1.0) - residual(-1.0)) / 2
+    for c in (-1.0, 1.0):
+        expected = 2 * c * residual(0.0) + linear
+        np.testing.assert_allclose(jax.jacrev(residual)(c), expected, rtol=1e-10)
+        np.testing.assert_allclose(jax.hessian(residual)(c), 2 * residual(0.0), rtol=1e-10)
