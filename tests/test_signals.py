@@ -1577,7 +1577,9 @@ def test_avgcov_index(avgcov_psrs):
     gslices = [ggp.index[f'{psr.name}_avgcovGlobalGP_coefficients({n})'] for psr, n in zip(psrs, sizes)]
     assert [(s.start, s.stop) for s in gslices] == [(0, 20), (20, 35), (35, 93)]
     assert ggp.pos == [psr.pos for psr in psrs] and ggp.name == [psr.name for psr in psrs]
+    assert (ggp.gpname, ggp.gpcommon, ggp.orfnames) == ('avgcovGlobalGP', [], ['hd_orf'])
 
-    cgp = ds.makecommongp_avgcov(psrs, _se_kernel)
+    cgp = ds.makecommongp_avgcov(psrs, _se_kernel, common=['log10_ell'])
+    assert (cgp.gpname, cgp.gpcommon) == ('avgcovCommonGP', ['log10_ell'])
     cslices = [cgp.index[f'{psr.name}_avgcovCommonGP_coefficients({n})'] for psr, n in zip(psrs, sizes)]
     assert [(s.start, s.stop) for s in cslices] == [(0, 20), (58, 73), (116, 174)]

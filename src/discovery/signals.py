@@ -1838,6 +1838,7 @@ def makecommongp_avgcov(psrs, prior, epochavgbasis=epochavgbasis, common=[], vec
     gp = utils.VariableGP(kernels.VectorNoiseMatrix12D_var(priorfunc), umats)
     gp.index = {f'{psr.name}_{name}_coefficients({n})': slice(nmax * i, nmax * i + n)
                 for i, (psr, n) in enumerate(zip(psrs, sizes))}
+    gp.gpname, gp.gpcommon = name, common
 
     return gp
 
@@ -1891,6 +1892,9 @@ def makeglobalgp_avgcov(psrs, prior, orf, epochavgbasis=epochavgbasis, name='avg
                 for i, (psr, n) in enumerate(zip(psrs, sizes))}
     gp.pos = [psr.pos for psr in psrs]
     gp.name = [psr.name for psr in psrs]
+    # introspection tags read by discovery.summary
+    gp.gpname, gp.gpcommon = name, []
+    gp.orfnames = [orf.__name__]
 
     return gp
 
