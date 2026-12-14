@@ -693,8 +693,8 @@
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>{'B1855+09_red_noise_gamma': 0.1616758097635821,
- 'B1855+09_red_noise_log10_A': -11.010679240035966}
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>{'B1855+09_red_noise_gamma': 4.644744543171326,
+ 'B1855+09_red_noise_log10_A': -15.33699389082943}
 </pre></div>
 </div>
 </div>
@@ -718,8 +718,8 @@
 </div>
 <div class="cell_output docutils container">
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Params(size=2, nparams=2)
-flat array      : [  0.16167581 -11.01067924]
-indexed by name : 0.1616758097635821
+flat array      : [  4.64474454 -15.33699389]
+indexed by name : 4.644744543171326
 pytree leaves   : 1 vs 2 for the dict
 </pre></div>
 </div>
@@ -738,11 +738,9 @@ pytree leaves   : 1 vs 2 for the dict
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>logL(dict)   : 90899.99397316329
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>logL(Params) : 90899.99397316329
-jit          : 90899.99397316329
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>logL(dict)   : 83935.04535612639
+logL(Params) : 83935.04535612639
+jit          : 83935.04535612639
 </pre></div>
 </div>
 </div>
@@ -758,8 +756,8 @@ jit          : 90899.99397316329
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>value : 90899.99397316329
-grad  : Params(size=2, nparams=2) -&gt; [  -5.45665359 -124.20598362]
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>value : 83935.04535612639
+grad  : Params(size=2, nparams=2) -&gt; [36.67943562 63.37820465]
 </pre></div>
 </div>
 </div>
@@ -788,53 +786,12 @@ grad  : Params(size=2, nparams=2) -&gt; [  -5.45665359 -124.20598362]
 </pre></div>
 </div>
 </div>
-<div class="cell_output docutils container">
-<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>/Users/pmeyers/miniforge3/envs/disc_tutorial_new/lib/python3.12/site-packages/tqdm/auto.py:21: TqdmWarning: IProgress not found. Please update jupyter and ipywidgets. See https://ipywidgets.readthedocs.io/en/stable/user_install.html
-  from .autonotebook import tqdm as notebook_tqdm
-</pre></div>
-</div>
-</div>
 </div>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">sampler</span> <span class="o">=</span> <span class="n">infer</span><span class="o">.</span><span class="n">MCMC</span><span class="p">(</span><span class="n">infer</span><span class="o">.</span><span class="n">NUTS</span><span class="p">(</span><span class="n">numpyro_model</span><span class="p">),</span>
                      <span class="n">num_warmup</span><span class="o">=</span><span class="mi">200</span><span class="p">,</span> <span class="n">num_samples</span><span class="o">=</span><span class="mi">200</span><span class="p">)</span>
 <span class="n">sampler</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">jax</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">PRNGKey</span><span class="p">(</span><span class="mi">42</span><span class="p">))</span>
-</pre></div>
-</div>
-</div>
-<div class="cell_output docutils container">
-<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>  0%|          | 0/400 [00:00&lt;?, ?it/s]
-</pre></div>
-</div>
-<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>warmup:   0%|          | 1/400 [00:00&lt;02:04,  3.20it/s, 1 steps of size 2.34e+00. acc. prob=0.00]
-</pre></div>
-</div>
-<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>warmup:   9%|▉         | 35/400 [00:00&lt;00:03, 107.09it/s, 47 steps of size 2.62e-02. acc. prob=0.74]
-</pre></div>
-</div>
-<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>warmup:  20%|██        | 80/400 [00:00&lt;00:01, 210.35it/s, 15 steps of size 1.58e-01. acc. prob=0.77]
-</pre></div>
-</div>
-<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>warmup:  31%|███▏      | 125/400 [00:00&lt;00:00, 275.48it/s, 55 steps of size 1.37e-01. acc. prob=0.78]
-</pre></div>
-</div>
-<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>warmup:  43%|████▎     | 173/400 [00:00&lt;00:00, 335.41it/s, 7 steps of size 8.11e-02. acc. prob=0.78] 
-</pre></div>
-</div>
-<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>sample:  60%|█████▉    | 239/400 [00:00&lt;00:00, 430.53it/s, 11 steps of size 2.28e-01. acc. prob=0.92]
-</pre></div>
-</div>
-<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>sample:  77%|███████▋  | 308/400 [00:00&lt;00:00, 506.69it/s, 7 steps of size 2.28e-01. acc. prob=0.92] 
-</pre></div>
-</div>
-<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>sample:  94%|█████████▍| 376/400 [00:01&lt;00:00, 555.45it/s, 15 steps of size 2.28e-01. acc. prob=0.93]
-</pre></div>
-</div>
-<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>sample: 100%|██████████| 400/400 [00:01&lt;00:00, 374.94it/s, 3 steps of size 2.28e-01. acc. prob=0.93] 
-</pre></div>
-</div>
-<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>
 </pre></div>
 </div>
 </div>
@@ -851,8 +808,8 @@ grad  : Params(size=2, nparams=2) -&gt; [  -5.45665359 -124.20598362]
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>B1855+09_red_noise_gamma       mean=+4.077  std=0.896
-B1855+09_red_noise_log10_A     mean=-14.043  std=0.307
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>B1855+09_red_noise_gamma       mean=+4.252  std=0.954
+B1855+09_red_noise_log10_A     mean=-14.118  std=0.346
 </pre></div>
 </div>
 </div>
