@@ -17,7 +17,7 @@ from ..pulsar import save_chain
 def makemodel_transformed(mylogl, transform=prior.makelogtransform_uniform, priordict={}):
     logx = transform(mylogl, priordict=priordict)
 
-    parlen = sum(int(par[par.index('(')+1:par.index(')')]) if '(' in par else 1 for par in logx.params)
+    parlen = sum(prior._flat_size(par) for par in logx.params)
 
     def numpyro_model():
         pars = numpyro.sample('pars', dist.Normal(0, 10).expand([parlen]))
