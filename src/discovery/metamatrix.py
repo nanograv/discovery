@@ -954,6 +954,13 @@ class GraphBuilder:
     def sum(self, A: Sym, name: Optional[str] = None) -> Sym:
         return self.node(lambda x: jnp.sum(x), [A], name=name, description=f'sum({A.name})')
 
+    def size(self, A: Sym, name: Optional[str] = None) -> Sym:
+        """Return the number of elements of A, like np.size.
+
+        The count is a Python int, so JAX treats it as a constant.
+        """
+        return self.node(lambda x: x.size, [A], name=name, description=f'size({A.name})')
+
     def sum_all(self, args: List[Sym], name: Optional[str] = None) -> Sym:
         return self.node(lambda *fts: sum(fts), args, name=name, description=f'sum({",".join(arg.name for arg in args)})')
 

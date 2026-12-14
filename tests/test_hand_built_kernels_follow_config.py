@@ -12,5 +12,5 @@ def test_hand_built_noise_and_gp():
     like = ds.PulsarLikelihood([y, ds.NoiseMatrix1D_novar(N),
                                 ds.VariableGP(ds.NoiseMatrix1D_var(getphi), F)])
     C = np.diag(N) + 0.7 * F @ F.T
-    expected = -0.5 * (y @ np.linalg.solve(C, y) + np.linalg.slogdet(C)[1])  # logL omits -n/2 log(2 pi)
+    expected = -0.5 * (y @ np.linalg.solve(C, y) + np.linalg.slogdet(C)[1] + len(y) * np.log(2 * np.pi))
     np.testing.assert_allclose(like.logL({"phi": 0.7}), expected, rtol=1e-12)

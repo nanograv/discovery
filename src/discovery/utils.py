@@ -33,6 +33,8 @@ import jax.numpy
 import jax.scipy
 import jax.tree_util
 
+# log(2 pi), for the -n/2 log(2 pi) normalization of an n-dimensional Gaussian.
+LOG2PI = float(np.log(2.0 * np.pi))
 
 # ---------------------------------------------------------------------------
 # Numerical backend configuration

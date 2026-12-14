@@ -26,12 +26,13 @@ def _toy_pulsar(n=20, spacing_days=30.0):
 def _dense_logl(y, sig2, F, Phi):
     """Marginal logL from a Cholesky of N + F Phi F^T. No explicit inverse.
 
-    Discovery drops the 2 pi term, so this is -1/2 y^T Sigma^{-1} y - 1/2 log|Sigma|.
+    This is -1/2 y^T Sigma^{-1} y - 1/2 log|2 pi Sigma|.
     """
     sigma = np.diag(np.asarray(sig2, dtype=float)) + np.asarray(F) @ np.asarray(Phi) @ np.asarray(F).T
     chol = np.linalg.cholesky(sigma)
     whitened = np.linalg.solve(chol, np.asarray(y, dtype=float))
-    return -0.5 * float(whitened @ whitened) - float(np.sum(np.log(np.diag(chol))))
+    return (-0.5 * float(whitened @ whitened) - float(np.sum(np.log(np.diag(chol))))
+            - 0.5 * len(whitened) * np.log(2 * np.pi))
 
 
 def test_metamath_long_squared_exponential_matches_dense_logl():

@@ -19,7 +19,7 @@ class MockPulsar:
 
 
 def _dense_logl(psls, commongp, params):
-    """Sum of per-pulsar Gaussian log-densities, omitting the 2π constant."""
+    """Sum of per-pulsar Gaussian log-densities."""
     phi = np.asarray(commongp.Phi.getN(params), dtype=float)
     assert phi.ndim == 3 and phi.shape[0] == len(psls)
     total = 0.0
@@ -30,7 +30,7 @@ def _dense_logl(psls, commongp, params):
         cov = np.diag(noise) + basis @ phi[i] @ basis.T
         quad = float(y @ np.linalg.solve(cov, y))
         _, logdet = np.linalg.slogdet(cov)
-        total += -0.5 * quad - 0.5 * float(logdet)
+        total += -0.5 * quad - 0.5 * float(logdet) - 0.5 * len(y) * np.log(2 * np.pi)
     return total
 
 
