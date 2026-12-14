@@ -1554,6 +1554,8 @@ def makeglobalgp_fourier(psrs, priors, orfs, components, T, fourierbasis=fourier
 
             # the jnp.dot handles the "pixel basis" case where the elements of orfmat are n-vectors
             # and phidiag is an (m x n)-matrix; here n is the number of pixels and m of Fourier components
+            if orfmat.ndim == 2:
+                return jnp.kron(orfmat, jnp.make2d(phi))
             return jnp.block([[jnp.make2d(jnp.dot(phi, val)) for val in row] for row in orfmat])
         priorfunc.params = argmap
         priorfunc.type = jax.Array
@@ -1569,7 +1571,7 @@ def makeglobalgp_fourier(psrs, priors, orfs, components, T, fourierbasis=fourier
                 # |S_ij Gamma_ab| = prod_i (|S_i Gamma_ab|) = prod_i (S_i^npsr |Gamma_ab|)
                 # log |S_ij Gamma_ab| = log (prod_i S_i^npsr) + log prod_i |Gamma_ab|
                 #                     = npsr * sum_i log S_i + nfreqs |Gamma_ab|
-                return (jnp.block([[jnp.make2d(val * invphi) for val in row] for row in invorf]),
+                return (jnp.kron(invorf, jnp.make2d(invphi)),
                         phi.shape[0] * orflogdet + orfmat.shape[0] * logdetphi)
                         # was -orfmat.shape[0] * jnp.sum(jnp.log(invphidiag)))
             invprior.params = argmap
@@ -1588,7 +1590,8 @@ def makeglobalgp_fourier(psrs, priors, orfs, components, T, fourierbasis=fourier
         def priorfunc(params):
             phis = [_clipped(prior)(f, df, *[params[arg] for arg in argmap]) for prior, argmap in zip(priors, argmaps)]
 
-            return sum(jnp.block([[jnp.make2d(val * phi) for val in row] for row in orfmat])
+            return sum(jnp.kron(orfmat, jnp.make2d(phi)) if orfmat.ndim == 2 else
+                       jnp.block([[jnp.make2d(val * phi) for val in row] for row in orfmat])
                        for phi, orfmat in zip(phis, orfmats))
         priorfunc.params = sorted(set.union(*[set(argmap) for argmap in argmaps]))
         priorfunc.type = jax.Array
