@@ -143,14 +143,21 @@ def _partition_params(psrl):
     }
 
 
+def _white_noise_groups(partition):
+    """Yield array site names and their parameter names in sampling order."""
+    for group in ("efac", "equad", "ecorr"):
+        if partition[group]:
+            yield f"{group}s", partition[group]
+
+
 def assemble_pardict(hmc_sites: dict, partition: dict) -> dict:
     """Expand the array-valued numpyro sites into the per-name scalar
     dict that `psrl` expects.
 
     Args:
-        hmc_sites: current HMC state. Must contain array sites `efacs`,
-            `equads`, `ecorrs` (each one element per partition entry),
-            and any already-named scalar/vector sites (e.g. `nu`,
+        hmc_sites: current HMC state. Each nonempty white-noise group
+            has an array site (`efacs`, `equads` or `ecorrs`). Other
+            scalar/vector sites keep their names (e.g. `nu`,
             red-noise hypers keyed by their full name).
         partition: output of `_partition_params(psrl)`.
 
@@ -158,9 +165,8 @@ def assemble_pardict(hmc_sites: dict, partition: dict) -> dict:
         dict keyed by full parameter names, suitable for `psrl.logL(...)`.
     """
     pardict = dict(hmc_sites)
-    pardict.update(zip(partition["efac"],  hmc_sites["efacs"]))
-    pardict.update(zip(partition["equad"], hmc_sites["equads"]))
-    pardict.update(zip(partition["ecorr"], hmc_sites["ecorrs"]))
+    for site, names in _white_noise_groups(partition):
+        pardict.update(zip(names, hmc_sites[site]))
     return pardict
 
 
@@ -358,7 +364,9 @@ def make_outlier_model(psrl, *, priordict=None):
         psrl: outlier-configured `PulsarLikelihood`.
         priordict: prior ranges (regex-keyed). Defaults to
             `priordict_outlier_default`. Must contain a match for every
-            HMC site, including `nu`.
+            HMC site, including `nu`. The first matching key wins for
+            each parameter, so put backend-specific entries before
+            generic patterns.
 
     Returns:
         A numpyro model callable `model(rng_key=None)`.
@@ -371,12 +379,12 @@ def make_outlier_model(psrl, *, priordict=None):
     N          = psrl.y.size
     n_coeffs   = _n_coeffs(psrl.N)
 
-    # Resolve the WN ranges from the first param in each group (all share a
-    # pattern in practice, e.g. `(.*_)?efac`).
-    efac_range  = _lookup_prior(partition["efac"][0],  priordict)
-    equad_range = _lookup_prior(partition["equad"][0], priordict)
-    ecorr_range = _lookup_prior(partition["ecorr"][0], priordict)
-    nu_range    = priordict["nu"]
+    # Resolve each backend separately, keeping the vector site order.
+    wn_entries = []
+    for site, names in _white_noise_groups(partition):
+        bounds = jnp.asarray([_lookup_prior(name, priordict) for name in names])
+        wn_entries.append((site, names, bounds[:, 0], bounds[:, 1]))
+    nu_range = priordict["nu"]
 
     # Red noise: each named site may be scalar (power-law `log10_A`, `gamma`)
     # or vector (free-spectrum `log10_rho(K)`). Detect size from a trailing
@@ -391,12 +399,12 @@ def make_outlier_model(psrl, *, priordict=None):
 
     def model(rng_key=None):
         # HMC sites: WN hypers
-        efacs  = numpyro.sample("efacs",
-                                dist.Uniform(*efac_range).expand([len(partition["efac"])]))
-        equads = numpyro.sample("equads",
-                                dist.Uniform(*equad_range).expand([len(partition["equad"])]))
-        ecorrs = numpyro.sample("ecorrs",
-                                dist.Uniform(*ecorr_range).expand([len(partition["ecorr"])]))
+        pardict = {}
+        for site, names, low, high in wn_entries:
+            # One vector event per site: the bounds are fixed, not
+            # conditional on any of the variables in the Gibbs block.
+            values = numpyro.sample(site, dist.Uniform(low, high).to_event(1))
+            pardict.update(zip(names, values))
         numpyro.sample("nu", dist.Uniform(*nu_range))
 
         # HMC sites: red noise (one numpyro site per `psrl` red-noise param)
@@ -416,10 +424,6 @@ def make_outlier_model(psrl, *, priordict=None):
         alpha_i = numpyro.sample("alpha_i", dist.Uniform(0, 100).expand([N]))
 
         # Assemble the full pardict for psrl.logL.
-        pardict = {}
-        pardict.update(zip(partition["efac"],  efacs))
-        pardict.update(zip(partition["equad"], equads))
-        pardict.update(zip(partition["ecorr"], ecorrs))
         pardict.update(rn_samples)
         pardict[alpha_key] = alpha_i ** z_i
         pardict.update({k: coeffs[slc] for k, slc in coeff_slices.items()})
@@ -511,11 +515,10 @@ def _init_values_from_priordict(psrl, priordict):
         return 0.5 * (a + b)
 
     init = {
-        "efacs":  jnp.full(len(partition["efac"]),  mid(partition["efac"][0])),
-        "equads": jnp.full(len(partition["equad"]), mid(partition["equad"][0])),
-        "ecorrs": jnp.full(len(partition["ecorr"]), mid(partition["ecorr"][0])),
-        "nu":     0.5 * (priordict["nu"][0] + priordict["nu"][1]),
+        site: jnp.asarray([mid(name) for name in names])
+        for site, names in _white_noise_groups(partition)
     }
+    init["nu"] = 0.5 * (priordict["nu"][0] + priordict["nu"][1])
     for rn_name in partition["red_noise"]:
         m = re.search(r"\((\d+)\)$", rn_name)
         size = int(m.group(1)) if m else 1
