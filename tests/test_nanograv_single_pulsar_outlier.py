@@ -23,6 +23,7 @@ from discovery import prior
 from discovery.models.nanograv_single_pulsar_outlier import (
     priordict_outlier_default,
     _designmatrix_fn,
+    _init_values_from_priordict,
     _n_coeffs,
     make_outlier_likelihood,
     _partition_params,
@@ -420,6 +421,50 @@ def test_outlier_model_priors_pulled_from_priordict(j0437_psr):
     nu    = float(trace["nu"]["value"])
     assert bool(jnp.all((efacs >= 0.5) & (efacs <= 1.5)))
     assert 2 <= nu <= 10
+
+
+def test_white_noise_bounds_follow_backend_names(load_pulsar):
+    psrl = make_outlier_likelihood(load_pulsar("J1012-4235"), components=3)
+    parts = _partition_params(psrl)
+    # Override the last EFAC and the first EQUAD, keeping the other
+    # backend on the default bounds in each case.
+    custom = {
+        parts["efac"][1]: [0.9, 1.1],
+        ".*_Rcvr1_2_GUPPI_log10_t2equad": [-7.0, -6.0],
+        **priordict_outlier_default,
+    }
+    model = make_outlier_model(psrl, priordict=custom)
+    trace = numpyro.handlers.trace(
+        numpyro.handlers.seed(model, rng_seed=0)).get_trace()
+    init = _init_values_from_priordict(psrl, custom)
+
+    for site, low, high in [
+        ("efacs", [0.1, 0.9], [10.0, 1.1]),
+        ("equads", [-7.0, -8.5], [-6.0, -5.0]),
+    ]:
+        midpoint = np.mean([low, high], axis=0)
+        width = np.subtract(high, low)
+        np.testing.assert_allclose(init[site], midpoint)
+        np.testing.assert_allclose(trace[site]["fn"].mean, midpoint)
+        np.testing.assert_allclose(trace[site]["fn"].variance, width**2 / 12)
+
+
+def test_outlier_sampling_without_ecorr(load_pulsar, monkeypatch):
+    psr = load_pulsar("J1012-4235")
+    monkeypatch.setattr(ds._kernels, "_mode", "matrix")
+    psrl = ds.likelihood.PulsarLikelihood([
+        psr.residuals,
+        ds.signals.makenoise_measurement(psr, noisedict={}, outliers=True),
+        ds.signals.makegp_timing(psr, svd=True, variable=True),
+        ds.signals.makegp_fourier(psr, ds.signals.freespectrum, 3,
+                                  T=ds.signals.getspan(psr), name="red_noise"),
+    ])
+    result = run_outlier_mcmc(
+        psr, psrl=psrl, rng_key=jax.random.key(0),
+        num_warmup=2, num_samples=2, max_tree_depth=1,
+    )
+    assert "ecorrs" not in result.samples
+    assert np.isfinite(result.samples["loglike"]).all()
 
 
 def test_outlier_model_handles_powerlaw_psd(j0437_psr):
