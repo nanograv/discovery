@@ -596,13 +596,22 @@ class OutlierFitResult:
         """Quick trace plot for one site. Requires matplotlib.
 
         Args:
-            param: site name to plot.
+            param: name of a scalar or vector sample site.
 
         Returns:
             `(fig, ax)` matplotlib pair.
+
+        Raises:
+            ValueError: if the site is a dictionary, such as `params`.
         """
+        sample = self.samples[param]
+        if isinstance(sample, dict):
+            sites = sorted(k for k, v in self.samples.items() if not isinstance(v, dict))
+            raise ValueError(f"{param!r} is a dict-valued site. "
+                             f"Available trace sites: {', '.join(sites)}")
+
         import matplotlib.pyplot as plt
-        values = np.asarray(self.samples[param])
+        values = np.asarray(sample)
         fig, ax = plt.subplots(figsize=(8, 3))
         if values.ndim == 1:
             ax.plot(values)

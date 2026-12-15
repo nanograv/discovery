@@ -3,6 +3,7 @@
 
 import pathlib
 import re
+from types import SimpleNamespace
 
 import pytest
 
@@ -511,6 +512,26 @@ def test_gibbs_fn_deterministic_jit_vs_eager(j0437_gibbs_state):
             f"jit mismatch at {site}"
     assert jnp.array_equal(out_eager_1["z_i"], out_eager_2["z_i"])
     assert jnp.array_equal(out_eager_1["z_i"], out_jit["z_i"])
+
+
+def test_traceplot_rejects_dict_site():
+    samples = {"params": {"efac": np.ones(3)}, "nu": np.arange(3),
+               "efacs": np.ones((3, 2))}
+    fit = OutlierFitResult(SimpleNamespace(get_samples=lambda: samples), None, None)
+    with pytest.raises(ValueError, match="params.*dict.*efacs.*nu"):
+        fit.traceplot("params")
+
+
+@pytest.mark.parametrize("values, count", [(np.arange(3), 1), (np.ones((3, 6)), 5)])
+def test_traceplot_array_site(values, count):
+    plt = pytest.importorskip("matplotlib.pyplot")
+    fit = OutlierFitResult(SimpleNamespace(get_samples=lambda: {"x": values}), None, None)
+    fig, ax = fit.traceplot("x")
+    try:
+        assert len(ax.lines) == count
+        assert ax.get_ylabel() == "x"
+    finally:
+        plt.close(fig)
 
 
 # ---- run_outlier_mcmc end-to-end ----
