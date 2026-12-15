@@ -164,18 +164,24 @@ class VariationalFit:
 
 
 def hellinger(c1, c2, bins=100, range=None):
-    """Hellinger distance of two vectors of variates."""
+    """Estimate the Hellinger distance between two samples on shared bins.
 
-    if range is None:
-        range = (np.min(c1), np.max(c1))
+    By default the bins span both samples. With an explicit range or bin
+    edges, mass outside the bins counts as non-overlapping.
+    """
 
-    h1, bn = np.histogram(c1, bins=bins, range=range, density=True)
-    h2, _  = np.histogram(c2, bins=bins, range=range, density=True)
+    c1, c2 = np.ravel(c1), np.ravel(c2)
+    if not c1.size or not c2.size:
+        raise ValueError("Hellinger distance requires two non-empty samples")
 
-    h1 = h1 / np.sum(h1)
-    h2 = h2 / np.sum(h2)
+    edges = np.histogram_bin_edges(np.concatenate((c1, c2)), bins=bins, range=range)
+    h1, _ = np.histogram(c1, bins=edges)
+    h2, _ = np.histogram(c2, bins=edges)
 
-    return 1.0 - np.sum(np.sqrt(h1 * h2))
+    # The L2 form avoids cancellation when the two histograms are nearly identical.
+    delta = np.sqrt(h1 / c1.size) - np.sqrt(h2 / c2.size)
+    outside = (c1.size - h1.sum()) / c1.size + (c2.size - h2.sum()) / c2.size
+    return np.sqrt(0.5 * (np.dot(delta, delta) + outside))
 
 
 class display_flow:
