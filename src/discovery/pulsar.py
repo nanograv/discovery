@@ -22,7 +22,7 @@ def read_chain(fileordir):
         dirname = fileordir
         pars = list(map(str.strip, open(f'{dirname}/pars.txt', 'r').readlines()))
 
-        df = pd.read_csv(f'{dirname}/chain_1.0.txt', delim_whitespace=True,
+        df = pd.read_csv(f'{dirname}/chain_1.0.txt', sep=r'\s+',
                          names=pars + ['logp', 'logl', 'accept', 'pt'])
 
         for col in df.columns:
