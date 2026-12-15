@@ -251,8 +251,9 @@ def CompoundGP(gplist):
 
     if all(hasattr(gp, 'index') for gp in gplist):
         index, cnt = {}, 0
-        for vars in zip(*[gp.index.items() for gp in gplist]):
-            for var, sli in vars:
+        # F stacks all columns of each GP together, including nested compounds.
+        for gp in gplist:
+            for var, sli in gp.index.items():
                 width = sli.stop - sli.start
                 index[var] = slice(cnt, cnt + width)
                 cnt = cnt + width
