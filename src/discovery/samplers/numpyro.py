@@ -1,5 +1,6 @@
 import inspect
 import pickle
+import re
 from pathlib import Path
 
 import jax
@@ -29,10 +30,27 @@ def makemodel_transformed(mylogl, transform=prior.makelogtransform_uniform, prio
     return numpyro_model
 
 
+_PARAM_SHAPE_RE = re.compile(r'\(([\d,\s]+)\)$')
+
+
+def _param_shape(par):
+    match = _PARAM_SHAPE_RE.search(par)
+    if match is None:
+        return ()
+    return tuple(int(d) for d in match.group(1).split(','))
+
+
 def makemodel(mylogl, priordict={}):
     def numpyro_model():
-        logl = mylogl({par: numpyro.sample(par, dist.Uniform(*prior.getprior_uniform(par, priordict)))
-                       for par in mylogl.params})
+        samples = {}
+        for par in mylogl.params:
+            d = dist.Uniform(*prior.getprior_uniform(par, priordict))
+            shape = _param_shape(par)
+            if shape:
+                d = d.expand(list(shape))
+            samples[par] = numpyro.sample(par, d)
+
+        logl = mylogl(samples)
 
         numpyro.factor('logl', logl)
     numpyro_model.to_df = lambda chain: pd.DataFrame(chain)
