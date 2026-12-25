@@ -1,4 +1,7 @@
+import jax.numpy as jnp
+import numpy as np
 import pytest
+from numpyro.handlers import seed, trace
 
 import discovery.samplers.numpyro as ds_numpyro
 
@@ -197,3 +200,51 @@ def test_run_nuts_with_checkpoints_mkdirs_path_and_recovers_to_df(tmp_path, monk
     assert saved["path"] == outdir / "numpyro-samples.feather"
     assert list(df["x"]) == [1, 2]
     assert (outdir / "numpyro-checkpoint.pickle").is_file()
+
+
+class ShapeRecordingLogL:
+    def __init__(self, params):
+        self.params = params
+        self.shapes = None
+
+    def __call__(self, params):
+        self.shapes = {name: tuple(jnp.shape(value)) for name, value in params.items()}
+        return jnp.asarray(0.0)
+
+
+def test_makemodel_samples_scalar_parameter_unchanged():
+    logl = ShapeRecordingLogL(["crn_log10_A"])
+    model = ds_numpyro.makemodel(logl)
+
+    tr = trace(seed(model, rng_seed=0)).get_trace()
+
+    assert tr["crn_log10_A"]["value"].shape == ()
+    assert logl.shapes == {"crn_log10_A": ()}
+    assert -18.0 <= float(tr["crn_log10_A"]["value"]) <= -11.0
+
+
+def test_makemodel_samples_vector_parameter_with_its_shape():
+    name = "B1855+09_red_noise_log10_rho(10)"
+    logl = ShapeRecordingLogL([name])
+    model = ds_numpyro.makemodel(logl)
+
+    tr = trace(seed(model, rng_seed=0)).get_trace()
+
+    value = tr[name]["value"]
+    assert value.shape == (10,)
+    assert logl.shapes == {name: (10,)}
+    assert np.all(np.asarray(value) >= -9.0)
+    assert np.all(np.asarray(value) <= -4.0)
+
+
+def test_makemodel_samples_mixed_scalar_and_vector_parameters():
+    vector = "gw_log10_rho(14)"
+    scalar = "gw_log10_A"
+    logl = ShapeRecordingLogL([vector, scalar])
+    model = ds_numpyro.makemodel(logl)
+
+    tr = trace(seed(model, rng_seed=0)).get_trace()
+
+    assert tr[vector]["value"].shape == (14,)
+    assert tr[scalar]["value"].shape == ()
+    assert logl.shapes == {vector: (14,), scalar: ()}
