@@ -1353,7 +1353,7 @@ def makegp_fourier(psr, prior, components, T=None, mean=None, fourierbasis=fouri
 
     if mean is not None:
         margspec = inspect.getfullargspec(mean)
-        margs = margspec.args + [arg for arg in margspec.kwonlyargs if arg not in margspec.kwonlydefaults]
+        margs = margspec.args + [arg for arg in margspec.kwonlyargs if arg not in (margspec.kwonlydefaults or {})]
         margmap = {arg: (arg if arg in common else f'{name}_{arg}' if f'{name}_{arg}' in common else f'{psr.name}_{name}_{arg}')
 #                        won't work here since components already applies to frequencies
 #                        + (f'({components})' if (margspec.annotations.get(arg) == typing.Sequence and components is not None) else '')
@@ -1426,7 +1426,7 @@ def makecommongp_fourier(psrs, prior, components, T, fourierbasis=fourierbasis, 
 
     if means is not None:
         margspec = inspect.getfullargspec(means)
-        margs = margspec.args + [arg for arg in margspec.kwonlyargs if arg not in margspec.kwonlydefaults]
+        margs = margspec.args + [arg for arg in margspec.kwonlyargs if arg not in (margspec.kwonlydefaults or {})]
 
         # parameters carried by the pulsar objects (e.g., pos), should be at the beginning of function
         psrpars = [{arg: getattr(psr, arg) for arg in margspec.args if hasattr(psrs[0], arg) and arg not in exclude}
@@ -1623,7 +1623,7 @@ def makeglobalgp_fourier(psrs, priors, orfs, components, T, fourierbasis=fourier
 
     if means is not None:
         margspec = inspect.getfullargspec(means)
-        margs = margspec.args + [arg for arg in margspec.kwonlyargs if arg not in margspec.kwonlydefaults]
+        margs = margspec.args + [arg for arg in margspec.kwonlyargs if arg not in (margspec.kwonlydefaults or {})]
 
         # parameters carried by the pulsar objects (e.g., pos), should be at the beginning of function
         psrpars = [{arg: getattr(psr, arg) for arg in margspec.args if hasattr(psrs[0], arg) and arg not in exclude}
@@ -2503,7 +2503,7 @@ def dipole_orf(pos1, pos2):
 
 def makedelay(psr, delay, components=None, common=[], name='delay'):
     argspec = inspect.getfullargspec(delay)
-    args = argspec.args + [arg for arg in argspec.kwonlyargs if arg not in argspec.kwonlydefaults]
+    args = argspec.args + [arg for arg in argspec.kwonlyargs if arg not in (argspec.kwonlydefaults or {})]
 
     argmap = {arg: (arg if arg in common else f'{name}_{arg}' if f'{name}_{arg}' in common else f'{psr.name}_{name}_{arg}') +
                    (f'({components})' if (argspec.annotations.get(arg) == typing.Sequence and components is not None) else '')
