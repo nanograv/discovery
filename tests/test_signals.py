@@ -718,6 +718,26 @@ class TestInterpolationBases:
         nodes_mjd = np.linspace(0.0, tspan_mjd, n_edges)
         return toas, edges_mjd, nodes_mjd
 
+    @pytest.mark.parametrize("basis", [linear_blocked_interpolation_basis, custom_blocked_interpolation_basis])
+    @pytest.mark.parametrize("sequence", [list, tuple])
+    def test_sequence_nodes_in_mjd(self, basis, sequence, monkeypatch):
+        """Sequence nodes are scaled to seconds before unsupported columns are removed."""
+        nodes = sequence([58000, 58001, 58002])
+        toas = np.array([58000.5, 58001.0]) * 86400
+
+        # Repeating the sequence 86400 times would request a 500 GiB identity matrix.
+        identity = np.identity
+
+        def guarded_identity(n):
+            assert n <= len(nodes)
+            return identity(n)
+
+        monkeypatch.setattr(np, "identity", guarded_identity)
+        M, retained = basis(toas, nodes)
+
+        np.testing.assert_allclose(M, [[0.5, 0.5], [0.0, 1.0]])
+        np.testing.assert_array_equal(retained, np.array([58000.0, 58001.0]) * 86400)
+
     # --- linear_blocked_interpolation_basis ---
 
     def test_linear_basis_shape(self):

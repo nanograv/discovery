@@ -820,7 +820,8 @@ def linear_blocked_interpolation_basis(
         toas,
         bin_edges,
 ):
-    bin_edges = bin_edges * 86400 # MJD to seconds
+    """Return the linear basis and retained edge times in seconds for TOAs in seconds and bin edges in MJD."""
+    bin_edges = np.asarray(bin_edges, dtype=float) * 86400
     # uses a custom set of bin_edges
     M = np.zeros((len(toas), len(bin_edges)))
     # make linear interpolation basis
@@ -840,7 +841,8 @@ def custom_blocked_interpolation_basis(
         nodes,
         kind="linear",
 ):
-    nodes = nodes * 86400  # MJD to seconds
+    """Return the interpolation basis and retained node times in seconds for TOAs in seconds and nodes in MJD."""
+    nodes = np.asarray(nodes, dtype=float) * 86400
     basis = np.identity(len(nodes))
     interp = si.interpolate.interp1d(
         nodes,
