@@ -90,6 +90,8 @@ def makenoise_measurement(psr, noisedict={}, scale=1.0, tnequad=False, ecorr=Fal
 
     Parameters
     ----------
+    selection : callable, optional
+        Returns one backend label per TOA as a one-dimensional array or sequence.
     chromequad : bool
         If True, add a per-backend frequency-dependent noise floor term.
     chromequad_idx_per_backend : bool
@@ -102,8 +104,8 @@ def makenoise_measurement(psr, noisedict={}, scale=1.0, tnequad=False, ecorr=Fal
     # (which imports this module): signals re-exports these functions.
     if selection is None:
         selection = signals.selection_backend_flags
-    backend_flags = selection(psr)
-    backends = [b for b in sorted(set(backend_flags)) if b != '']
+    labels = selection(psr)
+    backends, masks = signals._backend_masks(labels, len(psr.toaerrs))
 
     efacs = [f'{psr.name}_{backend}_efac' for backend in backends]
     if tnequad:
@@ -122,7 +124,6 @@ def makenoise_measurement(psr, noisedict={}, scale=1.0, tnequad=False, ecorr=Fal
             chromequad_idxs = [f'{psr.name}_chromequad_idx']
         params = params + chromequad_idxs
 
-    masks = [(backend_flags == backend) for backend in backends]
     logscale = np.log10(scale)
 
     # scale each toa individually. register scales as a parameter
@@ -216,13 +217,12 @@ def makenoise_measurement(psr, noisedict={}, scale=1.0, tnequad=False, ecorr=Fal
         # low-rank basis F and its prior P; const vs variable tracks `is_const`
         # exactly as the original did (P is the array `.N` or the callable `.getN`).
         egp = signals.makegp_ecorr(psr, noisedict=(noisedict if is_const else {}),
-                                   enterprise=enterprise, scale=scale, selection=selection)
+                                   enterprise=enterprise, scale=scale, selection=lambda _: labels)
         P = egp.Phi.N if is_const else egp.Phi.getN
         kern = kernels.NoiseMatrixSM(N, egp.F, P)
-        ecorr_backends = [bf for bf in sorted(set(selection(psr))) if bf != '']
         kern.measurement = {'name': 'measurement', 'params': params, 'psrname': psr.name,
                             'toaerrs': psr.toaerrs, 'fixed': is_const, 'ecorr': True,
-                            'ecorr_params': [f'{psr.name}_{b}_log10_ecorr' for b in ecorr_backends],
+                            'ecorr_params': [f'{psr.name}_{b}_log10_ecorr' for b in backends],
                             'ecorr_basis_shape': tuple(np.shape(egp.F))}
         return kern
     else:
