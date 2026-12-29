@@ -37,6 +37,15 @@ def selection_backend_flags(psr):
     return psr.backend_flags
 
 
+def _backend_masks(labels, ntoas):
+    """Match each backend against all TOAs, including for list and tuple selections."""
+    flags = np.asarray(labels)
+    if flags.shape != (ntoas,):
+        raise ValueError(f"selection must return one label per TOA, got shape {flags.shape} for {ntoas} TOAs")
+    backends = [b for b in sorted(set(flags)) if b != '']
+    return backends, [flags == backend for backend in backends]
+
+
 # ECORR
 
 # quantization
@@ -86,9 +95,7 @@ def makegp_ecorr_simple(psr, noisedict={}):
 def makegp_ecorr(psr, noisedict={}, enterprise=False, scale=1.0, selection=selection_backend_flags, variable=False, name='ecorrGP'):
     log10_ecorrs, Umats = [], []
 
-    backend_flags = selection(psr)
-    backends = [b for b in sorted(set(backend_flags)) if b != '']
-    masks = [np.array(backend_flags == backend) for backend in backends]
+    backends, masks = _backend_masks(selection(psr), len(psr.toas))
     for backend, mask in zip(backends, masks):
         log10_ecorrs.append(f'{psr.name}_{backend}_log10_ecorr')
 

@@ -625,6 +625,51 @@ def test_multi_backend_pulsar(data_dir):
     assert gp_ecorr.F.shape[0] == len(psr.toas)
 
 @pytest.mark.unit
+@pytest.mark.parametrize("container", [list, tuple])
+def test_sequence_backend_selection(data_dir, container):
+    """The same backend labels must give the same per-TOA noise and ECORR epochs (#284)."""
+    import discovery as ds
+
+    psr = ds.Pulsar.read_feather(data_dir / "multi_backend_pulsar.feather")
+    nd = _chrom_noisedict(psr, ecorr=True)
+
+    reference_gp = ds.makegp_ecorr(psr, nd)
+    reference_noise = ds.makenoise_measurement(psr, nd)
+
+    # Keep the original labels only in the selector so falling back to the
+    # pulsar's default labels cannot pass this comparison.
+    labels = container(psr.backend_flags)
+    psr.backend_flags = np.full(len(labels), "other")
+
+    def select(p):
+        return labels
+
+    gp = ds.makegp_ecorr(psr, nd, selection=select)
+    noise = ds.makenoise_measurement(psr, nd, selection=select)
+    np.testing.assert_array_equal(gp.F, reference_gp.F)
+    np.testing.assert_array_equal(noise.N, reference_noise.N)
+    for vectorize in (True, False):
+        variable = ds.makenoise_measurement(psr, selection=select, vectorize=vectorize)
+        np.testing.assert_allclose(variable.getN(nd), reference_noise.N, rtol=1e-10)
+
+    combined = ds.makenoise_measurement(psr, nd, ecorr=True, selection=select)
+    assert combined.measurement["ecorr_basis_shape"] == reference_gp.F.shape
+
+    actual = ds.PulsarLikelihood([psr.residuals, noise, gp])
+    reference = ds.PulsarLikelihood([psr.residuals, reference_noise, reference_gp])
+    np.testing.assert_allclose(actual.logL({}), reference.logL({}), rtol=1e-10)
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("build", [signals.makegp_ecorr, signals.makenoise_measurement])
+@pytest.mark.parametrize("labels", [["a"], [["a"], ["b"]]])
+def test_backend_selection_shape(build, labels):
+    psr = MockPulsar("test", ntoas=2)
+    with pytest.raises(ValueError, match="one label per TOA"):
+        build(psr, selection=lambda p: labels)
+
+
+@pytest.mark.unit
 def test_missing_bin_zero_bug(data_dir):
     """Test that makegp_ecorr includes bin 0 when mask has no zeros.
     Fixes issue #99.
