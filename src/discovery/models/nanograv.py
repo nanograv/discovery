@@ -32,6 +32,7 @@ def makemodel_hd(psrs, rn_components=30, gw_components=14, gamma='variable'):
 
     # note red_noise is backward-compatible with nanograv chains, "rednoise" is better in discovery
     rngp = signals.makecommongp_fourier(psrs, signals.powerlaw, rn_components, T=Tspan, name='red_noise')
-    hdgp = signals.makeglobalgp_fourier(psrs, signals.powerlaw, signals.hd_orf, gw_components, T=Tspan, name='gw')
+    gwprior = signals.powerlaw if gamma in ('variable', None) else signals.make_powerlaw(gamma=gamma)
+    hdgp = signals.makeglobalgp_fourier(psrs, gwprior, signals.hd_orf, gw_components, T=Tspan, name='gw')
 
     return _likelihood().ArrayLikelihood(pslmodels, commongp=rngp, globalgp=hdgp)
